@@ -1,3 +1,5 @@
+/** Anterior/siguiente dentro de una serie (D-12). Función pura. */
+
 import { visibleWorksOfSeries } from './series'
 import type { Id, SeriesRef, WorkRef } from './types'
 import { isSeriesVisible } from './visibility'

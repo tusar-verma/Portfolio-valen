@@ -1,3 +1,5 @@
+/** Hook `afterChange` de `works`: archivar (R-12) o cambiar de área (A-14) borra el estante propio, en la misma transacción. */
+
 import type { CollectionAfterChangeHook } from 'payload'
 
 import { planAreaChange, planWorkStatusChange } from '@/domain/lifecycle'

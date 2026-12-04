@@ -1,3 +1,5 @@
+/** Reglas de acceso básicas: `authenticated` (hay sesión), `nobody` (A-41') y `anyone` (lectura pública). */
+
 import type { Access } from 'payload'
 
 /** Solo con sesión iniciada. La lectura de visitantes vive en visibility.ts. */

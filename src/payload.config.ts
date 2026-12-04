@@ -1,3 +1,8 @@
+/**
+ * Configuración de Payload: colecciones, globals, admin en español, Postgres, email (Gmail SMTP, A-51) y R2 (A-20).
+ * Valida el entorno al arrancar (`lib/env.ts`).
+ */
+
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'

@@ -1,3 +1,5 @@
+/** Grilla de 24 columnas de los estantes (A-31, A-30, D-03): límites, superposición, orden de lectura, hueco libre. Función pura. */
+
 import { DomainError } from './errors'
 import type { GridRect, Id } from './types'
 

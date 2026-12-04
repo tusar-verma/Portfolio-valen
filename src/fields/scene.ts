@@ -1,3 +1,5 @@
+/** Campo compartido `Scene` (capas con objetos visuales). Lo usan los globals `entrance` y `hall`. */
+
 import type { Field } from 'payload'
 
 /** Escena compartida por la entrada y la sala principal (spec content-model → Globals). */

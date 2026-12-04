@@ -1,3 +1,8 @@
+/**
+ * Lectura para visitantes sin sesión (R-16, R-17): arma el filtro (`Where`) de áreas, series, estantes y obras.
+ * Es el equivalente de `src/domain/visibility.ts`, pero expresado para que lo aplique la base.
+ */
+
 import type { Access, Where } from 'payload'
 
 import { worksInPublishedSeries } from '@/domain/visibility'

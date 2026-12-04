@@ -1,3 +1,5 @@
+/** Colección `series`: grupo ordenado de obras (R-07, R-08, R-10). Publicar exige ≥1 obra; borrarla borra sus estantes (R-06). */
+
 import type { CollectionConfig } from 'payload'
 
 import { authenticated } from '@/access/authenticated'

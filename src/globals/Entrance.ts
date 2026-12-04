@@ -1,3 +1,5 @@
+/** Global `entrance` (Entrada): escena de la fachada y lugares del bichito. Lectura pública, edición con sesión. */
+
 import type { GlobalConfig } from 'payload'
 
 import { anyone, authenticated } from '@/access/authenticated'

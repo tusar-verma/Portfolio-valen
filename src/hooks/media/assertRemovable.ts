@@ -1,3 +1,5 @@
+/** Hook `beforeDelete` de `media`: un medio en uso no se borra (AC-dom-52, MEDIA_IN_USE). */
+
 import type { CollectionBeforeDeleteHook } from 'payload'
 
 import { assertMediaRemovable } from '@/domain/usage'

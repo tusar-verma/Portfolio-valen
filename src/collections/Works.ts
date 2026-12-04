@@ -1,3 +1,5 @@
+/** Colección `works` (Obras): ficha + imágenes. Hooks de R-12, A-14 y de publicación; sin botón de borrar (A-41'). */
+
 import type { CollectionConfig } from 'payload'
 
 import { authenticated, nobody } from '@/access/authenticated'

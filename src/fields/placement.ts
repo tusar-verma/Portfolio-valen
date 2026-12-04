@@ -1,3 +1,5 @@
+/** Campo compartido: posición de un elemento en la sala principal, en % (D-01). Lo usan áreas y `storage`. */
+
 import type { Field } from 'payload'
 
 /** Posición de un elemento en la sala principal, en % (D-01). */

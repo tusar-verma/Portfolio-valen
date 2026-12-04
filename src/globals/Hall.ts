@@ -1,3 +1,5 @@
+/** Global `hall` (Sala principal): fondo, escena, bichito y `layoutVersion` (A-44'). */
+
 import type { GlobalConfig } from 'payload'
 
 import { anyone, authenticated } from '@/access/authenticated'

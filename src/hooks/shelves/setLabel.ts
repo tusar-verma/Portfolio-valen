@@ -1,3 +1,5 @@
+/** Hook `beforeChange` de `shelves`: calcula el `label` legible ("Obra: …" / "Serie: …"). */
+
 import type { CollectionBeforeChangeHook } from 'payload'
 
 /** Título legible para la lista del admin: "Obra: <título>" o "Serie: <título>". */

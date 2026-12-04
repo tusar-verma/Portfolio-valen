@@ -1,3 +1,5 @@
+/** Validación de estantes: kind↔contenido (R-02, R-05), área de la obra (R-03), unicidad (R-04, R-06), límites y superposición (A-31). */
+
 import { DomainError } from './errors'
 import { assertNoOverlap, assertWithinBounds } from './grid'
 import type { ShelfRef, WorkRef } from './types'

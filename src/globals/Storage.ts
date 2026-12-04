@@ -1,3 +1,5 @@
+/** Global `storage` (Depósito): si está habilitado, su puerta y ubicación. */
+
 import type { GlobalConfig } from 'payload'
 
 import { anyone, authenticated } from '@/access/authenticated'

@@ -1,3 +1,5 @@
+/** Campo compartido `slug`: se genera del título/nombre, único con sufijo `-2`, `-3`… (A-12, AC-cm-03). */
+
 import type { CollectionSlug, Field, Where } from 'payload'
 
 import { slugify, uniqueSlug } from '@/domain/slug'

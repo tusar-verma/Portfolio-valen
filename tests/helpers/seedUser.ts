@@ -1,3 +1,5 @@
+/** Helper de e2e: crea y borra el usuario de prueba del admin. */
+
 import { getPayload } from 'payload'
 import config from '../../src/payload.config.js'
 

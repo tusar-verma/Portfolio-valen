@@ -1,3 +1,5 @@
+/** Diferencia entre el layout guardado y el editado: crear, mover, borrar (A-42). Pura; la usa `saveAreaLayout` (Fase 3). */
+
 import type { GridRect, Id, ShelfRef } from './types'
 
 /** Estante editable: `extra` agrupa campos opcionales comparables (maxVisible, texto…). */

@@ -1,3 +1,5 @@
+/** Reglas de series: obras visibles (R-12, R-17), `reconcileItems` (A-11), `applyMaxVisible` (D-14) y publicar exige ≥1 obra. */
+
 import { DomainError } from './errors'
 import type { Id, SeriesRef, ShelfItem, WorkRef } from './types'
 

@@ -1,3 +1,8 @@
+/**
+ * Ciclo de vida de obras y áreas: publicar, archivar, restaurar, cambio de área, borrados definitivos (R-11..R-15, A-14).
+ * Cada `plan*` devuelve qué hay que hacer; no toca la base.
+ */
+
 import { DomainError } from './errors'
 import type { AreaStatus, ContentStatus, Id, SeriesRef, WorkImage, WorkRef } from './types'
 import { orphanedMedia } from './usage'

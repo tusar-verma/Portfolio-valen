@@ -1,3 +1,5 @@
+/** Hooks de caché (A-15): traducen un cambio a etiquetas (`lib/cache-tags`) y las mandan a `server/revalidate`. */
+
 import type {
   CollectionAfterChangeHook,
   CollectionAfterDeleteHook,

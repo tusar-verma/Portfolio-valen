@@ -50,7 +50,7 @@ tests/int/ tests/e2e/ tests/helpers/
 4. **Errores de dominio** con código: `new DomainError('R-03_VIOLATION', { … })`. **Logs** `[action] key=value`.
 5. **Transacciones:** toda llamada anidada a la Local API dentro de un hook/acción pasa `req`. Si no, se sale de la transacción.
 6. **Toda acción del servidor** llama primero a `requireEditor()` (A-50). Nunca confiar en que la UI estaba oculta.
-7. **Al cerrar un módulo:** `docs/implementation/<module>.md`. Si cambia una decisión del diseño: ADR nuevo.
+7. **Documentación al día:** toda tarea actualiza su doc en `docs/implementation/` **en el mismo commit** que el código (mapa en `docs/implementation/README.md`). Una tarea sin su doc no está terminada. Si cambia una decisión del diseño: ADR nuevo.
 8. Commits pequeños, mensaje con el ID de tarea: `P1.T2: domain shelves rules (R-02..R-06)`.
 9. **Git: pedir confirmación al dueño antes de cualquier comando git que escriba** (commit, push, merge, rebase, reset, checkout/switch de rama, tag, stash, cambios de remotos). Más todavía si reescribe historia. Los de solo lectura (`status`, `log`, `diff`, `show`, `fetch`) no necesitan permiso.
 

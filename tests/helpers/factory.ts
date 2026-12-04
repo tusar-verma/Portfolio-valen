@@ -1,3 +1,5 @@
+/** Atajos para crear contenido en los tests de integración (`factory(payload)`) y `seedAdmin`. */
+
 import type { CollectionSlug, DataFromCollectionSlug, Payload } from 'payload'
 
 /** Un PNG de 1x1 para subir medios en los tests (disco local: S3_* vacías en test.env). */

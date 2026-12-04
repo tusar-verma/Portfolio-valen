@@ -1,3 +1,5 @@
+/** Colección `tags` (Etiquetas): nombre y slug. Lectura pública. */
+
 import type { CollectionConfig } from 'payload'
 
 import { anyone, authenticated } from '@/access/authenticated'

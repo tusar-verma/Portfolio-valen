@@ -1,3 +1,5 @@
+/** Lógica de `pnpm admin:reset-password` (A-51): fijar contraseña, desbloquear, crear admin. Separada del prompt para poder testearla. */
+
 import type { Payload } from 'payload'
 
 // A-51: lógica del script `pnpm admin:reset-password` (separada del prompt para poder testearla).

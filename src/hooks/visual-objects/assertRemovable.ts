@@ -1,3 +1,5 @@
+/** Hooks de `visual-objects`: no se borra ni se archiva si está en uso (R-18, AC-dom-50/51). */
+
 import type { CollectionBeforeChangeHook, CollectionBeforeDeleteHook } from 'payload'
 
 import { assertVisualObjectRemovable } from '@/domain/usage'

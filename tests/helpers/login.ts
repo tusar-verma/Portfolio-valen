@@ -1,3 +1,5 @@
+/** Helper de Playwright: inicia sesión en `/admin/login`. */
+
 import type { Page } from '@playwright/test'
 import { expect } from '@playwright/test'
 

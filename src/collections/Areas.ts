@@ -1,3 +1,5 @@
+/** Colección `areas` (Áreas = salas = puertas). Nace `disabled` (F-10, R-14); no se borra desde el admin (A-41'). */
+
 import type { CollectionConfig } from 'payload'
 
 import { authenticated, nobody } from '@/access/authenticated'

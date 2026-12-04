@@ -1,3 +1,5 @@
+/** Hook `beforeChange` de `works`: publicar exige al menos una imagen (AC-dom-20). */
+
 import type { CollectionBeforeChangeHook } from 'payload'
 
 import { assertCanPublishWork } from '@/domain/lifecycle'

@@ -1,3 +1,5 @@
+/** Helper de integración: vacía las tablas de contenido y reinicia ids entre tests (no toca `users`). */
+
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 

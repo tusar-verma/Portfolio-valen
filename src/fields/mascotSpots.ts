@@ -1,3 +1,5 @@
+/** Campo compartido: lugares donde el bichito se asoma (D-10). Lo usan áreas, `entrance` y `hall`. */
+
 import type { Field } from 'payload'
 
 /** Lugares donde el bichito puede asomarse (D-10). */

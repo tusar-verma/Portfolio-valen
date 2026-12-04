@@ -1,3 +1,5 @@
+/** Consultas de "dónde se usa" un objeto visual (R-18) o un medio (AC-dom-52). Siempre con `req` (misma transacción). */
+
 import type { CollectionSlug, GlobalSlug, Payload, PayloadRequest, Where } from 'payload'
 
 import type { Usage } from '@/domain/usage'

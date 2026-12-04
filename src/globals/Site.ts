@@ -1,3 +1,5 @@
+/** Global `site` (Sitio): título, "sobre mí", contacto, redes y SEO. */
+
 import type { GlobalConfig } from 'payload'
 
 import { anyone, authenticated } from '@/access/authenticated'

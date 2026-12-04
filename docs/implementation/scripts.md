@@ -1,0 +1,132 @@
+# Implementación: scripts
+
+> Spec: `docs/specs/content-model.md` (P1.T8, P1.T4b) · Tareas: P1.T4b, P1.T8
+
+## Archivos
+
+| Archivo                                                    | Responsabilidad                                                                   |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `scripts/trace.ts`, `trace-lib.ts`                         | `pnpm trace`: de cada ID del diseño a las specs y tests que lo mencionan          |
+| `scripts/seed-placeholders.ts`, `seed-placeholders-lib.ts` | `pnpm seed:placeholders`                                                          |
+| `scripts/import.ts`, `import-lib.ts`                       | `pnpm seed:import`                                                                |
+| `scripts/seed-lib.ts`                                      | Compartido por los dos seeds: `writeOpts`, `findOne`, `Report`, `lexicalFromText` |
+| `scripts/admin-reset-password.ts`, `-lib.ts`               | `pnpm admin:reset-password` (ver [`accounts.md`](accounts.md))                    |
+| `scripts/placeholders/generate.ts`                         | `pnpm placeholders:generate`                                                      |
+| `scripts/assets/placeholders/*.webp`                       | Los 15 dibujos provisorios que sube el seed                                       |
+
+## El patrón CLI / lib
+
+Cada script se parte en dos:
+
+- `<nombre>.ts` es el **CLI**: lee argumentos, carga `.env` (`dotenv.config()`), hace `import('../src/payload.config')` **dinámico** (después de cargar el entorno, porque `payload.config.ts` valida las variables al importarse), `getPayload`, llama a la lib y hace `payload.destroy()` + `process.exit`.
+- `<nombre>-lib.ts` es la **lógica**: recibe `payload` como parámetro y no sabe de argumentos ni de `process`. Por eso los tests de integración la llaman directo (`seedPlaceholders(payload)`, `importDir(payload, dir)`, `resetPassword(payload, …)`).
+
+## Qué base y qué bucket usan
+
+Los scripts de Payload (`seed:*`, `admin:reset-password`) leen el **`.env` local**: base `pg-dev` (:5434) y, si las `S3_*` están cargadas, **el bucket de desarrollo de R2** (`museo-media-dev`). Con las `S3_*` vacías, suben a `./media`. Para apuntarlos a otra base, pasá `DATABASE_URL` en la línea (ver `docs/setup/admin-accounts.md`). Los tests **no** los usan sobre `.env`: `vitest.setup.ts` carga `test.env`.
+
+## Comandos
+
+| Comando                                         | Qué hace                                                                                                   | Idempotente                          |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `pnpm trace [--strict] [--id R-03]`             | Lista, por ID, specs y tests. `--strict` sale con 1 si una `R-xx` no tiene test o una `F-xx` no tiene spec | sí (solo lee)                        |
+| `pnpm seed:placeholders`                        | Carga los dibujos provisorios (V-09) y contenido de ejemplo                                                | **sí**                               |
+| `pnpm seed:import <carpeta> [--dry-run]`        | Carga masiva `area/obra/*.jpg` + `obra.yml` (A-24)                                                         | **sí**, por slug                     |
+| `pnpm placeholders:generate`                    | Redibuja los WebP de `scripts/assets/placeholders/` (SVG en memoria → sharp)                               | sí (determinista)                    |
+| `pnpm admin:reset-password <email>`             | Fija contraseña y desbloquea (A-51)                                                                        | sí                                   |
+| `pnpm migrate:create <nombre>` / `pnpm migrate` | Crear / aplicar migraciones (ver [`content-model.md`](content-model.md#migraciones))                       | `migrate` aplica solo las pendientes |
+| `pnpm migrate:prod`                             | `payload migrate` con `DATABASE_URL = DATABASE_URL_UNPOOLED`                                               | ídem                                 |
+| `pnpm vercel-build`                             | Lo que corre Vercel: `migrate:prod` y después `build`                                                      | —                                    |
+
+Los ejemplos:
+
+```bash
+pnpm trace --id R-12
+pnpm seed:placeholders
+pnpm seed:import ./mis-obras --dry-run
+pnpm seed:import ./mis-obras
+```
+
+## `seed:placeholders`
+
+`seedPlaceholders(payload, { dir? })` en `seed-placeholders-lib.ts`. Crea, en este orden, siempre **buscando antes por una clave estable**:
+
+| Pieza                                                                      | Clave de idempotencia                                                   |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| 15 medios                                                                  | `media.credit = "Provisorio V-09 · <archivo>"`                          |
+| Objetos visuales (puerta, estante en 3 partes, 2 fondos, fachada, bichito) | `name`                                                                  |
+| Globals `hall`, `entrance`, `mascot`, `storage`                            | solo se completan **si están vacíos** (no pisa lo que editó la artista) |
+| Áreas "Pintura" y "Dibujo" (`active`)                                      | `slug`                                                                  |
+| 4 obras (`published`)                                                      | `slug`                                                                  |
+| Serie "Estudios de color" (mezcla las dos áreas)                           | `slug`                                                                  |
+| 6 estantes (2 de obra + 1 de serie por área, en grilla de 24 sin pisarse)  | por `work`, o `area` + `series`                                         |
+
+Devuelve un `Report { created[], skipped[] }`; el CLI imprime `[seed] created=N skipped=M`. Correrlo dos veces no duplica nada (`AC-cm-09`). Los dibujos son WebP propios: **sin SVG**, porque `media` lo rechaza.
+
+## `seed:import` y el formato `obra.yml`
+
+Estructura de la carpeta:
+
+```
+mis-obras/
+  pintura/                 ← una carpeta por área
+    area.yml               ← opcional: { name: "Pintura al óleo" }
+    mar-azul/              ← una carpeta por obra
+      obra.yml             ← obligatorio
+      frente.png
+      detalle.png
+  dibujo/
+    boceto-uno/
+      obra.yml
+      01.png
+```
+
+- Sin `area.yml`, el nombre del área sale de la carpeta (`humanize`: `mar-azul` → "Mar azul"). El slug sale de `slugify(nombre)`.
+- Extensiones aceptadas: `.jpg .jpeg .png .webp .gif .avif`.
+- Si el `obra.yml` no trae `images`, se usan **todas** las imágenes de la carpeta por orden alfabético (la primera `principal`, el resto `detalle`).
+
+Ejemplo completo de `obra.yml` (es el de `tests/fixtures/import/pintura/mar-azul/`):
+
+```yaml
+title: Mar azul # obligatorio
+status: published # draft (default) | published
+date:
+  year: 2024 # 0-9999
+  month: 5 # opcional, 1-12
+  circa: false # opcional
+technique: Óleo
+materials: Óleo sobre tela
+dimensions: 40 x 30 cm
+shortDescription: Un mar en calma.
+description: | # texto plano; los párrafos se separan con línea en blanco
+  Primer párrafo de la obra.
+
+  Segundo párrafo.
+tags: [Mar, Azul] # se crean si no existen
+images: # opcional; cada archivo debe existir en la carpeta
+  - file: frente.png
+    role: principal # principal | detalle | proceso | ambiente
+    caption: Vista general
+  - file: detalle.png
+    role: detalle
+```
+
+Qué hace `importDir(payload, dir, { dryRun, log })`:
+
+1. Recorre áreas → obras. Valida cada yml con **zod** (`obraSchema`, `areaSchema`).
+2. Un yml inválido, falta de `obra.yml`, imagen inexistente o `published` sin imágenes **no corta**: se acumula un `ImportIssue { file, field, message }` y se sigue. El CLI imprime `[import] error <archivo>: campo "<campo>": …` y sale con código 1 al final.
+3. **Idempotente por slug de la obra**: si ya existe una obra con ese slug, `skip`.
+4. Las **áreas nuevas nacen `disabled`** (F-10): se activan a mano desde el admin.
+5. Sube cada imagen como `media` (con `alt = título`), crea la obra y la descripción como Lexical (`lexicalFromText`).
+6. `--dry-run` imprime el plan (`create`/`skip` por área, obra y etiqueta) y **no escribe nada**.
+
+**No crea estantes.** Las obras importadas quedan publicadas **sin ubicar** (R-11) hasta que alguien las acomode (Fase 3/4).
+
+## Trampas encontradas
+
+- **Nunca compartas un objeto `context` entre llamadas a la Local API.** Payload usa `context` **por referencia** como `req.context`, y los plugins guardan estado del pedido ahí: `storage-s3` guarda el archivo en `_payloadCloudStorage` y **no lo pisa si ya existe**. Con un objeto compartido solo la primera imagen del seed llegaba a R2. Por eso `writeOpts()` (`scripts/seed-lib.ts`) es una **función** que devuelve un objeto nuevo en cada llamada, y `scripts/seed-lib.test.ts` lo fija con un test de regresión.
+- **`context.disableRevalidate`** va en `writeOpts()`: los scripts no corren en Next (ver [`cache.md`](cache.md)).
+- **`filePath` para subir:** `payload.create({ collection: 'media', filePath })` necesita la ruta del archivo; usá `path.join` (Windows).
+- **Import dinámico de `payload.config`:** si lo importás arriba del archivo, valida el entorno antes de que `dotenv` cargue `.env`.
+- **El slug ocupado en dry-run:** una obra repetida dentro de la misma corrida (dos carpetas con el mismo título) se cuenta como `skip` (`plannedWorks`).
+- `pnpm trace` en CI es `pnpm trace` a secas; el pase a `--strict` está pendiente (comentario `TODO(P1.T9)` en `.github/workflows/ci.yml`).

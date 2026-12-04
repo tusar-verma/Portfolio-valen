@@ -1,3 +1,5 @@
+/** Hook `beforeChange` de `series`: publicar exige al menos una obra (AC-dom-15). */
+
 import type { CollectionBeforeChangeHook } from 'payload'
 
 import { assertCanPublishSeries } from '@/domain/series'

@@ -1,3 +1,5 @@
+/** Hook `afterChange` de `works`/`series`: si cambia el título, refresca el `label` de sus estantes. */
+
 import type { CollectionAfterChangeHook } from 'payload'
 
 /**

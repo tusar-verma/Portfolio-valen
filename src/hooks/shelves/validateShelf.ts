@@ -1,3 +1,5 @@
+/** Hook `beforeChange` de `shelves`: arma los datos y llama a `domain/shelves` (R-02..R-06, A-31). */
+
 import type { CollectionBeforeChangeHook, Where } from 'payload'
 
 import { validateShelf } from '@/domain/shelves'

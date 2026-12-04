@@ -1,3 +1,5 @@
+/** Pila inmutable de deshacer/rehacer (A-42). Pura; la usa el modo edición (Fase 3). */
+
 /** Historial inmutable para deshacer/rehacer (A-42). */
 export interface History<T> {
   readonly past: readonly T[]

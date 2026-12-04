@@ -1,3 +1,5 @@
+/** Consulta R-11: obras publicadas sin estante propio ("sin ubicar"). */
+
 import type { Payload, PayloadRequest } from 'payload'
 
 import { unplacedWorks } from '@/domain/lifecycle'

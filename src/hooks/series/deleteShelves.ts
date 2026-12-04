@@ -1,3 +1,5 @@
+/** Hook `beforeDelete` de `series`: borra los estantes de la serie en la misma transacción (R-06, A-10'). */
+
 import type { CollectionBeforeDeleteHook } from 'payload'
 
 /**

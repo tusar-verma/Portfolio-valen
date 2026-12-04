@@ -1,3 +1,5 @@
+/** Orden de la galería de imágenes de una obra por rol (D-13). Función pura. */
+
 import type { ImageRole } from './types'
 
 const ROLE_ORDER: Record<ImageRole, number> = { principal: 0, detalle: 1, proceso: 2, ambiente: 3 }

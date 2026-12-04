@@ -1,3 +1,5 @@
+/** Global `mascot` (Bichito): objeto visual, frases y tiempos de aparición. */
+
 import type { GlobalConfig } from 'payload'
 
 import { anyone, authenticated } from '@/access/authenticated'

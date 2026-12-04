@@ -1,3 +1,5 @@
+/** Dónde se usa un objeto visual o un medio, y qué medios quedan huérfanos (R-13, R-18). Pura: las consultas viven en `src/server/queries/usages.ts`. */
+
 import { DomainError } from './errors'
 import type { Id } from './types'
 
