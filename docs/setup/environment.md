@@ -53,20 +53,23 @@ Reglas que valida `src/lib/env.ts` al arrancar (si fallan, la app no levanta y l
        {
          "AllowedOrigins": ["https://<proyecto>.vercel.app"],
          "AllowedMethods": ["GET", "PUT", "HEAD"],
-         "AllowedHeaders": ["content-type"],
+         "AllowedHeaders": ["content-type", "if-none-match"],
          "MaxAgeSeconds": 3600
        }
      ]
      ```
    - `museo-media-dev`: igual pero `"AllowedOrigins":["*"]` (las URLs de preview cambian en cada deploy; subir sigue requiriendo una URL firmada por el servidor).
+   - Los orígenes van **sin barra final** (`https://x.vercel.app`, no `https://x.vercel.app/`): si no, el navegador recibe 403.
+   - `if-none-match` es obligatorio: Payload lo manda en el `PUT` para no pisar archivos existentes.
    - Al agregar un dominio propio, sumarlo a `AllowedOrigins` de `museo-media`.
 3. Un token de API _Object Read & Write_ limitado a esos dos buckets.
 
 ### Vercel
 
 1. Settings → General → **Node.js Version 26.x** (coincide con `.nvmrc` y `engines`).
-2. Build Command: **por defecto** (Vercel ejecuta el script `vercel-build` = `migrate:prod` + `build`).
-3. Settings → Environment Variables: cargar la tabla de la §2. Las variables iguales en ambos entornos se cargan una vez con _Production_ y _Preview_ tildados; las que difieren, una vez por entorno.
+2. Settings → Functions → **Function Region: São Paulo (Brasil)**, la misma región que el proyecto de Neon (A-05'). Si no coinciden, cada consulta a la base cruza el continente y el admin se vuelve lento.
+3. Build Command: **por defecto** (Vercel ejecuta el script `vercel-build` = `migrate:prod` + `build`).
+4. Settings → Environment Variables: cargar la tabla de la §2. Las variables iguales en ambos entornos se cargan una vez con _Production_ y _Preview_ tildados; las que difieren, una vez por entorno.
 
 ## 4. Local: primera vez
 

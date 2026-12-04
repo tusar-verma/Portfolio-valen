@@ -19,5 +19,6 @@ pnpm dev           # http://localhost:3000  ·  admin: /admin
 - [Entornos y variables de entorno](docs/setup/environment.md)
 - [Diseño (qué y por qué)](docs/design.md)
 - [Plan de implementación](docs/plan.md)
+- [TODO: features futuras](docs/todo.md)
 - [Specs](docs/specs/) · [Implementación](docs/implementation/) · [Decisiones (ADR)](docs/adr/)
 - [Guía para agentes y comandos](CLAUDE.md)

@@ -51,6 +51,7 @@ tests/int/ tests/e2e/ tests/helpers/
 6. **Toda acción del servidor** llama primero a `requireEditor()` (A-50). Nunca confiar en que la UI estaba oculta.
 7. **Al cerrar un módulo:** `docs/implementation/<module>.md`. Si cambia una decisión del diseño: ADR nuevo.
 8. Commits pequeños, mensaje con el ID de tarea: `P1.T2: domain shelves rules (R-02..R-06)`.
+9. **Git: pedir confirmación al dueño antes de cualquier comando git que escriba** (commit, push, merge, rebase, reset, checkout/switch de rama, tag, stash, cambios de remotos). Más todavía si reescribe historia. Los de solo lectura (`status`, `log`, `diff`, `show`, `fetch`) no necesitan permiso.
 
 ## Trampas conocidas
 
@@ -58,6 +59,7 @@ tests/int/ tests/e2e/ tests/helpers/
 - **Nunca** hacer schema push contra Neon: en producción solo `pnpm migrate`. En local/test Payload hace push automático.
 - **Tras cambiar colecciones/campos:** `pnpm migrate:create <nombre>` y commitear `src/migrations/`. CI (`migrations`) falla si hay drift.
 - Con `S3_*` cargadas falta `NEXT_PUBLIC_MEDIA_URL` → `env.ts` corta el arranque. Sin R2: dejar las cuatro `S3_*` vacías (disco local).
+- **`pnpm dev` colgado / "Jest worker encountered 2 child process exceptions":** en dev Payload hace _schema push_. Si un cambio borra columnas con datos, se queda esperando una confirmación interactiva que nadie ve. Mirar la consola de `pnpm dev`. Arreglo: confirmar ahí, o vaciar las filas afectadas / recrear la base local (`docker compose rm -sfv pg-dev` + borrar el volumen + `pnpm db:up`). También pasa si quedó otro `next dev` vivo en :3000 (cerrarlo).
 - Next 16: `revalidateTag(tag, 'max')` exige segundo argumento; `updateTag` solo en acciones del servidor.
 - Payload `join` devuelve 10 docs por defecto → `defaultLimit: 0`.
 - Vercel limita el body a ~4,5 MB → subidas directas a R2 (`clientUploads`).

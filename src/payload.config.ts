@@ -16,6 +16,9 @@ const dirname = path.dirname(filename)
 // Fail fast with a readable message if the environment is incomplete (Q-05).
 const env = parseEnv(process.env)
 
+// sharp keeps input files open in its cache; on Windows that locks Payload's temp files (EBUSY).
+sharp.cache(false)
+
 export default buildConfig({
   admin: {
     user: Users.slug,
@@ -41,6 +44,8 @@ export default buildConfig({
     // A-04 / A-20: media on Cloudflare R2. Disabled (local disk) when S3_* are empty.
     s3Storage({
       enabled: usesR2(env),
+      // Same schema with or without R2 (local disk, CI, Vercel): migrations must not depend on env.
+      alwaysInsertFields: true,
       // A-22': browser uploads straight to R2 (Vercel caps request bodies at ~4.5 MB).
       clientUploads: true,
       collections: {
@@ -60,6 +65,9 @@ export default buildConfig({
         region: env.S3_REGION,
         endpoint: env.S3_ENDPOINT,
         forcePathStyle: true,
+        // R2: no agregar checksums CRC32 opcionales a las URLs firmadas (S-1).
+        requestChecksumCalculation: 'WHEN_REQUIRED',
+        responseChecksumValidation: 'WHEN_REQUIRED',
       },
     }),
   ],

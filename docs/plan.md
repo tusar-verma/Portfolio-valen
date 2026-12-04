@@ -115,6 +115,12 @@ Además: mover `ideas.md` a `docs/design.md` en P0.T2, y copiar este plan a `doc
   - `filterOptions` por categoría de objeto visual;
   - admin en español.
 - **P1.T4 Acceso** (`src/access`). Lectura pública de lo publicado en áreas activas, más la excepción de R-17; todo lo demás requiere admin. Bloqueo de login por intentos fallidos. Tests de integración primero.
+- **P1.T4b Cuentas (A-51).**
+  - `users`: `maxLoginAttempts: 5`, `lockTime` 15 min; crear usuarios solo si sos admin (registro público cerrado).
+  - Adaptador de email (SMTP con nodemailer, o Resend si hay dominio verificado) → "Olvidé mi contraseña" funcionando. Variables nuevas en `docs/setup/environment.md`.
+  - Verificar el cambio de email y contraseña en `/admin/account`; un admin puede desbloquear o restablecer al otro.
+  - Script `scripts/admin-reset-password.ts` (`pnpm admin:reset-password <email>`), con Local API y contraseña pedida por consola, nunca como argumento.
+  - Tests de integración: bloqueo, desbloqueo, reset por token, el script.
 - **P1.T5 Hooks** con tests de integración primero:
   - estantes: R-02/03/05 y limpieza A-11;
   - obras: al menos una imagen para publicar; cambio de área; archivar (R-12); cascada al borrar (R-13); medios huérfanos;
