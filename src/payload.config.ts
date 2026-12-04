@@ -5,6 +5,7 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 import { s3Storage } from '@payloadcms/storage-s3'
+import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
@@ -20,7 +21,7 @@ import { Hall } from './globals/Hall'
 import { Mascot } from './globals/Mascot'
 import { Storage } from './globals/Storage'
 import { es } from '@payloadcms/translations/languages/es'
-import { parseEnv, usesR2 } from './lib/env'
+import { parseEmailFrom, parseEnv, usesR2, usesSmtp } from './lib/env'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -54,6 +55,23 @@ export default buildConfig({
     // Production never pushes the schema: only `pnpm migrate` (see CLAUDE.md).
     migrationDir: path.resolve(dirname, 'migrations'),
   }),
+  // A-51: Gmail SMTP. Sin variables SMTP_*, Payload usa su adaptador de consola (los mails se loguean).
+  ...(usesSmtp(env)
+    ? {
+        email: nodemailerAdapter({
+          defaultFromAddress: parseEmailFrom(env.EMAIL_FROM!).address,
+          defaultFromName: parseEmailFrom(env.EMAIL_FROM!).name,
+          // Sin esto nodemailer verifica la conexión al arrancar y demora el boot.
+          skipVerify: true,
+          transportOptions: {
+            host: env.SMTP_HOST,
+            port: env.SMTP_PORT,
+            secure: env.SMTP_PORT === 465,
+            auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
+          },
+        }),
+      }
+    : {}),
   sharp,
   plugins: [
     // A-04 / A-20: media on Cloudflare R2. Disabled (local disk) when S3_* are empty.

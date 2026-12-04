@@ -9,20 +9,21 @@ Portfolio artístico con forma de museo interactivo. **Next.js 16 + Payload CMS 
 
 ## Comandos
 
-| Comando                                       | Qué hace                                                        |
-| --------------------------------------------- | --------------------------------------------------------------- |
-| `pnpm db:up` / `pnpm db:test:up`              | Postgres local (:5434 dev, :5433 test, tmpfs)                   |
-| `pnpm dev`                                    | App en http://localhost:3000 (admin en `/admin`)                |
-| `pnpm lint` · `pnpm typecheck`                | Calidad estática                                                |
-| `pnpm test:unit`                              | Dominio y lib (`src/**/*.test.ts`), sin DB                      |
-| `pnpm test:comp`                              | Componentes (`src/**/*.test.tsx`, jsdom)                        |
-| `pnpm test:int`                               | Payload Local API contra `pg-test` (usa `test.env`)             |
-| `pnpm test:e2e`                               | Playwright (desktop + mobile)                                   |
-| `pnpm trace [--strict] [--id R-03]`           | Qué specs/tests cubren cada ID del diseño                       |
-| `pnpm generate:types`                         | Regenera `src/payload-types.ts` tras cambiar colecciones        |
-| `pnpm generate:importmap`                     | **Obligatorio** tras agregar componentes custom al admin        |
-| `pnpm migrate:create <name>` / `pnpm migrate` | Migraciones (producción/Neon)                                   |
-| `pnpm vercel-build`                           | Lo que corre Vercel: `migrate:prod` (URL sin pooling) + `build` |
+| Comando                                       | Qué hace                                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `pnpm db:up` / `pnpm db:test:up`              | Postgres local (:5434 dev, :5433 test, tmpfs)                                                    |
+| `pnpm dev`                                    | App en http://localhost:3000 (admin en `/admin`)                                                 |
+| `pnpm lint` · `pnpm typecheck`                | Calidad estática                                                                                 |
+| `pnpm test:unit`                              | Dominio y lib (`src/**/*.test.ts`), sin DB                                                       |
+| `pnpm test:comp`                              | Componentes (`src/**/*.test.tsx`, jsdom)                                                         |
+| `pnpm test:int`                               | Payload Local API contra `pg-test` (usa `test.env`)                                              |
+| `pnpm test:e2e`                               | Playwright (desktop + mobile)                                                                    |
+| `pnpm trace [--strict] [--id R-03]`           | Qué specs/tests cubren cada ID del diseño                                                        |
+| `pnpm generate:types`                         | Regenera `src/payload-types.ts` tras cambiar colecciones                                         |
+| `pnpm generate:importmap`                     | **Obligatorio** tras agregar componentes custom al admin                                         |
+| `pnpm admin:reset-password <email>`           | Último recurso: nueva contraseña por consola + desbloquea ([guía](docs/setup/admin-accounts.md)) |
+| `pnpm migrate:create <name>` / `pnpm migrate` | Migraciones (producción/Neon)                                                                    |
+| `pnpm vercel-build`                           | Lo que corre Vercel: `migrate:prod` (URL sin pooling) + `build`                                  |
 
 Requiere **Node ≥ 26.13.1** (`.nvmrc`; con fnm: `fnm use`) y Docker Desktop.
 

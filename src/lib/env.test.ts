@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseEnv, usesR2 } from './env'
+import { parseEmailFrom, parseEnv, usesR2, usesSmtp } from './env'
 
 const base = {
   DATABASE_URL: 'postgres://u:p@localhost:5432/db',
@@ -50,5 +50,39 @@ describe('parseEnv', () => {
         S3_SECRET_ACCESS_KEY: 'secret',
       }),
     ).toThrow(/NEXT_PUBLIC_MEDIA_URL/)
+  })
+})
+
+describe('A-51: SMTP env', () => {
+  const smtp = {
+    SMTP_HOST: 'smtp.gmail.com',
+    SMTP_USER: 'x@gmail.com',
+    SMTP_PASS: 'abcd efgh ijkl mnop',
+    EMAIL_FROM: 'Museo <x@gmail.com>',
+  }
+
+  it('is optional: empty means console emails, port defaults to 465', () => {
+    const env = parseEnv({ ...base, SMTP_HOST: '', SMTP_PORT: '' } as never)
+    expect(usesSmtp(env)).toBe(false)
+  })
+
+  it('accepts a full configuration', () => {
+    const env = parseEnv({ ...base, ...smtp })
+    expect(usesSmtp(env)).toBe(true)
+    expect(env.SMTP_PORT).toBe(465)
+  })
+
+  it('rejects a partial configuration', () => {
+    expect(() => parseEnv({ ...base, SMTP_HOST: 'smtp.gmail.com' })).toThrow(/all set/)
+    expect(() => parseEnv({ ...base, ...smtp, SMTP_PASS: '' })).toThrow(/SMTP_HOST/)
+  })
+
+  it('parses EMAIL_FROM with and without a display name', () => {
+    expect(parseEmailFrom('Museo <x@gmail.com>')).toEqual({ name: 'Museo', address: 'x@gmail.com' })
+    expect(parseEmailFrom('"Mi Museo" <x@gmail.com>')).toEqual({
+      name: 'Mi Museo',
+      address: 'x@gmail.com',
+    })
+    expect(parseEmailFrom('x@gmail.com')).toEqual({ name: 'Museo', address: 'x@gmail.com' })
   })
 })
