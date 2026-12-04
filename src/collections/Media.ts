@@ -26,7 +26,8 @@ export const Media: CollectionConfig = {
     },
   ],
   upload: {
-    mimeTypes: ['image/*'],
+    // Solo raster. Sin SVG: puede llevar <script> (XSS almacenado). Placeholders SVG → convertir a WebP/PNG.
+    mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'],
     imageSizes: [
       { name: 'thumb', width: 400, withoutEnlargement: true, formatOptions: webp },
       { name: 'shelf', width: 800, withoutEnlargement: true, formatOptions: webp },
