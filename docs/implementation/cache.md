@@ -4,7 +4,7 @@
 
 **Idea:** las páginas públicas (Fase 2) se cachean y se **etiquetan** con lo que leen. Cuando algo cambia en el admin, los hooks marcan como vencidas las etiquetas afectadas y Next regenera esas páginas en la visita siguiente.
 
-Modelo de caché: **Cache Components** (`cacheComponents: true` + `partialPrefetching: true`, ver [ADR-0003](../adr/0003-cache-components.md)). Las páginas etiquetan con `'use cache'` + `cacheLife('max')` + `cacheTag(...)`. El spike P2.T0 (`/prueba-cache/[slug]`, temporal) verificó el ciclo completo en local; la parte de Vercel queda para el dueño (ver abajo).
+Modelo de caché: **Cache Components** (`cacheComponents: true` + `partialPrefetching: true`, ver [ADR-0003](../adr/0003-cache-components.md)). Las páginas etiquetan con `'use cache'` + `cacheLife('max')` + `cacheTag(...)`. El spike P2.T0 verificó el ciclo completo en local y **en un preview de Vercel** (2026-12-04); la página temporal `/prueba-cache/[slug]` y su e2e se borraron después.
 
 ## Archivos
 
@@ -74,11 +74,11 @@ Detalles:
 
 `revalidateTag` solo **anota** la etiqueta en el `workStore` de la petición (`pendingRevalidatedTags`); Next la aplica **al terminar el handler** (`executeRevalidates`). Con el sondeo en un `setInterval` suelto, el handler de la API de Payload ya había terminado cuando se disparaba el temporizador, y la etiqueta se anotaba en un store muerto: el log `[revalidate] tags=…` salía, pero **la página nunca se invalidaba**. Se vio en local (guardar vía REST, el HTML cacheado no cambiaba). Con `after(() => esperar commit → revalidateTag)` Next conserva el contexto y aplica las invalidaciones al final del callback. Fuera de Next (`after` lanza) se usa el sondeo directo, que `send` ignora.
 
-Resultado local (e2e `tests/e2e/cache-spike.e2e.spec.ts`, build de producción): guardar el área vía `PATCH /api/areas/:id` → el nombre nuevo se ve en ≈0,5 s (una visita sirve el HTML viejo mientras regenera; la siguiente, el nuevo). La marca de tiempo de render cambia, y sin guardar se mantiene (cacheado).
+Resultado local (e2e del spike, ya borrado; build de producción): guardar el área vía `PATCH /api/areas/:id` → el nombre nuevo se ve en ≈0,5 s (una visita sirve el HTML viejo mientras regenera; la siguiente, el nuevo). La marca de tiempo de render cambia, y sin guardar se mantiene (cacheado).
 
 ### Salvedad honesta
 
-El diferimiento tras el commit está probado con tests unitarios y con el spike e2e local (transacción real de Payload en un servidor de producción), pero **no en Vercel** (ISR en CDN, varias instancias).
+El diferimiento tras el commit está probado con tests unitarios, con el spike e2e local y **en Vercel** (preview, 2026-12-04): la página cacheada mantiene su hora entre recargas; al guardar en el admin, la visita siguiente todavía ve la versión vieja (stale-while-revalidate) y la próxima ya muestra los datos nuevos. Un 404 cacheado (área deshabilitada) también se regeneró al activarla.
 **Hay que verificarlo en Vercel**, cuando existan páginas etiquetadas: editar una obra en el admin y ver que la página pública cambia en la visita siguiente, y que en consola aparece `[revalidate] tags=…` **después** de que el guardado terminó.
 
 ### Notas del spike (Cache Components)

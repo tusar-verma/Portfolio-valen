@@ -23,3 +23,15 @@ Las páginas públicas (Fase 2) se cachean y se invalidan por etiquetas desde lo
 - El admin funciona con el flag (e2e verdes); en consola hay un error ruidoso de `new Date()` en prerender del admin, sin efecto.
 - Invalidación local verificada (~0,5 s); falta confirmarla en Vercel (ISR en CDN).
 - La ruta `/prueba-cache/[slug]` es temporal y se borra tras verificar en Vercel.
+
+## Verificación en Vercel (2026-12-04)
+
+El dueño probó el spike en el preview de `fase-2/museo`:
+
+1. Área nueva → nace deshabilitada (F-10) → la página da 404 (R-16, esperado).
+2. Al activarla: la primera visita aún sirve el 404 cacheado y la siguiente muestra el área (stale-while-revalidate de `revalidateTag(tag, 'max')`).
+3. Recargas sucesivas: la hora de render no cambia (sale de la caché, sin consultar la base).
+4. Cambiar el nombre en el admin: tras 1–2 recargas aparece el nombre nuevo con otra hora.
+5. El admin funciona con Cache Components.
+
+Resultado: **decisión confirmada**; no hace falta el plan B. La página temporal y su e2e se borraron.
