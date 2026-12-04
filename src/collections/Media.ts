@@ -1,5 +1,18 @@
 import type { CollectionConfig } from 'payload'
 
+/**
+ * Media: fotos de obra y arte del museo (A-20..A-23).
+ *
+ * - Con R2 activo, el navegador sube directo al bucket (`clientUploads`, A-21) y el servidor
+ *   descarga el original para generar los tamaños con sharp (A-22'; verificado en S-1).
+ * - Todos los tamaños salen en WebP. `withoutEnlargement`: nunca se agranda un original chico.
+ * - GIF/WebP animados: Payload los procesa con `animated: true` y conserva cuadros, delay y loop (S-1).
+ * - Sin tamaño `og`: un JPEG de un animado apila todos los cuadros. La imagen para redes se
+ *   genera en la Fase 2 con `opengraph-image` de Next a partir de `detail`.
+ *   APNG se trata como PNG estático → las animaciones van en WebP animado (A-23, V-05).
+ */
+const webp = { format: 'webp' as const, options: { quality: 82 } }
+
 export const Media: CollectionConfig = {
   slug: 'media',
   access: {
@@ -12,5 +25,18 @@ export const Media: CollectionConfig = {
       required: true,
     },
   ],
-  upload: true,
+  upload: {
+    mimeTypes: ['image/*'],
+    imageSizes: [
+      { name: 'thumb', width: 400, withoutEnlargement: true, formatOptions: webp },
+      { name: 'shelf', width: 800, withoutEnlargement: true, formatOptions: webp },
+      { name: 'detail', width: 1600, withoutEnlargement: true, formatOptions: webp },
+    ],
+    // Con R2 la miniatura se sirve desde el bucket; sin R2 cae al archivo local.
+    adminThumbnail: ({ doc }) => {
+      const sizes = doc.sizes as { thumb?: { url?: string | null } } | undefined
+      return sizes?.thumb?.url ?? (doc.url as string | undefined) ?? null
+    },
+    focalPoint: true,
+  },
 }

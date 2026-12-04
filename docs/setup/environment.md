@@ -53,12 +53,14 @@ Reglas que valida `src/lib/env.ts` al arrancar (si fallan, la app no levanta y l
        {
          "AllowedOrigins": ["https://<proyecto>.vercel.app"],
          "AllowedMethods": ["GET", "PUT", "HEAD"],
-         "AllowedHeaders": ["content-type"],
+         "AllowedHeaders": ["content-type", "if-none-match"],
          "MaxAgeSeconds": 3600
        }
      ]
      ```
    - `museo-media-dev`: igual pero `"AllowedOrigins":["*"]` (las URLs de preview cambian en cada deploy; subir sigue requiriendo una URL firmada por el servidor).
+   - Los orígenes van **sin barra final** (`https://x.vercel.app`, no `https://x.vercel.app/`): si no, el navegador recibe 403.
+   - `if-none-match` es obligatorio: Payload lo manda en el `PUT` para no pisar archivos existentes.
    - Al agregar un dominio propio, sumarlo a `AllowedOrigins` de `museo-media`.
 3. Un token de API _Object Read & Write_ limitado a esos dos buckets.
 
