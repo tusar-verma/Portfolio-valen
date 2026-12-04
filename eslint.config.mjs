@@ -26,6 +26,7 @@ export default defineConfig([
   },
   globalIgnores([
     '.next/**',
+    '.next-e2e/**',
     'node_modules/**',
     'coverage/**',
     'playwright-report/**',

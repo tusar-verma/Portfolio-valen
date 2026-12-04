@@ -192,22 +192,23 @@ Para una migración **manual** (como el `CHECK`): `pnpm migrate:create <nombre>`
 
 ## Dónde se aplica cada regla
 
-| ID                | Dónde (archivo:función)                                  | Test                                                 |
-| ----------------- | -------------------------------------------------------- | ---------------------------------------------------- |
-| R-04              | índice único en `Shelves.ts` (`work.unique`) + migración | `shelves.int.spec.ts`, `content-model.int.spec.ts`   |
-| R-06              | `Shelves.indexes` `unique(area, series)` + migración     | ídem                                                 |
-| R-02, R-05 (base) | migración `shelves_kind_check`                           | `shelves.int.spec.ts` (`AC-dom-06`), CI `migrations` |
-| R-07              | `Works.ts` campo `series` (`join`, `defaultLimit: 0`)    | `content-model.int.spec.ts` (`AC-dom-10`)            |
-| R-14              | `Areas.ts` enum `status` + `DEFAULT_AREA_STATUS`         | `content-model.int.spec.ts` (`AC-cm-04`)             |
-| A-12              | `fields/slug.ts`                                         | `content-model.int.spec.ts` (`AC-cm-03`)             |
-| AC-cm-02          | `filterOptions` en `Areas.ts`, `Shelves.ts`, globals     | `content-model.int.spec.ts`                          |
-| A-41'             | `delete: nobody` en `Works.ts`, `Areas.ts`               | `content-model.int.spec.ts` (`AC-dom-27`)            |
+| ID                | Dónde (archivo:función)                                         | Test                                                                                    |
+| ----------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| R-04              | índice único en `Shelves.ts` (`work.unique`) + migración        | `shelves.int.spec.ts`, `content-model.int.spec.ts`                                      |
+| R-06              | `Shelves.indexes` `unique(area, series)` + migración            | ídem                                                                                    |
+| R-02, R-05 (base) | migración `shelves_kind_check`                                  | `shelves.int.spec.ts` (`AC-dom-06`), CI `migrations`                                    |
+| R-07              | `Works.ts` campo `series` (`join`, `defaultLimit: 0`)           | `content-model.int.spec.ts` (`AC-dom-10`)                                               |
+| R-14              | `Areas.ts` enum `status` + `DEFAULT_AREA_STATUS` + `baseFilter` | `content-model.int.spec.ts` (`AC-cm-04`, `AC-dom-28`), `admin.e2e.spec.ts` (`AC-cm-12`) |
+| A-12              | `fields/slug.ts`                                                | `content-model.int.spec.ts` (`AC-cm-03`)                                                |
+| AC-cm-02          | `filterOptions` en `Areas.ts`, `Shelves.ts`, globals            | `content-model.int.spec.ts`                                                             |
+| A-41'             | `delete: nobody` en `Works.ts`, `Areas.ts`                      | `content-model.int.spec.ts` (`AC-dom-27`)                                               |
 
 ## Trampas encontradas
 
 - **Join y `defaultLimit`:** Payload devuelve 10 documentos en un `join` por defecto. Sin `defaultLimit: 0`, una obra en más de 10 series perdía el resto.
 - **`like` en el slug:** `fields/slug.ts` busca slugs ocupados con `{ slug: { like: base } }` (`like` es "contiene", no "empieza con"): puede traer de más, pero `uniqueSlug` solo mira coincidencias exactas con `base` y `base-N`, así que el resultado es correcto.
-- **Listado de áreas:** R-14 pide ocultar las `archived` por defecto en la lista del admin; hoy **no está implementado** (la lista muestra todas).
+- **Listado de áreas (R-14):** `Areas.ts` usa `admin.baseFilter` (Payload 3.94; `baseListFilter` está deprecado) con `hideArchivedByDefault` (`src/lib/admin-filters.ts`): agrega `status != archived`, **salvo** que la URL del listado ya filtre por `status`. Para ver las archivadas: en el listado, filtro **Estado → igual a → Archivada** (o `?where[status][equals]=archived`). Compromisos: (1) la búsqueda de texto tampoco encuentra archivadas mientras no se filtre por Estado; (2) `baseFilter` también rige los selectores de enlaces internos del editor de texto, donde las archivadas no se ofrecen (aceptable); (3) los selectores de relación (p. ej. el área de una obra) **no** lo usan: ahí siguen apareciendo las archivadas. Tests: `admin-filters.test.ts` (unit) y `admin.e2e.spec.ts` (`AC-cm-12`).
+- **`items` de los estantes (A-11):** se reconcilian solos al guardar el estante y al cambiar `series.works` (ver [`hooks-and-access.md`](hooks-and-access.md)).
 - **`migrate:create` sin cambios** pregunta si querés una migración en blanco; sirve para las manuales, pero en CI se usa `--skip-empty`.
 - **Dev: schema push colgado.** En `pnpm dev` Payload hace push; si un cambio borra columnas con datos espera una confirmación interactiva en la consola de `pnpm dev` y la app parece colgada ("Jest worker encountered 2 child process exceptions"). Confirmá ahí o recreá la base local (ver `CLAUDE.md`).
 - **Archivos de `media/` locales:** si subís un archivo que se llama igual a uno que ya está en el `media/` local, Payload lo renombra (`nombre-1.png`). En los tests de integración el `staticDir` va a una carpeta temporal para que esto no ensucie el repo.

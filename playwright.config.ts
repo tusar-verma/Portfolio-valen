@@ -1,7 +1,19 @@
 import { defineConfig, devices } from '@playwright/test'
-import 'dotenv/config'
+import dotenv from 'dotenv'
+import { readFileSync } from 'node:fs'
 
-const PORT = 3000
+// Los e2e usan SIEMPRE la base de pruebas (`test.env`), nunca la del `.env`.
+// - Local: `test.env` pisa lo que haya en el entorno (incluido el `.env` que carga Next).
+// - CI: las variables del workflow (DATABASE_URL en :5432) ya están definidas y mandan;
+//   `test.env` solo completa las que faltan (PAYLOAD_SECRET, S3_* vacías…).
+// NODE_OPTIONS se excluye: `pnpm test:e2e` lo usa para cargar tsx en los workers.
+const { NODE_OPTIONS: _nodeOptions, ...testEnv } = dotenv.parse(readFileSync('test.env'))
+for (const [key, value] of Object.entries(testEnv)) {
+  if (!process.env.CI || process.env[key] === undefined) process.env[key] = value
+}
+
+// E2E_PORT permite correr los e2e con otro `pnpm dev` ocupando el :3000.
+const PORT = Number(process.env.E2E_PORT ?? 3000)
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`
 
 // Q-01: one desktop and one mobile project (mobile checks D-02 pan / D-03 one column).
@@ -20,10 +32,16 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        // CI runs against a production build; locally reuse `pnpm dev` if it is running.
-        command: process.env.CI ? 'pnpm build && pnpm start' : 'pnpm dev',
+        // Build de producción en CI y en local (mismo camino que Vercel). El `distDir` aparte
+        // evita pisar el `.next` de un `pnpm dev` abierto. Sin reutilizar servidores: uno ya
+        // corriendo usaría la base del `.env`, no la de pruebas.
+        command: `pnpm build && pnpm start --port ${PORT}`,
         url: baseURL,
-        reuseExistingServer: !process.env.CI,
-        timeout: 300_000,
+        reuseExistingServer: false,
+        timeout: 600_000,
+        env: {
+          NEXT_DIST_DIR: '.next-e2e',
+          NEXT_PUBLIC_SERVER_URL: baseURL,
+        },
       },
 })

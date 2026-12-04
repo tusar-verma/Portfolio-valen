@@ -84,4 +84,32 @@ describe('series hooks', () => {
     const work = await payload.findByID({ collection: 'works', id: w.id, depth: 0 })
     expect(work.id).toBe(w.id)
   })
+
+  it('AC-dom-18: A-11 changing series.works re-reconciles the items of its shelves', async () => {
+    const a = await f.area()
+    const [w1, w2, w3] = [
+      await f.work('O1', a.id),
+      await f.work('O2', a.id),
+      await f.work('O3', a.id),
+    ]
+    const s = await f.series('S', { works: [w1.id, w2.id] })
+    const shelf = await f.seriesShelf(a.id, s.id)
+    await payload.update({
+      collection: 'shelves',
+      id: shelf.id,
+      data: {
+        items: [
+          { work: w1.id, scale: 2 },
+          { work: w2.id, scale: 0.5 },
+        ],
+      },
+    })
+    // agregar w3, quitar w1 y reordenar
+    await payload.update({ collection: 'series', id: s.id, data: { works: [w3.id, w2.id] } })
+    const after = await payload.findByID({ collection: 'shelves', id: shelf.id, depth: 0 })
+    expect(after.items?.map((i) => [i.work, i.scale])).toEqual([
+      [w3.id, 1],
+      [w2.id, 0.5],
+    ])
+  })
 })

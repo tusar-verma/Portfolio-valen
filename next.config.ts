@@ -7,6 +7,8 @@ const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 
 const nextConfig: NextConfig = {
+  // Los e2e compilan en otra carpeta para no pisar el `.next` de `pnpm dev` (playwright.config.ts).
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   images: {
     localPatterns: [
       {

@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { authenticated } from '@/access/authenticated'
 import { readShelves } from '@/access/visibility'
+import { reconcileShelfItems } from '@/hooks/shelves/reconcileItems'
 import { setShelfLabel } from '@/hooks/shelves/setLabel'
 import { validateShelfHook } from '@/hooks/shelves/validateShelf'
 import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate/revalidate'
@@ -29,8 +30,8 @@ export const Shelves: CollectionConfig = {
     { fields: ['area', 'series'], unique: true },
   ],
   hooks: {
-    // El orden importa: primero se valida (el título necesita una obra o serie existente)
-    beforeChange: [validateShelfHook, setShelfLabel],
+    // El orden importa: primero se valida (el título y los items necesitan una obra o serie existente)
+    beforeChange: [validateShelfHook, setShelfLabel, reconcileShelfItems],
     afterChange: [revalidateAfterChange('shelves')],
     afterDelete: [revalidateAfterDelete('shelves')],
   },

@@ -4,24 +4,25 @@
 
 ## Archivos
 
-| Archivo                                       | Responsabilidad                                                      |
-| --------------------------------------------- | -------------------------------------------------------------------- |
-| `src/hooks/toPayloadError.ts`                 | `toPayloadError`, `withDomainErrors`: `DomainError` → `APIError` 400 |
-| `src/hooks/relId.ts`                          | Id de una relación (número o documento poblado)                      |
-| `src/hooks/works/validatePublish.ts`          | `beforeChange`: publicar exige imagen                                |
-| `src/hooks/works/syncShelf.ts`                | `afterChange`: archivar / cambiar de área borra el estante propio    |
-| `src/hooks/series/validatePublish.ts`         | `beforeChange`: publicar exige obra                                  |
-| `src/hooks/series/deleteShelves.ts`           | `beforeDelete`: borra los estantes de la serie                       |
-| `src/hooks/shelves/validateShelf.ts`          | `beforeChange`: R-02..R-06 y A-31                                    |
-| `src/hooks/shelves/setLabel.ts`               | `beforeChange`: título legible del estante                           |
-| `src/hooks/shelves/refreshLabels.ts`          | `afterChange` de obras/series: refresca el `label`                   |
-| `src/hooks/visual-objects/assertRemovable.ts` | `beforeDelete` y `beforeChange`: R-18                                |
-| `src/hooks/media/assertRemovable.ts`          | `beforeDelete`: medio en uso                                         |
-| `src/hooks/revalidate/revalidate.ts`          | Etiquetas de caché (ver [`cache.md`](cache.md))                      |
-| `src/access/authenticated.ts`                 | `authenticated`, `nobody`, `anyone`                                  |
-| `src/access/visibility.ts`                    | `readAreas`, `readSeries`, `readShelves`, `readWorks`                |
-| `src/server/queries/usages.ts`                | `visualObjectUsages`, `mediaUsages`: dónde se usa algo               |
-| `src/server/queries/unplaced.ts`              | `findUnplacedWorks` (R-11)                                           |
+| Archivo                                       | Responsabilidad                                                                   |
+| --------------------------------------------- | --------------------------------------------------------------------------------- |
+| `src/hooks/toPayloadError.ts`                 | `toPayloadError`, `withDomainErrors`: `DomainError` → `APIError` 400              |
+| `src/hooks/relId.ts`                          | Id de una relación (número o documento poblado)                                   |
+| `src/hooks/works/validatePublish.ts`          | `beforeChange`: publicar exige imagen                                             |
+| `src/hooks/works/syncShelf.ts`                | `afterChange`: archivar / cambiar de área borra el estante propio                 |
+| `src/hooks/series/validatePublish.ts`         | `beforeChange`: publicar exige obra                                               |
+| `src/hooks/series/deleteShelves.ts`           | `beforeDelete`: borra los estantes de la serie                                    |
+| `src/hooks/shelves/validateShelf.ts`          | `beforeChange`: R-02..R-06 y A-31                                                 |
+| `src/hooks/shelves/setLabel.ts`               | `beforeChange`: título legible del estante                                        |
+| `src/hooks/shelves/refreshLabels.ts`          | `afterChange` de obras/series: refresca el `label`; de series: reconcilia `items` |
+| `src/hooks/shelves/reconcileItems.ts`         | `beforeChange` de `shelves`: `items` según las obras del estante (A-11)           |
+| `src/hooks/visual-objects/assertRemovable.ts` | `beforeDelete` y `beforeChange`: R-18                                             |
+| `src/hooks/media/assertRemovable.ts`          | `beforeDelete`: medio en uso                                                      |
+| `src/hooks/revalidate/revalidate.ts`          | Etiquetas de caché (ver [`cache.md`](cache.md))                                   |
+| `src/access/authenticated.ts`                 | `authenticated`, `nobody`, `anyone`                                               |
+| `src/access/visibility.ts`                    | `readAreas`, `readSeries`, `readShelves`, `readWorks`                             |
+| `src/server/queries/usages.ts`                | `visualObjectUsages`, `mediaUsages`: dónde se usa algo                            |
+| `src/server/queries/unplaced.ts`              | `findUnplacedWorks` (R-11)                                                        |
 
 ## Flujo de datos: el pipeline de guardado
 
@@ -99,7 +100,7 @@ await withDomainErrors(() => assertCanPublishWork({ images }))
 
 Para ver el código en un test: `rejects.toMatchObject({ status: 400, data: { code: 'WORK_PUBLISH_NO_IMAGES' } })`.
 
-**Logs para grep:** `[domain-error] code=`, `[syncWorkShelf] work=`, `[deleteSeriesShelves] series=`, `[refreshShelfLabels]`, `[revalidate] tags=`.
+**Logs para grep:** `[domain-error] code=`, `[syncWorkShelf] work=`, `[deleteSeriesShelves] series=`, `[refreshShelfLabels]`, `[reconcileSeriesShelves]`, `[revalidate] tags=`.
 
 ## Acceso
 
@@ -147,23 +148,25 @@ La prueba: `AC-dom-30` en `tests/int/works.int.spec.ts` hace fallar el `payload.
 
 ## Dónde se aplica cada regla
 
-| ID                     | Dónde (archivo:función)                                                     | Test                                               |
-| ---------------------- | --------------------------------------------------------------------------- | -------------------------------------------------- |
-| R-02, R-05             | `hooks/shelves/validateShelf.ts` → `domain/shelves.ts:validateShelfContent` | `shelves.int.spec.ts`                              |
-| R-03                   | ídem → `validateShelfArea`                                                  | `shelves.int.spec.ts`                              |
-| R-04, R-06             | ídem → `validateUniqueness` (+ índices únicos)                              | `shelves.int.spec.ts`, `content-model.int.spec.ts` |
-| R-07, R-08, R-10       | modelo (`series.works`, join), sin hook                                     | `series.int.spec.ts`, `content-model.int.spec.ts`  |
-| R-09                   | no hay restricción: publicada sin estante es válida                         | `works.int.spec.ts` `AC-dom-21`                    |
-| R-11                   | `server/queries/unplaced.ts:findUnplacedWorks`                              | `works.int.spec.ts`, `shelves.int.spec.ts`         |
-| R-12                   | `hooks/works/syncShelf.ts:syncWorkShelf`                                    | `works.int.spec.ts` `AC-dom-23/24`                 |
-| R-13, R-15             | solo funciones de dominio; `delete: nobody` hasta la Fase 6                 | `lifecycle.test.ts`, `usage.test.ts`               |
-| R-16, R-17             | `access/visibility.ts:readAreas/readSeries/readShelves/readWorks`           | `access.int.spec.ts` `AC-dom-40..46`               |
-| R-18                   | `hooks/visual-objects/assertRemovable.ts`                                   | `visual-objects.int.spec.ts`                       |
-| A-14                   | `syncWorkShelf` → `planAreaChange`                                          | `works.int.spec.ts` `AC-dom-25`                    |
-| A-31                   | `validateShelfHook` → `assertWithinBounds`, `assertNoOverlap`               | `shelves.int.spec.ts` `AC-dom-07/08`               |
-| A-41'                  | `delete: nobody` en `Works.ts` y `Areas.ts`                                 | `content-model.int.spec.ts` `AC-dom-27`            |
-| D-12, D-13, D-14, A-11 | solo dominio (consumidor: Fase 2/3)                                         | `navigation/gallery/series.test.ts`                |
-| `MEDIA_IN_USE`         | `hooks/media/assertRemovable.ts`                                            | `media.int.spec.ts` `AC-dom-52`                    |
+| ID               | Dónde (archivo:función)                                                                                                                                    | Test                                                                   |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| R-02, R-05       | `hooks/shelves/validateShelf.ts` → `domain/shelves.ts:validateShelfContent`                                                                                | `shelves.int.spec.ts`                                                  |
+| R-03             | ídem → `validateShelfArea`                                                                                                                                 | `shelves.int.spec.ts`                                                  |
+| R-04, R-06       | ídem → `validateUniqueness` (+ índices únicos)                                                                                                             | `shelves.int.spec.ts`, `content-model.int.spec.ts`                     |
+| R-07, R-08, R-10 | modelo (`series.works`, join), sin hook                                                                                                                    | `series.int.spec.ts`, `content-model.int.spec.ts`                      |
+| R-09             | no hay restricción: publicada sin estante es válida                                                                                                        | `works.int.spec.ts` `AC-dom-21`                                        |
+| R-11             | `server/queries/unplaced.ts:findUnplacedWorks`                                                                                                             | `works.int.spec.ts`, `shelves.int.spec.ts`                             |
+| R-12             | `hooks/works/syncShelf.ts:syncWorkShelf`                                                                                                                   | `works.int.spec.ts` `AC-dom-23/24`                                     |
+| R-13, R-15       | solo funciones de dominio; `delete: nobody` hasta la Fase 6                                                                                                | `lifecycle.test.ts`, `usage.test.ts`                                   |
+| R-16, R-17       | `access/visibility.ts:readAreas/readSeries/readShelves/readWorks`                                                                                          | `access.int.spec.ts` `AC-dom-40..46`                                   |
+| R-18             | `hooks/visual-objects/assertRemovable.ts`                                                                                                                  | `visual-objects.int.spec.ts`                                           |
+| A-14             | `syncWorkShelf` → `planAreaChange`                                                                                                                         | `works.int.spec.ts` `AC-dom-25`                                        |
+| A-31             | `validateShelfHook` → `assertWithinBounds`, `assertNoOverlap`                                                                                              | `shelves.int.spec.ts` `AC-dom-07/08`                                   |
+| A-41'            | `delete: nobody` en `Works.ts` y `Areas.ts`                                                                                                                | `content-model.int.spec.ts` `AC-dom-27`                                |
+| A-11             | `hooks/shelves/reconcileItems.ts` (`beforeChange` de `shelves`) y `reconcileSeriesShelves` (`afterChange` de `series`) → `domain/series.ts:reconcileItems` | `shelves.int.spec.ts` `AC-dom-16/17`, `series.int.spec.ts` `AC-dom-18` |
+| R-14             | `Areas.ts` `admin.baseFilter` → `lib/admin-filters.ts:hideArchivedByDefault`                                                                               | `admin-filters.test.ts`, `admin.e2e.spec.ts` `AC-cm-12`                |
+| D-12, D-13, D-14 | solo dominio (consumidor: Fase 2/3)                                                                                                                        | `navigation/gallery/series.test.ts`                                    |
+| `MEDIA_IN_USE`   | `hooks/media/assertRemovable.ts`                                                                                                                           | `media.int.spec.ts` `AC-dom-52`                                        |
 
 ## Cómo depurar
 
@@ -177,4 +180,5 @@ La prueba: `AC-dom-30` en `tests/int/works.int.spec.ts` hace fallar el `payload.
 - **`data: {}` en `refreshShelfLabels`:** funciona porque `validateShelfHook` ve que nada relevante cambió y `setShelfLabel` recalcula el label. Si agregás un campo al chequeo `same()`, revisá que esto no se rompa.
 - **`like` en el slug** (`fields/slug.ts`): ver [`content-model.md`](content-model.md#trampas-encontradas).
 - **Las FK `SET NULL` + `CHECK`:** borrar una serie sin el hook fallaría; está explicado en [`content-model.md`](content-model.md#garantías-a-nivel-base-de-datos).
-- **R-14 (listado de áreas)** y **R-13/R-15 como hooks** no existen todavía; ver la lista de pendientes en [`README.md`](README.md).
+- **A-11 (`items` de un estante):** `reconcileShelfItems` corre **último** en `beforeChange` (después de validar y de poner el label). Para estantes de serie lee `series.works` con `req`; para estantes de obra deja a lo sumo un item (el de su obra). Cuando cambian las obras de una serie, `reconcileSeriesShelves` (`afterChange`) vuelve a guardar sus estantes con `data: {}`, igual que `refreshShelfLabels` (comparten `resaveShelves`, todo con `req`). Ojo: los `items` ya no incluyen obras que salen de la serie; si una obra se quita y se vuelve a agregar, su escala/offset vuelven al valor por defecto.
+- **R-14 (listado de áreas):** ver [`content-model.md`](content-model.md#trampas-encontradas). **R-13/R-15 como hooks** no existen todavía (solo funciones de dominio; ver [`README.md`](README.md)).

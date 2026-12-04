@@ -15,14 +15,13 @@ export function visibleWorksOfSeries(series: SeriesRef, works: WorkRef[]): Id[] 
 }
 
 /**
- * A-11: un item por obra visible, en el orden de la serie. Conserva escala/offset existentes;
- * las nuevas entran con escala 1 y offset 0; descarta items de obras que ya no están.
+ * A-11: un item por obra de `workIds` (las de la serie o la propia del estante), en ese orden.
+ * Conserva escala/offset existentes; las nuevas entran con escala 1 y offset 0; descarta items
+ * de obras que ya no están. No decide visibilidad: eso es `visibleWorksOfSeries`.
  */
-export function reconcileItems(visibleWorkIds: Id[], items: ShelfItem[]): ShelfItem[] {
+export function reconcileItems(workIds: Id[], items: ShelfItem[]): ShelfItem[] {
   const byWork = new Map(items.map((i) => [i.work, i]))
-  return visibleWorkIds.map(
-    (work) => byWork.get(work) ?? { work, scale: 1, offsetX: 0, offsetY: 0 },
-  )
+  return workIds.map((work) => byWork.get(work) ?? { work, scale: 1, offsetX: 0, offsetY: 0 })
 }
 
 export interface MaxVisibleResult {

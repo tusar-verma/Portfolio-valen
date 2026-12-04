@@ -9,7 +9,7 @@
 | **unit** | Dominio, `src/lib/`, `src/server/revalidate.ts`, hooks de caché, `scripts/*-lib` puros         | `src/**/*.test.ts` y `scripts/**/*.test.ts` (junto al código) | `pnpm test:unit`                    | nada                                                                     |
 | **comp** | Componentes React (jsdom)                                                                      | `src/**/*.test.tsx`                                           | `pnpm test:comp`                    | nada. **Hoy no hay ninguno** (`--passWithNoTests`; llegan con la Fase 2) |
 | **int**  | Payload Local API contra Postgres real: hooks, acceso, migraciones aplicadas por push, scripts | `tests/int/*.int.spec.ts`                                     | `pnpm db:test:up` y `pnpm test:int` | `pg-test` en :5433                                                       |
-| **e2e**  | Navegador (Playwright), escritorio y celular                                                   | `tests/e2e/*.e2e.spec.ts`                                     | `pnpm test:e2e`                     | la app corriendo (la levanta Playwright) y una base                      |
+| **e2e**  | Navegador (Playwright), escritorio y celular                                                   | `tests/e2e/*.e2e.spec.ts`                                     | `pnpm test:e2e`                     | `pg-test` migrada; Playwright levanta la app (build + start)             |
 
 `pnpm test` corre unit + comp + int. La configuración está en `vitest.config.mts` (tres _projects_: `unit`, `comp`, `int`) y `playwright.config.ts`.
 
@@ -29,7 +29,7 @@ El criterio `AC-<feature>-NN` viene de la spec (`docs/specs/`). Eso es lo que le
 
 - Postgres de prueba: servicio `pg-test` de `docker-compose.yml`, puerto **5433**, en **tmpfs** (se pierde al apagar; siempre arranca limpio). `pnpm db:test:up` lo levanta.
 - `vitest.setup.ts` (solo proyecto `int`) carga **`test.env`** con `override: true`: la URL apunta a `127.0.0.1:5433/museo_test` y el `PAYLOAD_SECRET` es de prueba. Así los tests **nunca** tocan la base de desarrollo.
-- Las `S3_*` están vacías en `test.env` → los medios van a disco, no a R2.
+- Las `S3_*`, `NEXT_PUBLIC_MEDIA_URL` y `SMTP_*` están **vacías en `test.env`** (y pisan al `.env`) → los medios van a disco, no a R2, y no se manda ningún mail. Antes no estaban y, con el `.env` real cargado por Payload, los tests de medios habrían usado R2.
 - **Esquema por push, no por migraciones.** En test, Payload hace _schema push_ contra la base vacía. Por eso un test de integración **no** detecta una migración rota o faltante: eso lo cubre el job `migrations` de CI (ver abajo). El `CHECK shelves_kind_check` es una migración manual: **no existe** en la base de los tests de integración. `AC-dom-06` agrega una copia temporal del `CHECK` (`shelves_kind_check_test`), prueba que la base rechaza el estante incoherente y la borra; el `CHECK` real lo prueba el job `migrations` de CI con `psql`.
 - Los archivos subidos en los tests van a una **carpeta temporal**: `vitest.setup.ts` fija `MEDIA_DIR = <tmp>/museo-test-media` y `Media.ts` lo usa como `staticDir`. Así no se llena `media/` del repo ni Payload renombra archivos por colisión.
 - `fileParallelism: false`: los archivos de integración corren **de a uno**, porque comparten una sola base. Timeouts: 60 s por test, 120 s por hook (el primer `getPayload` genera el esquema).
@@ -41,8 +41,9 @@ El criterio `AC-<feature>-NN` viene de la spec (`docs/specs/`). Eso es lo que le
 | `reset.ts` → `resetContent(payload)` | `TRUNCATE … RESTART IDENTITY CASCADE` de shelves, series, works, areas, visual_objects, tags, media. **No** toca `users`. Usalo en `beforeEach` |
 | `factory.ts` → `factory(payload)`    | Atajos: `area()`, `work()`, `series()`, `visual()`, `media()` (sube un PNG de 1×1, `TINY_PNG`), `workShelf()`, `seriesShelf()`, `create()`      |
 | `factory.ts` → `seedAdmin(payload)`  | Crea `admin@test.dev` y lo devuelve con `collection: 'users'`, para pasarlo como `user` con `overrideAccess: false`                             |
-| `seedUser.ts`                        | e2e: `seedTestUser()` / `cleanupTestUser()` (usuario `dev@payloadcms.com`)                                                                      |
-| `login.ts`                           | e2e: `login({ page, user })` por la pantalla `/admin/login`                                                                                     |
+| `seedUser.ts`                        | e2e: `seedTestUser()` / `cleanupTestUser()` (usuario `dev@payloadcms.com`). Se niega a correr si `DATABASE_URL` no termina en `_test`           |
+| `seedAreas.ts`                       | e2e: `seedAreas()` / `cleanupAreas()` (una área activa y una archivada, R-14)                                                                   |
+| `login.ts`                           | e2e: `login({ page, user })` por `/admin/login` (URLs relativas al `baseURL`)                                                                   |
 
 ## Fixtures
 
@@ -74,12 +75,12 @@ El criterio `AC-<feature>-NN` viene de la spec (`docs/specs/`). Eso es lo que le
 
 Corre en cada pull request y en pushes a `main`.
 
-| Job          | Qué verifica                                                                                                                                                                                                                                             |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check`      | `pnpm lint`, `pnpm typecheck`, `test:unit`, `test:comp` y `pnpm trace` (informativo: todavía no es `--strict`)                                                                                                                                           |
-| `int`        | Postgres 17 como servicio (:5432); un `sed` cambia `127.0.0.1:5433` por `localhost:5432` en `test.env`; corre `pnpm test:int`                                                                                                                            |
-| `e2e`        | Depende de `check`. Instala Chromium, aplica `pnpm migrate`, corre `pnpm test:e2e` contra `pnpm build && pnpm start` (con `CI=true`); sube el reporte si falla                                                                                           |
-| `migrations` | Aplica las migraciones sobre una base vacía, genera una migración `drift-check` y falla si el esquema de las colecciones no coincide con `src/migrations/`; además comprueba con `psql` que el `CHECK shelves_kind_check` rechaza un estante incoherente |
+| Job          | Qué verifica                                                                                                                                                                                                                                                                                                                  |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check`      | `pnpm lint`, `pnpm typecheck`, `test:unit`, `test:comp` y `pnpm trace` (informativo: todavía no es `--strict`, ver "De un ID a su test")                                                                                                                                                                                      |
+| `int`        | Postgres 17 como servicio (:5432); un `sed` cambia `127.0.0.1:5433` por `localhost:5432` en `test.env`; corre `pnpm test:int`                                                                                                                                                                                                 |
+| `e2e`        | Depende de `check`. Instala Chromium, aplica `pnpm migrate`, corre `pnpm test:e2e` (con `CI=true`; Playwright hace `pnpm build && pnpm start`); sube el reporte si falla. `playwright.config.ts` carga `test.env` **sin pisar** lo ya definido (las `DATABASE_URL` :5432 del workflow mandan), así que no hace falta el `sed` |
+| `migrations` | Aplica las migraciones sobre una base vacía, genera una migración `drift-check` y falla si el esquema de las colecciones no coincide con `src/migrations/`; además comprueba con `psql` que el `CHECK shelves_kind_check` rechaza un estante incoherente                                                                      |
 
 ## De un ID a su test
 
@@ -89,7 +90,28 @@ pnpm trace                # todos los IDs del diseño
 pnpm trace --strict       # falla si una R-xx no tiene test o una F-xx no tiene spec
 ```
 
+`--strict` hoy **falla** y por eso CI corre `pnpm trace` sin él: R-01 (la garantizan los formularios de creación de la Fase 4, A-13) y los F-02…F-14 sin spec (los flujos se especifican en las fases 2 a 6). Cuando esas specs/tests existan, cambiar el job `check` a `pnpm trace --strict`. No se debilitó el chequeo.
+
 `scripts/trace.ts` busca los IDs (`R-03`, `A-15'`…) en `docs/specs/*.md` y en los `*.test.ts(x)` y `*.spec.ts`. La definición de qué IDs existen sale de `docs/design.md`.
+
+## e2e (Playwright)
+
+- **Siempre contra la base de pruebas.** `playwright.config.ts` carga `test.env` antes de arrancar: en local lo aplica **con override** (nada del `.env` cuenta); en CI (`CI=true`) solo completa las variables que **no** estén definidas, porque el workflow ya fija `DATABASE_URL` en `localhost:5432`. El servidor de la app y los workers (que ejecutan `seedUser.ts`, `getPayload`) heredan ese entorno, así que el servidor y los seeds ven la misma base. Además `seedUser.ts` se niega a correr si la base no termina en `_test`.
+- **Servidor:** `pnpm build && pnpm start --port $PORT` tanto en CI como en local (mismo camino que Vercel), en `.next-e2e`. `reuseExistingServer: false`: un servidor ya corriendo usaría la base del `.env`.
+- **Esquema:** en producción/`start` no hay _push_: aplicá las migraciones antes (`pnpm migrate` con las variables de `test.env`; CI lo hace con sus variables).
+- **Puerto:** `E2E_PORT` (3000 por defecto); `E2E_BASE_URL` apunta a un servidor ya levantado (sin `webServer`). Los tests usan URLs relativas.
+- **Local, paso a paso** (PowerShell/bash con Node del `.nvmrc`):
+
+  ```bash
+  docker compose rm -sfv pg-test && pnpm db:test:up   # base limpia
+  # migrar contra pg-test (valores de test.env; S3 vacías para el CLI):
+  DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/museo_test \
+    DATABASE_URL_UNPOOLED=$DATABASE_URL PAYLOAD_SECRET=<el de test.env> \
+    S3_BUCKET= S3_ENDPOINT= S3_ACCESS_KEY_ID= S3_SECRET_ACCESS_KEY= pnpm migrate
+  E2E_PORT=3100 pnpm test:e2e                         # 3100 si tu `pnpm dev` ocupa el 3000
+  ```
+
+- **Qué prueban hoy:** `admin.e2e.spec.ts` (desktop): login con el usuario de prueba; el tablero en español con los grupos Museo, Biblioteca, Ajustes y Sistema (`AC-cm-11`); abrir la lista de Obras; y que el listado de áreas oculta las archivadas salvo filtrando por Estado (`AC-cm-12`, R-14). `frontend.e2e.spec.ts` (desktop y móvil): la entrada provisoria (h1 "Museo en construcción" y el enlace al admin); se reemplaza en la Fase 2.
 
 ## Cómo agregar un test nuevo
 
@@ -138,11 +160,13 @@ pnpm trace --strict       # falla si una R-xx no tiene test o una F-xx no tiene 
 - **`pnpm test:int` no conecta:** ¿levantaste `pnpm db:test:up`? ¿Docker Desktop está corriendo?
 - **Un test pasa solo y falla con los demás:** falta `resetContent` en `beforeEach`.
 - **Timeout en el primer test:** el primer `getPayload` crea el esquema; el timeout de hook es de 120 s.
-- **e2e local:** Playwright reutiliza `pnpm dev` si ya está corriendo (`reuseExistingServer`).
+- **e2e local:** ver la sección siguiente. Si el :3000 está ocupado por tu `pnpm dev`, usá `E2E_PORT=3100 pnpm test:e2e`.
 
 ## Trampas encontradas
 
-- **Los e2e tocan la base del `.env`.** `seedUser.ts` usa `getPayload` con el entorno del proceso; en local eso es la base de **desarrollo** (borra y recrea `dev@payloadcms.com`). Los de integración, en cambio, usan `test.env`.
-- **Los e2e actuales son de la plantilla.** `admin.e2e.spec.ts` busca el título `Dashboard` y `Users` en inglés (el admin hoy está en español) y `frontend.e2e.spec.ts` espera el h1 provisorio "Museo en construcción". `AC-cm-11` (admin en español con las colecciones agrupadas) está **sin test real**; ver el resumen de pendientes del README.
+- **`test.env` y `NODE_OPTIONS`:** `playwright.config.ts` copia todo `test.env` salvo `NODE_OPTIONS`; `pnpm test:e2e` lo usa para cargar `tsx` en los workers y pisarlo los rompe.
+- **`next build` reescribe `tsconfig.json`** (agrega `.next-e2e/types/**` y lo reformatea). Ya están esos `include` en el archivo; si `prettier --check` se queja de `tsconfig.json` tras un build, volvé al formato compacto original.
+- **`distDir` aparte:** los e2e compilan en `.next-e2e` (`NEXT_DIST_DIR`, ver `next.config.ts`) para no pisar el `.next` de un `pnpm dev` abierto.
+- **`next build` y `start` toman `.env` por su cuenta:** si algo falta en `test.env` (p. ej. una `S3_*`), el servidor de los e2e la tomaría del `.env`. Por eso las `S3_*`/`SMTP_*` están vacías en `test.env`.
 - **`vitest.setup.ts` solo aplica a `int`:** los unit no cargan `test.env`.
 - **Mockear `payload.delete` con `vi.spyOn`** (como `AC-dom-30`) funciona porque los hooks llaman a `req.payload.delete`; llamá `vi.restoreAllMocks()` en `afterEach`.

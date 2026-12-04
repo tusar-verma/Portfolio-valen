@@ -28,7 +28,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test:unit
       - run: pnpm test:comp
-      # TODO(P1.T9): switch to `pnpm trace --strict` once domain rules have tests.
+      # TODO(Fase 4+): switch to `pnpm trace --strict`. Today it fails only on IDs of later phases:
+      # R-01 (creation flows, A-13) and F-02..F-14 (flows without a spec yet).
       - run: pnpm trace
 
   int:

@@ -14,6 +14,9 @@ const rejectsWith = async (p: Promise<unknown>, code: string) => {
   await expect(p).rejects.toMatchObject({ status: 400, data: { code } })
 }
 
+/** Id de una relación (la Local API devuelve el documento poblado con depth por defecto). */
+const rid = (v: unknown) => (typeof v === 'object' && v !== null ? (v as { id: number }).id : v)
+
 describe('shelves hooks', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
@@ -194,5 +197,54 @@ describe('shelves hooks', () => {
     expect(await findUnplacedWorks(payload)).toEqual([work.id])
     const s = await payload.findByID({ collection: 'series', id: series.id, depth: 0 })
     expect(s.works).toEqual([work.id])
+  })
+
+  it('AC-dom-16: A-11 a series shelf keeps one item per series member, in series order, keeping settings', async () => {
+    const a = await f.area()
+    const [w1, w2, w3] = [
+      await f.work('O1', a.id),
+      await f.work('O2', a.id),
+      await f.work('O3', a.id),
+    ]
+    const series = await f.series('S', { works: [w1.id, w2.id] })
+    // al crear: items vacíos -> un item por miembro con valores por defecto
+    const shelf = await f.seriesShelf(a.id, series.id)
+    expect(shelf.items?.map((i) => [rid(i.work), i.scale, i.offsetX, i.offsetY])).toEqual([
+      [w1.id, 1, 0, 0],
+      [w2.id, 1, 0, 0],
+    ])
+    // items a mano: conserva escala/offset de los miembros, descarta los ajenos y reordena
+    const updated = await payload.update({
+      collection: 'shelves',
+      id: shelf.id,
+      data: {
+        items: [
+          { work: w3.id, scale: 2 },
+          { work: w2.id, scale: 1.5, offsetX: 10, offsetY: -5 },
+        ],
+      },
+    })
+    expect(updated.items?.map((i) => [rid(i.work), i.scale, i.offsetX, i.offsetY])).toEqual([
+      [w1.id, 1, 0, 0],
+      [w2.id, 1.5, 10, -5],
+    ])
+  })
+
+  it('AC-dom-17: A-11 a work shelf has at most one item, for its own work', async () => {
+    const a = await f.area()
+    const w = await f.work('O', a.id)
+    const other = await f.work('Otra', a.id)
+    const shelf = await f.create('shelves', {
+      area: a.id,
+      kind: 'work',
+      work: w.id,
+      grid: { x: 0, y: 0, w: 6, h: 4 },
+      items: [
+        { work: other.id, scale: 3 },
+        { work: w.id, scale: 2, offsetX: 4 },
+        { work: w.id, scale: 1 },
+      ],
+    })
+    expect(shelf.items?.map((i) => rid(i.work))).toEqual([w.id])
   })
 })

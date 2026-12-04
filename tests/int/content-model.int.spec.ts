@@ -54,6 +54,14 @@ describe('content model', () => {
     expect(area.layoutVersion).toBe(0)
   })
 
+  it('AC-dom-28: R-14 an area moves freely between active, disabled and archived', async () => {
+    const area = await newArea()
+    for (const status of ['active', 'archived', 'disabled', 'archived', 'active'] as const) {
+      const updated = await payload.update({ collection: 'areas', id: area.id, data: { status } })
+      expect(updated.status).toBe(status)
+    }
+  })
+
   it('AC-cm-02: area door must be a door visual object (filterOptions)', async () => {
     const bg = await newVisual('Fondo', 'background')
     const door = await newVisual('Puerta', 'door')
@@ -62,7 +70,7 @@ describe('content model', () => {
     expect(ok.id).toBeDefined()
   })
 
-  it('AC-dom-10: one work in 12 series -> works.series returns all 12 (S-2)', async () => {
+  it('AC-dom-10: R-07 one work in 12 series -> works.series returns all 12 (S-2)', async () => {
     const area = await newArea()
     const work = await newWork('Obra', area.id)
     for (let i = 0; i < 12; i++) {

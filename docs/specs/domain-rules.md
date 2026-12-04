@@ -64,30 +64,33 @@ Tests de dominio en `src/domain/<módulo>.test.ts`; de integración en `tests/in
 
 ### Series
 
-| ID        | Criterio                                                                                                                                             | Test                                   |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| AC-dom-10 | R-07: una obra en dos series aparece en el join `Work.series` de ambas, aunque sean más de 10 (`defaultLimit: 0`, ex S-2)                            | `series.int.spec.ts`                   |
-| AC-dom-11 | R-08: una serie acepta obras de áreas distintas                                                                                                      | `series.int.spec.ts`                   |
-| AC-dom-12 | R-10: quitar una obra de una serie no cambia el estado de la obra ni sus otros estantes                                                              | `series.int.spec.ts`                   |
-| AC-dom-13 | A-11: `reconcileItems` devuelve un item por obra visible, en el orden de la serie; conserva escala/offset existentes; nuevos con escala 1 y offset 0 | `series.test.ts`                       |
-| AC-dom-14 | D-14: con `maxVisible = N`, se muestran las N primeras obras visibles de `items` y `hasMore` indica cuántas hay en total                             | `series.test.ts`                       |
-| AC-dom-15 | Publicar una serie sin obras se rechaza                                                                                                              | `series.test.ts`, `series.int.spec.ts` |
+| ID        | Criterio                                                                                                                                                                                                                         | Test                                   |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| AC-dom-10 | R-07: una obra en dos series aparece en el join `Work.series` de ambas, aunque sean más de 10 (`defaultLimit: 0`, ex S-2)                                                                                                        | `content-model.int.spec.ts`            |
+| AC-dom-11 | R-08: una serie acepta obras de áreas distintas                                                                                                                                                                                  | `series.int.spec.ts`                   |
+| AC-dom-12 | R-10: quitar una obra de una serie no cambia el estado de la obra ni sus otros estantes                                                                                                                                          | `series.int.spec.ts`                   |
+| AC-dom-13 | A-11: `reconcileItems` devuelve un item por obra recibida (las de la serie o la del estante), en ese orden; conserva escala/offset existentes; nuevos con escala 1 y offset 0                                                    | `series.test.ts`                       |
+| AC-dom-14 | D-14: con `maxVisible = N`, se muestran las N primeras obras visibles de `items` y `hasMore` indica cuántas hay en total                                                                                                         | `series.test.ts`                       |
+| AC-dom-15 | Publicar una serie sin obras se rechaza                                                                                                                                                                                          | `series.test.ts`, `series.int.spec.ts` |
+| AC-dom-16 | A-11: al guardar un estante de serie, `items` queda con un item por obra de `series.works`, en el orden de la serie; conserva escala/offset de los miembros, agrega los que faltan con valores por defecto y descarta los ajenos | `shelves.int.spec.ts`                  |
+| AC-dom-17 | A-11: un estante de obra tiene a lo sumo un item, el de su propia obra                                                                                                                                                           | `shelves.int.spec.ts`                  |
+| AC-dom-18 | A-11: al cambiar `series.works` (obras u orden) se vuelven a reconciliar los `items` de todos los estantes de la serie                                                                                                           | `series.int.spec.ts`                   |
 
 ### Ciclo de vida
 
-| ID        | Criterio                                                                                                                               | Test                                     |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| AC-dom-20 | Publicar una obra sin imágenes se rechaza                                                                                              | `lifecycle.test.ts`, `works.int.spec.ts` |
-| AC-dom-21 | R-09: una obra publicada solo dentro de una serie, sin estante, es válida                                                              | `works.int.spec.ts`                      |
-| AC-dom-22 | R-11: borrar un estante deja la obra o la serie intacta y la obra aparece en la consulta "publicadas sin estante"                      | `shelves.int.spec.ts`                    |
-| AC-dom-23 | R-12: archivar una obra borra su estante individual en la misma transacción y conserva sus membresías de serie                         | `lifecycle.test.ts`, `works.int.spec.ts` |
-| AC-dom-24 | R-12: restaurar deja la obra `published`, sin estante y de nuevo visible en sus series                                                 | `lifecycle.test.ts`, `works.int.spec.ts` |
-| AC-dom-25 | A-14: cambiar `Work.area` borra su estante individual en la misma transacción                                                          | `works.int.spec.ts`                      |
-| AC-dom-26 | R-13: `planHardDeleteWork` devuelve las series a editar y solo los medios que nadie más usa                                            | `lifecycle.test.ts`, `usage.test.ts`     |
-| AC-dom-27 | R-13 / A-41': el admin no puede borrar obras ni áreas (`access.delete` falso); el borrado definitivo llega con la zona de peligro (P6) | `works.int.spec.ts`, `areas.int.spec.ts` |
-| AC-dom-28 | R-14: un área nace `disabled` (F-10) y pasa libremente entre `active`, `disabled` y `archived`                                         | `areas.int.spec.ts`                      |
-| AC-dom-29 | R-15: `planHardDeleteArea` falla si alguna obra (cualquier estado) es del área; si no, lista los estantes a borrar                     | `lifecycle.test.ts`                      |
-| AC-dom-30 | Si un paso de un hook falla, nada se guarda (rollback de la transacción)                                                               | `works.int.spec.ts`                      |
+| ID        | Criterio                                                                                                                               | Test                                             |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| AC-dom-20 | Publicar una obra sin imágenes se rechaza                                                                                              | `lifecycle.test.ts`, `works.int.spec.ts`         |
+| AC-dom-21 | R-09: una obra publicada solo dentro de una serie, sin estante, es válida                                                              | `works.int.spec.ts`                              |
+| AC-dom-22 | R-11: borrar un estante deja la obra o la serie intacta y la obra aparece en la consulta "publicadas sin estante"                      | `shelves.int.spec.ts`                            |
+| AC-dom-23 | R-12: archivar una obra borra su estante individual en la misma transacción y conserva sus membresías de serie                         | `lifecycle.test.ts`, `works.int.spec.ts`         |
+| AC-dom-24 | R-12: restaurar deja la obra `published`, sin estante y de nuevo visible en sus series                                                 | `lifecycle.test.ts`, `works.int.spec.ts`         |
+| AC-dom-25 | A-14: cambiar `Work.area` borra su estante individual en la misma transacción                                                          | `works.int.spec.ts`                              |
+| AC-dom-26 | R-13: `planHardDeleteWork` devuelve las series a editar y solo los medios que nadie más usa                                            | `lifecycle.test.ts`, `usage.test.ts`             |
+| AC-dom-27 | R-13 / A-41': el admin no puede borrar obras ni áreas (`access.delete` falso); el borrado definitivo llega con la zona de peligro (P6) | `content-model.int.spec.ts`                      |
+| AC-dom-28 | R-14: un área nace `disabled` (F-10) y pasa libremente entre `active`, `disabled` y `archived`                                         | `lifecycle.test.ts`, `content-model.int.spec.ts` |
+| AC-dom-29 | R-15: `planHardDeleteArea` falla si alguna obra (cualquier estado) es del área; si no, lista los estantes a borrar                     | `lifecycle.test.ts`                              |
+| AC-dom-30 | Si un paso de un hook falla, nada se guarda (rollback de la transacción)                                                               | `works.int.spec.ts`                              |
 
 ### Visibilidad (visitante sin sesión)
 

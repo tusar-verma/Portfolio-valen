@@ -99,19 +99,20 @@ Ya existe (S-1). Se agrega `credit` (opcional). El borrado queda bloqueado si el
 
 ## Criterios de aceptación
 
-| ID       | Criterio                                                                                                      | Test                          |
-| -------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| AC-cm-01 | Cada colección y global existe con los campos de esta spec; `payload-types.ts` regenerado                     | `pnpm typecheck`              |
-| AC-cm-02 | Los selectores de objeto visual solo ofrecen la categoría correcta (`filterOptions`)                          | `visual-objects.int.spec.ts`  |
-| AC-cm-03 | El slug se genera del título y es único (`-2` si se repite)                                                   | `works.int.spec.ts`           |
-| AC-cm-04 | Un área nueva nace `disabled` con `layoutVersion = 0`                                                         | `areas.int.spec.ts`           |
-| AC-cm-05 | A-51: tras 5 contraseñas incorrectas la cuenta queda bloqueada; el script la desbloquea                       | `users.int.spec.ts`           |
-| AC-cm-06 | A-51: "olvidé mi contraseña" genera un token y con él se cambia la contraseña                                 | `users.int.spec.ts`           |
-| AC-cm-07 | A-51: sin sesión no se puede crear un usuario si ya existe uno                                                | `users.int.spec.ts`           |
-| AC-cm-08 | Migraciones aplican sobre una base vacía sin drift                                                            | CI `migrations`               |
-| AC-cm-09 | `seed:placeholders` dos veces seguidas no duplica nada                                                        | `seed.int.spec.ts`            |
-| AC-cm-10 | `seed:import --dry-run` informa qué crearía sin escribir; un `obra.yml` inválido falla con el archivo y campo | `import.int.spec.ts`          |
-| AC-cm-11 | E2E: el admin está en español y muestra las colecciones agrupadas (Museo, Biblioteca, Ajustes, Sistema)       | `tests/e2e/admin.e2e.spec.ts` |
+| ID       | Criterio                                                                                                                | Test                                                   |
+| -------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| AC-cm-01 | Cada colección y global existe con los campos de esta spec; `payload-types.ts` regenerado                               | `pnpm typecheck`                                       |
+| AC-cm-02 | Los selectores de objeto visual solo ofrecen la categoría correcta (`filterOptions`)                                    | `content-model.int.spec.ts`                            |
+| AC-cm-03 | El slug se genera del título y es único (`-2` si se repite)                                                             | `content-model.int.spec.ts`                            |
+| AC-cm-04 | Un área nueva nace `disabled` con `layoutVersion = 0`                                                                   | `content-model.int.spec.ts`                            |
+| AC-cm-05 | A-51: tras 5 contraseñas incorrectas la cuenta queda bloqueada; el script la desbloquea                                 | `users.int.spec.ts`                                    |
+| AC-cm-06 | A-51: "olvidé mi contraseña" genera un token y con él se cambia la contraseña                                           | `users.int.spec.ts`                                    |
+| AC-cm-07 | A-51: sin sesión no se puede crear un usuario si ya existe uno                                                          | `users.int.spec.ts`                                    |
+| AC-cm-08 | Migraciones aplican sobre una base vacía sin drift                                                                      | CI `migrations`                                        |
+| AC-cm-09 | `seed:placeholders` dos veces seguidas no duplica nada                                                                  | `seed.int.spec.ts`                                     |
+| AC-cm-10 | `seed:import --dry-run` informa qué crearía sin escribir; un `obra.yml` inválido falla con el archivo y campo           | `import.int.spec.ts`                                   |
+| AC-cm-11 | E2E: el admin está en español y muestra las colecciones agrupadas (Museo, Biblioteca, Ajustes, Sistema)                 | `tests/e2e/admin.e2e.spec.ts`                          |
+| AC-cm-12 | R-14: el listado de áreas del admin oculta las archivadas, salvo que se filtre por Estado (p. ej. `Estado = Archivada`) | `admin-filters.test.ts`, `tests/e2e/admin.e2e.spec.ts` |
 
 ## Fuera de alcance
 

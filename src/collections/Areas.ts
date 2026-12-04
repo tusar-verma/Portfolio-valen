@@ -7,6 +7,7 @@ import { readAreas } from '@/access/visibility'
 import { DEFAULT_AREA_STATUS } from '@/domain/lifecycle'
 import { hallPlacementField } from '@/fields/placement'
 import { mascotSpotsField } from '@/fields/mascotSpots'
+import { hideArchivedByDefault } from '@/lib/admin-filters'
 import { slugField } from '@/fields/slug'
 import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate/revalidate'
 
@@ -18,6 +19,8 @@ export const Areas: CollectionConfig = {
     group: 'Museo',
     useAsTitle: 'name',
     defaultColumns: ['name', 'status', 'slug', 'updatedAt'],
+    // R-14: las archivadas no salen en el listado salvo que se filtre por Estado
+    baseFilter: hideArchivedByDefault,
   },
   hooks: {
     afterChange: [revalidateAfterChange('areas')],

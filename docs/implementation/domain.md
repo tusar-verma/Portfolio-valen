@@ -35,8 +35,8 @@ Solo tipos, sin código. Son las "formas mínimas" que los hooks arman antes de 
 
 - `DomainError(code, message, details?)`: `code` estable para tests y logs, `message` en español para mostrar, `details` con datos de contexto.
 - `isDomainError(e)`: type guard.
-- `DomainErrorCode`: `R-02_VIOLATION`, `R-03_…`, `R-04_…`, `R-05_…`, `R-06_…`, `R-13_…`, `R-15_…`, `R-18_VIOLATION`, `GRID_OUT_OF_BOUNDS`, `GRID_OVERLAP`, `WORK_PUBLISH_NO_IMAGES`, `SERIES_PUBLISH_EMPTY`, `MEDIA_IN_USE`, `INVALID_TRANSITION`, `CONFLICT`.
-- `INVALID_TRANSITION` y `CONFLICT` están declarados pero **nadie los lanza todavía** (son para la Fase 3: transiciones inválidas y `layoutVersion`, A-44').
+- `DomainErrorCode`: `R-02_VIOLATION`, `R-03_…`, `R-04_…`, `R-05_…`, `R-06_…`, `R-13_…`, `R-15_…`, `R-18_VIOLATION`, `GRID_OUT_OF_BOUNDS`, `GRID_OVERLAP`, `WORK_PUBLISH_NO_IMAGES`, `SERIES_PUBLISH_EMPTY`, `MEDIA_IN_USE`.
+- Solo hay códigos que alguien lanza. La **Fase 3** agrega `CONFLICT` (versión vieja de `layoutVersion` en `saveAreaLayout`, A-44') cuando exista quien lo use.
 
 ## `shelves.ts`: validar un estante
 
@@ -54,7 +54,7 @@ Decisión: `checkOverlap: false` existe para `saveAreaLayout` (Fase 3), que vali
 | Función                               | Qué hace                                                                                                                                                                                  |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `visibleWorksOfSeries(series, works)` | Ids de obras `published`, en el orden de la serie. Omite ids desconocidos. R-12: las archivadas/borrador se ocultan pero siguen en `series.works`. R-17: el estado del **área** no cuenta |
-| `reconcileItems(visibleIds, items)`   | A-11: un item por obra visible, en orden de serie; conserva `scale`/`offset`; nuevas con escala 1 y offset 0                                                                              |
+| `reconcileItems(workIds, items)`      | A-11: un item por id recibido (las obras de la serie o la del estante, **no** decide visibilidad), en ese orden; conserva `scale`/`offset`; nuevas con escala 1 y offset 0                |
 | `applyMaxVisible(items, maxVisible?)` | D-14: las primeras N. Devuelve `{ shown, total, hasMore }`                                                                                                                                |
 | `assertCanPublishSeries({ works })`   | Publicar exige ≥1 obra (`SERIES_PUBLISH_EMPTY`)                                                                                                                                           |
 

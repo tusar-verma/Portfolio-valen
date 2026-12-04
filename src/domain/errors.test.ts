@@ -12,11 +12,11 @@ describe('DomainError', () => {
   })
 
   it('defaults details to an empty object', () => {
-    expect(new DomainError('CONFLICT', 'x').details).toEqual({})
+    expect(new DomainError('MEDIA_IN_USE', 'x').details).toEqual({})
   })
 
   it('isDomainError distinguishes domain errors from other errors', () => {
-    expect(isDomainError(new DomainError('CONFLICT', 'x'))).toBe(true)
+    expect(isDomainError(new DomainError('MEDIA_IN_USE', 'x'))).toBe(true)
     expect(isDomainError(new Error('x'))).toBe(false)
     expect(isDomainError('x')).toBe(false)
   })
