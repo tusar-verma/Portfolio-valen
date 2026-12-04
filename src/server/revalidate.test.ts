@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const revalidateTag = vi.fn()
 vi.mock('next/cache', () => ({ revalidateTag: (...a: unknown[]) => revalidateTag(...a) }))
 
+const afterCb = vi.fn((cb: () => unknown) => void cb())
+vi.mock('next/server', () => ({ after: (cb: () => unknown) => afterCb(cb) }))
+
 import { revalidateTags } from './revalidate'
 
 type Req = Parameters<typeof revalidateTags>[1]
@@ -12,6 +15,7 @@ const mkReq = (over: Partial<Req> & { context?: Record<string, unknown> } = {}) 
 beforeEach(() => {
   vi.useFakeTimers()
   revalidateTag.mockReset()
+  afterCb.mockClear()
   vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
@@ -39,22 +43,33 @@ describe('revalidateTags', () => {
     revalidateTags(['a'], { transactionID: undefined } as unknown as Req)
     expect(revalidateTag).toHaveBeenCalledTimes(1)
   })
-  it("A-15': defers until the transaction ends and sends deduplicated tags once", () => {
+  it("A-15': defers (inside after()) until the transaction ends and sends deduplicated tags once", async () => {
     const req = mkReq({ transactionID: 1 })
     revalidateTags(['a', 'b'], req)
     revalidateTags(['b', 'c'], req)
-    vi.advanceTimersByTime(50)
+    expect(afterCb).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(50)
     expect(revalidateTag).not.toHaveBeenCalled()
     delete req.transactionID // commit
-    vi.advanceTimersByTime(10)
+    await vi.advanceTimersByTimeAsync(10)
     expect(revalidateTag.mock.calls.map((c) => c[0])).toEqual(['a', 'b', 'c'])
-    vi.advanceTimersByTime(100)
+    await vi.advanceTimersByTimeAsync(100)
     expect(revalidateTag).toHaveBeenCalledTimes(3)
   })
-  it("A-15': flushes anyway after the maximum wait", () => {
+  it("A-15': flushes anyway after the maximum wait", async () => {
     const req = mkReq({ transactionID: 1 })
     revalidateTags(['a'], req)
-    vi.advanceTimersByTime(31_000)
+    await vi.advanceTimersByTimeAsync(31_000)
+    expect(revalidateTag).toHaveBeenCalledWith('a', 'max')
+  })
+  it("A-15': without a Next request scope (after() throws) it still defers and flushes", async () => {
+    afterCb.mockImplementationOnce(() => {
+      throw new Error('after was called outside a request scope')
+    })
+    const req = mkReq({ transactionID: 1 })
+    revalidateTags(['a'], req)
+    delete req.transactionID
+    await vi.advanceTimersByTimeAsync(10)
     expect(revalidateTag).toHaveBeenCalledWith('a', 'max')
   })
   it("A-15': ignores the missing static generation store outside Next", () => {

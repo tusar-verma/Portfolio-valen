@@ -4,15 +4,15 @@
 
 **Idea:** las páginas públicas (Fase 2) se cachean y se **etiquetan** con lo que leen. Cuando algo cambia en el admin, los hooks marcan como vencidas las etiquetas afectadas y Next regenera esas páginas en la visita siguiente.
 
-Hoy **no hay páginas que etiqueten** (llegan en la Fase 2). Lo que existe y está probado con tests unitarios: calcular las etiquetas y enviarlas.
+Modelo de caché: **Cache Components** (`cacheComponents: true` + `partialPrefetching: true`, ver [ADR-0003](../adr/0003-cache-components.md)). Las páginas etiquetan con `'use cache'` + `cacheLife('max')` + `cacheTag(...)`. El spike P2.T0 (`/prueba-cache/[slug]`, temporal) verificó el ciclo completo en local; la parte de Vercel queda para el dueño (ver abajo).
 
 ## Archivos
 
-| Archivo                              | Responsabilidad                                                                                                       |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `src/lib/cache-tags.ts`              | **Puro.** `tagsForChange(...)` y `tag.area/work/series/visual/media(id)`. Sin imports de Next ni Payload              |
-| `src/hooks/revalidate/revalidate.ts` | `revalidateAfterChange(col)`, `revalidateAfterDelete(col)`, `revalidateGlobal(name)`: hooks que llaman a lo de arriba |
-| `src/server/revalidate.ts`           | `revalidateTags(tags, req)`: envía a Next (`revalidateTag(tag, 'max')`), con diferimiento hasta el commit             |
+| Archivo                              | Responsabilidad                                                                                                        |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/cache-tags.ts`              | **Puro.** `tagsForChange(...)` y `tag.area/work/series/visual/media(id)`. Sin imports de Next ni Payload               |
+| `src/hooks/revalidate/revalidate.ts` | `revalidateAfterChange(col)`, `revalidateAfterDelete(col)`, `revalidateGlobal(name)`: hooks que llaman a lo de arriba  |
+| `src/server/revalidate.ts`           | `revalidateTags(tags, req)`: envía a Next (`revalidateTag(tag, 'max')`), con diferimiento hasta el commit (en `after`) |
 
 ## Esquema de etiquetas
 
@@ -52,7 +52,8 @@ revalidateTags(tags, req)
    ├─ context.disableRevalidate → no hace nada (scripts)
    ├─ sin req.transactionID     → revalidateTag(tag, 'max') ya
    └─ con transacción           → acumula en req.context.pendingTags
-                                  y un sondeo (cada 5 ms) espera a que
+                                  y registra `after(...)` (next/server): dentro,
+                                  un sondeo (cada 5 ms) espera a que
                                   req.transactionID desaparezca
                                   (commit o rollback) → recién ahí envía
 ```
@@ -69,10 +70,24 @@ Detalles:
 - `revalidateTag(tag, 'max')` solo **marca como vencida** (stale-while-revalidate); la página se regenera en la siguiente visita. En Next 16 el segundo argumento es obligatorio.
 - Fuera de Next (scripts, tests) `revalidateTag` lanza "static generation store missing"; `send` lo ignora. Cualquier otro error se loguea como `[revalidate] error=…`.
 
+### Por qué dentro de `after()` (hallazgo del spike P2.T0)
+
+`revalidateTag` solo **anota** la etiqueta en el `workStore` de la petición (`pendingRevalidatedTags`); Next la aplica **al terminar el handler** (`executeRevalidates`). Con el sondeo en un `setInterval` suelto, el handler de la API de Payload ya había terminado cuando se disparaba el temporizador, y la etiqueta se anotaba en un store muerto: el log `[revalidate] tags=…` salía, pero **la página nunca se invalidaba**. Se vio en local (guardar vía REST, el HTML cacheado no cambiaba). Con `after(() => esperar commit → revalidateTag)` Next conserva el contexto y aplica las invalidaciones al final del callback. Fuera de Next (`after` lanza) se usa el sondeo directo, que `send` ignora.
+
+Resultado local (e2e `tests/e2e/cache-spike.e2e.spec.ts`, build de producción): guardar el área vía `PATCH /api/areas/:id` → el nombre nuevo se ve en ≈0,5 s (una visita sirve el HTML viejo mientras regenera; la siguiente, el nuevo). La marca de tiempo de render cambia, y sin guardar se mantiene (cacheado).
+
 ### Salvedad honesta
 
-Este diferimiento está probado **solo con tests unitarios** (`src/server/revalidate.test.ts`, con transacción simulada y temporizadores falsos). Nunca corrió contra una transacción real de Payload ni en Vercel.
-**Hay que verificarlo en Vercel en la Fase 2**, cuando existan páginas etiquetadas: editar una obra en el admin y ver que la página pública cambia en la visita siguiente, y que en consola aparece `[revalidate] tags=…` **después** de que el guardado terminó.
+El diferimiento tras el commit está probado con tests unitarios y con el spike e2e local (transacción real de Payload en un servidor de producción), pero **no en Vercel** (ISR en CDN, varias instancias).
+**Hay que verificarlo en Vercel**, cuando existan páginas etiquetadas: editar una obra en el admin y ver que la página pública cambia en la visita siguiente, y que en consola aparece `[revalidate] tags=…` **después** de que el guardado terminó.
+
+### Notas del spike (Cache Components)
+
+- **Params dentro de `<Suspense>`** (`await params` en un componente hijo): con `partialPrefetching`, una URL fuera de `generateStaticParams` sirve el cascarón y se completa en segundo plano. Un e2e/visita directa puede ver primero `Cargando…`: sondear.
+- **404 y etiquetas:** `notFound()` va **fuera** del componente `'use cache'` (que devuelve `null`); el componente etiqueta `areas` antes de salir, así un 404 cacheado se invalida al crearse el área.
+- **Datos sembrados fuera del servidor** (scripts, tests con Local API) no invalidan nada (no hay contexto de Next): crear el dato **antes** de la primera visita, o pasar por la API REST.
+- **Ruido en logs:** con el flag, el admin registra en consola `Route "/admin/[[...segments]]": Next.js encountered the unstable value new Date() while prerendering` (viene de `authenticate` de Payload, durante prefetch/prerender en tiempo de petición). El admin funciona (e2e verdes); es solo ruido.
+- `generateStaticParams` con la base vacía devuelve `[{ slug: '__vacio__' }]` (404).
 
 ## `disableRevalidate` para scripts
 

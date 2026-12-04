@@ -27,7 +27,7 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], channel: 'chromium' } },
     // Admin/edit mode is desktop-only (D-15); also avoids parallel seeding races.
-    { name: 'mobile', use: { ...devices['Pixel 7'] }, testIgnore: /admin\.e2e/ },
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testIgnore: /(admin|cache-spike)\.e2e/ },
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined

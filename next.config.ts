@@ -9,6 +9,9 @@ const dirname = path.dirname(__filename)
 const nextConfig: NextConfig = {
   // Los e2e compilan en otra carpeta para no pisar el `.next` de `pnpm dev` (playwright.config.ts).
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // P2.T0: Cache Components + ISR de rutas din�micas (docs/adr/0003-cache-components.md).
+  cacheComponents: true,
+  partialPrefetching: true,
   images: {
     localPatterns: [
       {

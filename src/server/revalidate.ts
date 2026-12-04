@@ -1,4 +1,5 @@
 import { revalidateTag } from 'next/cache'
+import { after } from 'next/server'
 import type { PayloadRequest } from 'payload'
 
 /**
@@ -14,6 +15,10 @@ import type { PayloadRequest } from 'payload'
  * inocuo). Sin transacción se envían de inmediato.
  * `revalidateTag(tag, 'max')` solo marca como vencido (stale-while-revalidate): la
  * regeneración ocurre en la siguiente visita.
+ * El envío diferido va dentro de `after()` (Spike P2.T0): Next aplica las etiquetas pendientes
+ * (`pendingRevalidatedTags`) al terminar el handler; un `revalidateTag` desde un temporizador
+ * suelto llega tarde y se pierde. Los callbacks de `after` conservan el contexto de la petición y
+ * Next aplica las invalidaciones al final de ellos.
  * Fuera de Next (scripts, tests) `revalidateTag` lanza "static generation store missing":
  * se ignora. Los scripts además pasan `context.disableRevalidate` (A-15').
  */
@@ -62,10 +67,22 @@ export function revalidateTags(
   ctx.revalidateWatching = true
 
   const started = Date.now()
-  const timer = setInterval(() => {
-    if (!req.transactionID || Date.now() - started > MAX_WAIT_MS) {
-      clearInterval(timer)
-      flush(ctx)
-    }
-  }, POLL_MS)
+  const committed = new Promise<void>((resolve) => {
+    const timer = setInterval(() => {
+      if (!req.transactionID || Date.now() - started > MAX_WAIT_MS) {
+        clearInterval(timer)
+        resolve()
+      }
+    }, POLL_MS)
+  })
+  const run = async () => {
+    await committed
+    flush(ctx)
+  }
+  try {
+    after(run)
+  } catch {
+    // Sin ámbito de petición de Next (scripts, tests): `send` ya ignora ese caso.
+    void run()
+  }
 }
