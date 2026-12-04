@@ -7,6 +7,7 @@ import { slugField } from '@/fields/slug'
 import { refreshShelfLabels } from '@/hooks/shelves/refreshLabels'
 import { syncWorkShelf } from '@/hooks/works/syncShelf'
 import { validateWorkPublish } from '@/hooks/works/validatePublish'
+import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate/revalidate'
 
 /** Obras. */
 export const Works: CollectionConfig = {
@@ -26,7 +27,8 @@ export const Works: CollectionConfig = {
   },
   hooks: {
     beforeChange: [validateWorkPublish],
-    afterChange: [syncWorkShelf, refreshShelfLabels('work')],
+    afterChange: [syncWorkShelf, refreshShelfLabels('work'), revalidateAfterChange('works')],
+    afterDelete: [revalidateAfterDelete('works')],
   },
   fields: [
     { name: 'title', type: 'text', label: 'Título', required: true },

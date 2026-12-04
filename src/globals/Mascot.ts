@@ -1,12 +1,14 @@
 import type { GlobalConfig } from 'payload'
 
 import { anyone, authenticated } from '@/access/authenticated'
+import { revalidateGlobal } from '@/hooks/revalidate/revalidate'
 
 export const Mascot: GlobalConfig = {
   slug: 'mascot',
   label: 'Bichito',
   admin: { group: 'Ajustes' },
   access: { read: anyone, update: authenticated },
+  hooks: { afterChange: [revalidateGlobal('mascot')] },
   fields: [
     {
       name: 'visual',

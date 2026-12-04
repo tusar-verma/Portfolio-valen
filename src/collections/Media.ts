@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { anyone, authenticated } from '@/access/authenticated'
 import { guardMediaDelete } from '@/hooks/media/assertRemovable'
+import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate/revalidate'
 
 /**
  * Media: fotos de obra y arte del museo (A-20..A-23).
@@ -26,7 +27,11 @@ export const Media: CollectionConfig = {
     update: authenticated,
     delete: authenticated,
   },
-  hooks: { beforeDelete: [guardMediaDelete] },
+  hooks: {
+    beforeDelete: [guardMediaDelete],
+    afterChange: [revalidateAfterChange('media')],
+    afterDelete: [revalidateAfterDelete('media')],
+  },
   fields: [
     {
       // A-25: opcional. Si falta, <ArtImage> usa el título de la obra como texto alternativo.
@@ -41,6 +46,8 @@ export const Media: CollectionConfig = {
     { name: 'credit', type: 'text', label: 'Crédito' },
   ],
   upload: {
+    // Disco local solo sin R2. Los tests de integración lo mandan a una carpeta temporal (vitest.setup.ts).
+    staticDir: process.env.MEDIA_DIR || 'media',
     // Solo raster. Sin SVG: puede llevar <script> (XSS almacenado). Placeholders SVG → convertir a WebP/PNG.
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'],
     imageSizes: [

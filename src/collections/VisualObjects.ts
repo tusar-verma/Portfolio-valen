@@ -5,6 +5,7 @@ import {
   guardVisualObjectArchive,
   guardVisualObjectDelete,
 } from '@/hooks/visual-objects/assertRemovable'
+import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate/revalidate'
 
 /** Dibujos del artista: puertas, estantes, fondos, bichito, decoración (V-07, V-08). */
 export const VisualObjects: CollectionConfig = {
@@ -24,6 +25,8 @@ export const VisualObjects: CollectionConfig = {
   hooks: {
     beforeChange: [guardVisualObjectArchive],
     beforeDelete: [guardVisualObjectDelete],
+    afterChange: [revalidateAfterChange('visual-objects')],
+    afterDelete: [revalidateAfterDelete('visual-objects')],
   },
   fields: [
     { name: 'name', type: 'text', label: 'Nombre', required: true },

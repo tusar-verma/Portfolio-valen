@@ -3,12 +3,14 @@ import type { GlobalConfig } from 'payload'
 import { anyone, authenticated } from '@/access/authenticated'
 import { mascotSpotsField } from '@/fields/mascotSpots'
 import { sceneField } from '@/fields/scene'
+import { revalidateGlobal } from '@/hooks/revalidate/revalidate'
 
 export const Hall: GlobalConfig = {
   slug: 'hall',
   label: 'Sala principal',
   admin: { group: 'Ajustes' },
   access: { read: anyone, update: authenticated },
+  hooks: { afterChange: [revalidateGlobal('hall')] },
   fields: [
     {
       name: 'background',

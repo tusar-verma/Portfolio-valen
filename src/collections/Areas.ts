@@ -6,6 +6,7 @@ import { DEFAULT_AREA_STATUS } from '@/domain/lifecycle'
 import { hallPlacementField } from '@/fields/placement'
 import { mascotSpotsField } from '@/fields/mascotSpots'
 import { slugField } from '@/fields/slug'
+import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate/revalidate'
 
 /** Áreas del museo (salas). F-10: nacen deshabilitadas. */
 export const Areas: CollectionConfig = {
@@ -15,6 +16,10 @@ export const Areas: CollectionConfig = {
     group: 'Museo',
     useAsTitle: 'name',
     defaultColumns: ['name', 'status', 'slug', 'updatedAt'],
+  },
+  hooks: {
+    afterChange: [revalidateAfterChange('areas')],
+    afterDelete: [revalidateAfterDelete('areas')],
   },
   access: {
     read: readAreas,

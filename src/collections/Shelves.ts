@@ -4,6 +4,7 @@ import { authenticated } from '@/access/authenticated'
 import { readShelves } from '@/access/visibility'
 import { setShelfLabel } from '@/hooks/shelves/setLabel'
 import { validateShelfHook } from '@/hooks/shelves/validateShelf'
+import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate/revalidate'
 
 /**
  * Estantes (A-10'). R-04: unique(work). R-06: unique(area, series).
@@ -30,6 +31,8 @@ export const Shelves: CollectionConfig = {
   hooks: {
     // El orden importa: primero se valida (el título necesita una obra o serie existente)
     beforeChange: [validateShelfHook, setShelfLabel],
+    afterChange: [revalidateAfterChange('shelves')],
+    afterDelete: [revalidateAfterDelete('shelves')],
   },
   fields: [
     {

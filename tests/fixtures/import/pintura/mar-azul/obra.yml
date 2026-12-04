@@ -1,0 +1,19 @@
+title: Mar azul
+status: published
+date:
+  year: 2024
+  month: 5
+technique: Óleo
+dimensions: 40 x 30 cm
+shortDescription: Un mar en calma.
+description: |
+  Primer párrafo de la obra.
+
+  Segundo párrafo.
+tags: [Mar, Azul]
+images:
+  - file: frente.png
+    role: principal
+    caption: Vista general
+  - file: detalle.png
+    role: detalle

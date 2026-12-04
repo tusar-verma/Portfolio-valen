@@ -1,12 +1,14 @@
 import type { GlobalConfig } from 'payload'
 
 import { anyone, authenticated } from '@/access/authenticated'
+import { revalidateGlobal } from '@/hooks/revalidate/revalidate'
 
 export const Site: GlobalConfig = {
   slug: 'site',
   label: 'Sitio',
   admin: { group: 'Ajustes' },
   access: { read: anyone, update: authenticated },
+  hooks: { afterChange: [revalidateGlobal('site')] },
   fields: [
     { name: 'title', type: 'text', label: 'Título del sitio', required: true },
     { name: 'about', type: 'richText', label: 'Sobre mí' },

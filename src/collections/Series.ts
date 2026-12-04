@@ -7,6 +7,7 @@ import { slugField } from '@/fields/slug'
 import { deleteSeriesShelves } from '@/hooks/series/deleteShelves'
 import { validateSeriesPublish } from '@/hooks/series/validatePublish'
 import { refreshShelfLabels } from '@/hooks/shelves/refreshLabels'
+import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate/revalidate'
 
 /** Series de obras. El orden del array `works` es el orden de la serie (R-07). */
 export const Series: CollectionConfig = {
@@ -25,7 +26,8 @@ export const Series: CollectionConfig = {
   },
   hooks: {
     beforeChange: [validateSeriesPublish],
-    afterChange: [refreshShelfLabels('series')],
+    afterChange: [refreshShelfLabels('series'), revalidateAfterChange('series')],
+    afterDelete: [revalidateAfterDelete('series')],
     beforeDelete: [deleteSeriesShelves],
   },
   fields: [
