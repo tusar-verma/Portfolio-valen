@@ -9,7 +9,12 @@ import tsconfigPaths from 'vite-tsconfig-paths'
 export default defineConfig({
   plugins: [tsconfigPaths(), react()],
   test: {
-    coverage: { provider: 'v8', include: ['src/domain/**', 'src/lib/**'] },
+    coverage: {
+      provider: 'v8',
+      include: ['src/domain/**', 'src/lib/**'],
+      // Solo tipos: no hay código que ejecutar.
+      exclude: ['src/domain/types.ts'],
+    },
     projects: [
       {
         extends: true,
