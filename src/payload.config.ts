@@ -8,6 +8,18 @@ import { s3Storage } from '@payloadcms/storage-s3'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
+import { Areas } from './collections/Areas'
+import { Works } from './collections/Works'
+import { Series } from './collections/Series'
+import { Shelves } from './collections/Shelves'
+import { VisualObjects } from './collections/VisualObjects'
+import { Tags } from './collections/Tags'
+import { Site } from './globals/Site'
+import { Entrance } from './globals/Entrance'
+import { Hall } from './globals/Hall'
+import { Mascot } from './globals/Mascot'
+import { Storage } from './globals/Storage'
+import { es } from '@payloadcms/translations/languages/es'
 import { parseEnv, usesR2 } from './lib/env'
 
 const filename = fileURLToPath(import.meta.url)
@@ -26,7 +38,10 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media],
+  collections: [Areas, Works, Series, Shelves, VisualObjects, Media, Tags, Users],
+  globals: [Site, Entrance, Hall, Mascot, Storage],
+  // Admin solo en español
+  i18n: { supportedLanguages: { es }, fallbackLanguage: 'es' },
   editor: lexicalEditor(),
   secret: env.PAYLOAD_SECRET,
   typescript: {

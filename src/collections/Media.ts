@@ -15,6 +15,8 @@ const webp = { format: 'webp' as const, options: { quality: 82 } }
 
 export const Media: CollectionConfig = {
   slug: 'media',
+  labels: { singular: 'Medio', plural: 'Medios' },
+  admin: { group: 'Biblioteca', defaultColumns: ['filename', 'alt', 'updatedAt'] },
   access: {
     read: () => true,
   },
@@ -29,6 +31,7 @@ export const Media: CollectionConfig = {
           'Describe la imagen para lectores de pantalla y buscadores. Si lo dejás vacío se usa el título de la obra.',
       },
     },
+    { name: 'credit', type: 'text', label: 'Crédito' },
   ],
   upload: {
     // Solo raster. Sin SVG: puede llevar <script> (XSS almacenado). Placeholders SVG → convertir a WebP/PNG.

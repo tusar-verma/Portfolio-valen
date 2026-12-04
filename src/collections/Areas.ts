@@ -1,0 +1,77 @@
+import type { CollectionConfig } from 'payload'
+
+import { authenticated, nobody } from '@/access/authenticated'
+import { DEFAULT_AREA_STATUS } from '@/domain/lifecycle'
+import { hallPlacementField } from '@/fields/placement'
+import { mascotSpotsField } from '@/fields/mascotSpots'
+import { slugField } from '@/fields/slug'
+
+/** Áreas del museo (salas). F-10: nacen deshabilitadas. */
+export const Areas: CollectionConfig = {
+  slug: 'areas',
+  labels: { singular: 'Área', plural: 'Áreas' },
+  admin: {
+    group: 'Museo',
+    useAsTitle: 'name',
+    defaultColumns: ['name', 'status', 'slug', 'updatedAt'],
+  },
+  access: {
+    read: authenticated,
+    create: authenticated,
+    update: authenticated,
+    // A-41': el borrado definitivo llega con la zona de peligro (P6)
+    delete: nobody,
+  },
+  fields: [
+    { name: 'name', type: 'text', label: 'Nombre', required: true },
+    slugField('name'),
+    {
+      name: 'status',
+      type: 'select',
+      label: 'Estado',
+      required: true,
+      defaultValue: DEFAULT_AREA_STATUS,
+      index: true,
+      options: [
+        { label: 'Activa', value: 'active' },
+        { label: 'Deshabilitada', value: 'disabled' },
+        { label: 'Archivada', value: 'archived' },
+      ],
+      admin: { position: 'sidebar' },
+    },
+    { name: 'intro', type: 'richText', label: 'Introducción' },
+    {
+      name: 'door',
+      type: 'relationship',
+      relationTo: 'visual-objects',
+      label: 'Puerta',
+      // AC-cm-02
+      filterOptions: { category: { equals: 'door' } },
+    },
+    {
+      name: 'background',
+      type: 'relationship',
+      relationTo: 'visual-objects',
+      label: 'Fondo',
+      filterOptions: { category: { equals: 'background' } },
+    },
+    {
+      name: 'defaultShelfType',
+      type: 'relationship',
+      relationTo: 'visual-objects',
+      label: 'Tipo de estante por defecto',
+      filterOptions: { category: { equals: 'shelf' } },
+    },
+    hallPlacementField,
+    mascotSpotsField,
+    { name: 'mascotEnabled', type: 'checkbox', label: 'Bichito habilitado', defaultValue: true },
+    {
+      // A-44': control de concurrencia del layout
+      name: 'layoutVersion',
+      type: 'number',
+      label: 'Versión del layout',
+      defaultValue: 0,
+      admin: { readOnly: true, position: 'sidebar' },
+    },
+  ],
+}

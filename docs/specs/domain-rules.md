@@ -1,4 +1,4 @@
- # Spec: reglas del dominio
+# Spec: reglas del dominio
 
 > Tarea(s): P1.T1, P1.T2, P1.T4, P1.T5 · Estado: **aprobada** (2026-12-04)
 > IDs cubiertos: R-01…R-18, D-12, D-13, D-14, A-11, A-12, A-13, A-14, A-31, A-44'

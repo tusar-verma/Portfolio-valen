@@ -67,17 +67,33 @@ export interface Config {
   };
   blocks: {};
   collections: {
-    users: User;
+    areas: Area;
+    works: Work;
+    series: Series;
+    shelves: Shelf;
+    'visual-objects': VisualObject;
     media: Media;
+    tags: Tag;
+    users: User;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    works: {
+      series: 'series';
+    };
+  };
   collectionsSelect: {
-    users: UsersSelect<false> | UsersSelect<true>;
+    areas: AreasSelect<false> | AreasSelect<true>;
+    works: WorksSelect<false> | WorksSelect<true>;
+    series: SeriesSelect<false> | SeriesSelect<true>;
+    shelves: ShelvesSelect<false> | ShelvesSelect<true>;
+    'visual-objects': VisualObjectsSelect<false> | VisualObjectsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    tags: TagsSelect<false> | TagsSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -87,8 +103,20 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    site: Site;
+    entrance: Entrance;
+    hall: Hall;
+    mascot: Mascot;
+    storage: Storage;
+  };
+  globalsSelect: {
+    site: SiteSelect<false> | SiteSelect<true>;
+    entrance: EntranceSelect<false> | EntranceSelect<true>;
+    hall: HallSelect<false> | HallSelect<true>;
+    mascot: MascotSelect<false> | MascotSelect<true>;
+    storage: StorageSelect<false> | StorageSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -119,29 +147,91 @@ export interface UserAuthOperations {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
+ * via the `definition` "areas".
  */
-export interface User {
+export interface Area {
   id: number;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
+  name: string;
+  /**
+   * Se genera solo a partir del nombre. Podés editarlo.
+   */
+  slug?: string | null;
+  status: 'active' | 'disabled' | 'archived';
+  intro?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  door?: (number | null) | VisualObject;
+  background?: (number | null) | VisualObject;
+  defaultShelfType?: (number | null) | VisualObject;
+  hallPlacement?: {
+    x?: number | null;
+    y?: number | null;
+    width?: number | null;
+    z?: number | null;
+    layer?: number | null;
+  };
+  mascotSpots?:
     | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
+        x: number;
+        y: number;
+        side: 'left' | 'right' | 'bottom';
+        id?: string | null;
       }[]
     | null;
-  password?: string | null;
-  collection: 'users';
+  mascotEnabled?: boolean | null;
+  layoutVersion?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "visual-objects".
+ */
+export interface VisualObject {
+  id: number;
+  name: string;
+  category: 'door' | 'shelf' | 'background' | 'mascot' | 'decoration' | 'frame';
+  status: 'active' | 'archived';
+  states?:
+    | {
+        /**
+         * Sugeridos: idle, hover, active, peek, flee.
+         */
+        name: string;
+        media: number | Media;
+        loop?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  shelfParts?: {
+    left?: (number | null) | Media;
+    middle?: (number | null) | Media;
+    right?: (number | null) | Media;
+    supportLineY?: number | null;
+  };
+  backgroundMode?: ('repeat-y' | 'cover' | 'layers') | null;
+  layers?:
+    | {
+        media: number | Media;
+        depth?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  audio?: (number | null) | Media;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -153,6 +243,7 @@ export interface Media {
    * Describe la imagen para lectores de pantalla y buscadores. Si lo dejás vacío se usa el título de la obra.
    */
   alt?: string | null;
+  credit?: string | null;
   prefix?: string | null;
   _objectKey?: string | null;
   updatedAt: string;
@@ -195,6 +286,206 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "works".
+ */
+export interface Work {
+  id: number;
+  title: string;
+  /**
+   * Se genera solo a partir del nombre. Podés editarlo.
+   */
+  slug?: string | null;
+  area: number | Area;
+  status: 'draft' | 'published' | 'archived';
+  showInStorage?: boolean | null;
+  /**
+   * Hace falta al menos una para publicar.
+   */
+  images?:
+    | {
+        media: number | Media;
+        role: 'principal' | 'detalle' | 'proceso' | 'ambiente';
+        caption?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  date?: {
+    year?: number | null;
+    month?: number | null;
+    circa?: boolean | null;
+  };
+  technique?: string | null;
+  materials?: string | null;
+  dimensions?: string | null;
+  /**
+   * Texto por defecto del estante.
+   */
+  shortDescription?: string | null;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  tags?: (number | Tag)[] | null;
+  series?: {
+    docs?: (number | Series)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tags".
+ */
+export interface Tag {
+  id: number;
+  name: string;
+  /**
+   * Se genera solo a partir del nombre. Podés editarlo.
+   */
+  slug?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "series".
+ */
+export interface Series {
+  id: number;
+  title: string;
+  /**
+   * Se genera solo a partir del nombre. Podés editarlo.
+   */
+  slug?: string | null;
+  status: 'draft' | 'published' | 'archived';
+  /**
+   * El orden de esta lista es el orden de la serie.
+   */
+  works?: (number | Work)[] | null;
+  shortDescription?: string | null;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  cover?: (number | null) | Media;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shelves".
+ */
+export interface Shelf {
+  id: number;
+  /**
+   * Se completa solo al guardar.
+   */
+  label?: string | null;
+  area: number | Area;
+  kind: 'work' | 'series';
+  work?: (number | null) | Work;
+  series?: (number | null) | Series;
+  grid: {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  };
+  maxVisible?: number | null;
+  /**
+   * Vacío = el tipo por defecto del área.
+   */
+  shelfType?: (number | null) | VisualObject;
+  items?:
+    | {
+        work: number | Work;
+        scale?: number | null;
+        offsetX?: number | null;
+        offsetY?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  text?: {
+    mode?: ('auto' | 'custom') | null;
+    custom?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    anchor?: ('left' | 'right' | 'below' | 'free') | null;
+    span?: number | null;
+    freeGrid?: {
+      x?: number | null;
+      y?: number | null;
+      w?: number | null;
+      h?: number | null;
+    };
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -218,12 +509,36 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
-        relationTo: 'users';
-        value: number | User;
+        relationTo: 'areas';
+        value: number | Area;
+      } | null)
+    | ({
+        relationTo: 'works';
+        value: number | Work;
+      } | null)
+    | ({
+        relationTo: 'series';
+        value: number | Series;
+      } | null)
+    | ({
+        relationTo: 'shelves';
+        value: number | Shelf;
+      } | null)
+    | ({
+        relationTo: 'visual-objects';
+        value: number | VisualObject;
       } | null)
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'tags';
+        value: number | Tag;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -269,26 +584,171 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users_select".
+ * via the `definition` "areas_select".
  */
-export interface UsersSelect<T extends boolean = true> {
-  updatedAt?: T;
-  createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
+export interface AreasSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  status?: T;
+  intro?: T;
+  door?: T;
+  background?: T;
+  defaultShelfType?: T;
+  hallPlacement?:
     | T
     | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
+        x?: T;
+        y?: T;
+        width?: T;
+        z?: T;
+        layer?: T;
       };
+  mascotSpots?:
+    | T
+    | {
+        x?: T;
+        y?: T;
+        side?: T;
+        id?: T;
+      };
+  mascotEnabled?: T;
+  layoutVersion?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "works_select".
+ */
+export interface WorksSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  area?: T;
+  status?: T;
+  showInStorage?: T;
+  images?:
+    | T
+    | {
+        media?: T;
+        role?: T;
+        caption?: T;
+        id?: T;
+      };
+  date?:
+    | T
+    | {
+        year?: T;
+        month?: T;
+        circa?: T;
+      };
+  technique?: T;
+  materials?: T;
+  dimensions?: T;
+  shortDescription?: T;
+  description?: T;
+  tags?: T;
+  series?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "series_select".
+ */
+export interface SeriesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  status?: T;
+  works?: T;
+  shortDescription?: T;
+  description?: T;
+  cover?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shelves_select".
+ */
+export interface ShelvesSelect<T extends boolean = true> {
+  label?: T;
+  area?: T;
+  kind?: T;
+  work?: T;
+  series?: T;
+  grid?:
+    | T
+    | {
+        x?: T;
+        y?: T;
+        w?: T;
+        h?: T;
+      };
+  maxVisible?: T;
+  shelfType?: T;
+  items?:
+    | T
+    | {
+        work?: T;
+        scale?: T;
+        offsetX?: T;
+        offsetY?: T;
+        id?: T;
+      };
+  text?:
+    | T
+    | {
+        mode?: T;
+        custom?: T;
+        anchor?: T;
+        span?: T;
+        freeGrid?:
+          | T
+          | {
+              x?: T;
+              y?: T;
+              w?: T;
+              h?: T;
+            };
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "visual-objects_select".
+ */
+export interface VisualObjectsSelect<T extends boolean = true> {
+  name?: T;
+  category?: T;
+  status?: T;
+  states?:
+    | T
+    | {
+        name?: T;
+        media?: T;
+        loop?: T;
+        id?: T;
+      };
+  shelfParts?:
+    | T
+    | {
+        left?: T;
+        middle?: T;
+        right?: T;
+        supportLineY?: T;
+      };
+  backgroundMode?: T;
+  layers?:
+    | T
+    | {
+        media?: T;
+        depth?: T;
+        id?: T;
+      };
+  audio?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -296,6 +756,7 @@ export interface UsersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  credit?: T;
   prefix?: T;
   _objectKey?: T;
   updatedAt?: T;
@@ -346,6 +807,39 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tags_select".
+ */
+export interface TagsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users_select".
+ */
+export interface UsersSelect<T extends boolean = true> {
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -383,6 +877,306 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site".
+ */
+export interface Site {
+  id: number;
+  title: string;
+  about?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  contact?: string | null;
+  social?:
+    | {
+        label: string;
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  seo?: {
+    description?: string | null;
+    image?: (number | null) | Media;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "entrance".
+ */
+export interface Entrance {
+  id: number;
+  scene?: {
+    aspect?: ('16/9' | '4/3' | '3/2' | '1/1') | null;
+    layers?:
+      | {
+          depth?: number | null;
+          objects?:
+            | {
+                visual: number | VisualObject;
+                x?: number | null;
+                y?: number | null;
+                width?: number | null;
+                z?: number | null;
+                link?: string | null;
+                id?: string | null;
+              }[]
+            | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  mascotSpots?:
+    | {
+        x: number;
+        y: number;
+        side: 'left' | 'right' | 'bottom';
+        id?: string | null;
+      }[]
+    | null;
+  mascotEnabled?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "hall".
+ */
+export interface Hall {
+  id: number;
+  background?: (number | null) | VisualObject;
+  scene?: {
+    aspect?: ('16/9' | '4/3' | '3/2' | '1/1') | null;
+    layers?:
+      | {
+          depth?: number | null;
+          objects?:
+            | {
+                visual: number | VisualObject;
+                x?: number | null;
+                y?: number | null;
+                width?: number | null;
+                z?: number | null;
+                link?: string | null;
+                id?: string | null;
+              }[]
+            | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  mascotSpots?:
+    | {
+        x: number;
+        y: number;
+        side: 'left' | 'right' | 'bottom';
+        id?: string | null;
+      }[]
+    | null;
+  mascotEnabled?: boolean | null;
+  layoutVersion?: number | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mascot".
+ */
+export interface Mascot {
+  id: number;
+  visual?: (number | null) | VisualObject;
+  phrases?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  minDelay?: number | null;
+  maxDelay?: number | null;
+  chance?: number | null;
+  enabled?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "storage".
+ */
+export interface Storage {
+  id: number;
+  enabled?: boolean | null;
+  door?: (number | null) | VisualObject;
+  hallPlacement?: {
+    x?: number | null;
+    y?: number | null;
+    width?: number | null;
+    z?: number | null;
+    layer?: number | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site_select".
+ */
+export interface SiteSelect<T extends boolean = true> {
+  title?: T;
+  about?: T;
+  contact?: T;
+  social?:
+    | T
+    | {
+        label?: T;
+        url?: T;
+        id?: T;
+      };
+  seo?:
+    | T
+    | {
+        description?: T;
+        image?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "entrance_select".
+ */
+export interface EntranceSelect<T extends boolean = true> {
+  scene?:
+    | T
+    | {
+        aspect?: T;
+        layers?:
+          | T
+          | {
+              depth?: T;
+              objects?:
+                | T
+                | {
+                    visual?: T;
+                    x?: T;
+                    y?: T;
+                    width?: T;
+                    z?: T;
+                    link?: T;
+                    id?: T;
+                  };
+              id?: T;
+            };
+      };
+  mascotSpots?:
+    | T
+    | {
+        x?: T;
+        y?: T;
+        side?: T;
+        id?: T;
+      };
+  mascotEnabled?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "hall_select".
+ */
+export interface HallSelect<T extends boolean = true> {
+  background?: T;
+  scene?:
+    | T
+    | {
+        aspect?: T;
+        layers?:
+          | T
+          | {
+              depth?: T;
+              objects?:
+                | T
+                | {
+                    visual?: T;
+                    x?: T;
+                    y?: T;
+                    width?: T;
+                    z?: T;
+                    link?: T;
+                    id?: T;
+                  };
+              id?: T;
+            };
+      };
+  mascotSpots?:
+    | T
+    | {
+        x?: T;
+        y?: T;
+        side?: T;
+        id?: T;
+      };
+  mascotEnabled?: T;
+  layoutVersion?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mascot_select".
+ */
+export interface MascotSelect<T extends boolean = true> {
+  visual?: T;
+  phrases?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  minDelay?: T;
+  maxDelay?: T;
+  chance?: T;
+  enabled?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "storage_select".
+ */
+export interface StorageSelect<T extends boolean = true> {
+  enabled?: T;
+  door?: T;
+  hallPlacement?:
+    | T
+    | {
+        x?: T;
+        y?: T;
+        width?: T;
+        z?: T;
+        layer?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

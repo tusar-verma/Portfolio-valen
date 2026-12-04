@@ -1,0 +1,32 @@
+import type { GlobalConfig } from 'payload'
+
+import { anyone, authenticated } from '@/access/authenticated'
+import { mascotSpotsField } from '@/fields/mascotSpots'
+import { sceneField } from '@/fields/scene'
+
+export const Hall: GlobalConfig = {
+  slug: 'hall',
+  label: 'Sala principal',
+  admin: { group: 'Ajustes' },
+  access: { read: anyone, update: authenticated },
+  fields: [
+    {
+      name: 'background',
+      type: 'relationship',
+      relationTo: 'visual-objects',
+      label: 'Fondo',
+      filterOptions: { category: { equals: 'background' } },
+    },
+    sceneField,
+    mascotSpotsField,
+    { name: 'mascotEnabled', type: 'checkbox', label: 'Bichito habilitado', defaultValue: true },
+    {
+      // A-44'
+      name: 'layoutVersion',
+      type: 'number',
+      label: 'Versión del layout',
+      defaultValue: 0,
+      admin: { readOnly: true },
+    },
+  ],
+}
