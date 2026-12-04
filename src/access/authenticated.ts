@@ -1,6 +1,6 @@
 import type { Access } from 'payload'
 
-/** Solo con sesión iniciada. El acceso de visitantes llega en P1.T4. */
+/** Solo con sesión iniciada. La lectura de visitantes vive en visibility.ts. */
 export const authenticated: Access = ({ req }) => Boolean(req.user)
 
 /** Nadie borra desde el admin ni la API (A-41'). */

@@ -1,6 +1,10 @@
 import type { CollectionConfig } from 'payload'
 
-import { authenticated } from '@/access/authenticated'
+import { anyone, authenticated } from '@/access/authenticated'
+import {
+  guardVisualObjectArchive,
+  guardVisualObjectDelete,
+} from '@/hooks/visual-objects/assertRemovable'
 
 /** Dibujos del artista: puertas, estantes, fondos, bichito, decoración (V-07, V-08). */
 export const VisualObjects: CollectionConfig = {
@@ -12,10 +16,14 @@ export const VisualObjects: CollectionConfig = {
     defaultColumns: ['name', 'category', 'status', 'updatedAt'],
   },
   access: {
-    read: authenticated,
+    read: anyone,
     create: authenticated,
     update: authenticated,
     delete: authenticated,
+  },
+  hooks: {
+    beforeChange: [guardVisualObjectArchive],
+    beforeDelete: [guardVisualObjectDelete],
   },
   fields: [
     { name: 'name', type: 'text', label: 'Nombre', required: true },

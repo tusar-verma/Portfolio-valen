@@ -1,0 +1,198 @@
+import { sql } from '@payloadcms/db-postgres'
+import { getPayload, type Payload } from 'payload'
+import config from '@/payload.config'
+import { findUnplacedWorks } from '@/server/queries/unplaced'
+import { factory } from '../helpers/factory'
+import { resetContent } from '../helpers/reset'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+
+let payload: Payload
+let f: ReturnType<typeof factory>
+
+/** El error de dominio llega como APIError 400 con el código en `data.code`. */
+const rejectsWith = async (p: Promise<unknown>, code: string) => {
+  await expect(p).rejects.toMatchObject({ status: 400, data: { code } })
+}
+
+describe('shelves hooks', () => {
+  beforeAll(async () => {
+    payload = await getPayload({ config: await config })
+    f = factory(payload)
+  })
+  afterAll(async () => {
+    await resetContent(payload)
+    await payload?.destroy()
+  })
+  beforeEach(async () => {
+    await resetContent(payload)
+  })
+
+  it('AC-dom-01: R-02 a work shelf without work, or with a series, is rejected', async () => {
+    const area = await f.area()
+    const series = await f.series('S')
+    await rejectsWith(f.create('shelves', { area: area.id, kind: 'work' }), 'R-02_VIOLATION')
+    const work = await f.work('O', area.id)
+    await rejectsWith(
+      f.create('shelves', { area: area.id, kind: 'work', work: work.id, series: series.id }),
+      'R-02_VIOLATION',
+    )
+  })
+
+  it('AC-dom-02: R-03 a work shelf in a different area than the work is rejected', async () => {
+    const a1 = await f.area('A1')
+    const a2 = await f.area('A2')
+    const work = await f.work('O', a1.id)
+    await rejectsWith(f.workShelf(a2.id, work.id), 'R-03_VIOLATION')
+    await expect(f.workShelf(a1.id, work.id)).resolves.toBeDefined()
+  })
+
+  it('AC-dom-03: R-04 a second shelf for the same work is rejected', async () => {
+    const a = await f.area()
+    const work = await f.work('O', a.id)
+    await f.workShelf(a.id, work.id)
+    await rejectsWith(f.workShelf(a.id, work.id, { x: 12, y: 0, w: 4, h: 4 }), 'R-04_VIOLATION')
+  })
+
+  it('AC-dom-04: R-05 a series shelf needs a series and no work; any area is fine', async () => {
+    const a = await f.area()
+    const work = await f.work('O', a.id)
+    const series = await f.series('S')
+    await rejectsWith(f.create('shelves', { area: a.id, kind: 'series' }), 'R-05_VIOLATION')
+    await rejectsWith(
+      f.create('shelves', { area: a.id, kind: 'series', series: series.id, work: work.id }),
+      'R-05_VIOLATION',
+    )
+    const other = await f.area('Otra')
+    await expect(f.seriesShelf(other.id, series.id)).resolves.toBeDefined()
+  })
+
+  it('AC-dom-05: R-06 same series twice in one area is rejected; in another area accepted', async () => {
+    const a1 = await f.area('A1')
+    const a2 = await f.area('A2')
+    const series = await f.series('S')
+    await f.seriesShelf(a1.id, series.id)
+    await rejectsWith(f.seriesShelf(a1.id, series.id, { x: 8, y: 0, w: 4, h: 4 }), 'R-06_VIOLATION')
+    await expect(f.seriesShelf(a2.id, series.id)).resolves.toBeDefined()
+  })
+
+  it('AC-dom-06: the database rejects an incoherent kind/FK even if the hook is skipped', async () => {
+    const a = await f.area()
+    const series = await f.series('S')
+    const shelf = await f.seriesShelf(a.id, series.id)
+    // El int-test usa schema push: el CHECK de la migración manual no existe, se agrega solo acá.
+    await payload.db.drizzle.execute(
+      sql.raw(`ALTER TABLE "shelves" ADD CONSTRAINT "shelves_kind_check_test" CHECK (
+        (kind = 'work' AND work_id IS NOT NULL AND series_id IS NULL)
+        OR (kind = 'series' AND series_id IS NOT NULL AND work_id IS NULL))`),
+    )
+    try {
+      await expect(
+        payload.db.drizzle.execute(
+          sql.raw(`UPDATE "shelves" SET series_id = NULL WHERE id = ${shelf.id}`),
+        ),
+      ).rejects.toThrow()
+    } finally {
+      await payload.db.drizzle.execute(
+        sql.raw(`ALTER TABLE "shelves" DROP CONSTRAINT "shelves_kind_check_test"`),
+      )
+    }
+  })
+
+  it('AC-dom-07: A-31 grid out of 24 columns, w/h < 1 or non-integer is rejected', async () => {
+    const a = await f.area()
+    const series = await f.series('S')
+    const make = (grid: Record<string, number>) =>
+      f.create('shelves', { area: a.id, kind: 'series', series: series.id, grid })
+    await rejectsWith(make({ x: 20, y: 0, w: 6, h: 4 }), 'GRID_OUT_OF_BOUNDS')
+    await rejectsWith(make({ x: 0, y: 0, w: 0, h: 4 }), 'GRID_OUT_OF_BOUNDS')
+    await rejectsWith(make({ x: 0, y: 0, w: 6, h: 0 }), 'GRID_OUT_OF_BOUNDS')
+    await rejectsWith(make({ x: 0.5, y: 0, w: 6, h: 4 }), 'GRID_OUT_OF_BOUNDS')
+    await expect(make({ x: 18, y: 0, w: 6, h: 4 })).resolves.toBeDefined()
+  })
+
+  it('AC-dom-08: A-31 overlapping shelves in one area are rejected; in another area accepted', async () => {
+    const a1 = await f.area('A1')
+    const a2 = await f.area('A2')
+    const s1 = await f.series('S1')
+    const s2 = await f.series('S2')
+    await f.seriesShelf(a1.id, s1.id, { x: 0, y: 0, w: 6, h: 4 })
+    await rejectsWith(f.seriesShelf(a1.id, s2.id, { x: 3, y: 2, w: 6, h: 4 }), 'GRID_OVERLAP')
+    // tocarse en el borde no es pisarse
+    await expect(f.seriesShelf(a1.id, s2.id, { x: 6, y: 0, w: 6, h: 4 })).resolves.toBeDefined()
+    const s3 = await f.series('S3')
+    await expect(f.seriesShelf(a2.id, s3.id, { x: 0, y: 0, w: 6, h: 4 })).resolves.toBeDefined()
+  })
+
+  it('AC-dom-08: moving a shelf onto another is rejected, onto itself is fine', async () => {
+    const a = await f.area()
+    const s1 = await f.series('S1')
+    const s2 = await f.series('S2')
+    const one = await f.seriesShelf(a.id, s1.id, { x: 0, y: 0, w: 6, h: 4 })
+    const two = await f.seriesShelf(a.id, s2.id, { x: 6, y: 0, w: 6, h: 4 })
+    await expect(
+      payload.update({ collection: 'shelves', id: one.id, data: { grid: { x: 0, y: 2 } } }),
+    ).resolves.toBeDefined()
+    await rejectsWith(
+      payload.update({ collection: 'shelves', id: two.id, data: { grid: { x: 2, y: 2 } } }),
+      'GRID_OVERLAP',
+    )
+  })
+
+  it('AC-dom-08: context.layoutValidated skips only the overlap check', async () => {
+    const a = await f.area()
+    const s1 = await f.series('S1')
+    const s2 = await f.series('S2')
+    await f.seriesShelf(a.id, s1.id, { x: 0, y: 0, w: 6, h: 4 })
+    await expect(
+      payload.create({
+        collection: 'shelves',
+        data: { area: a.id, kind: 'series', series: s2.id, grid: { x: 0, y: 0, w: 6, h: 4 } },
+        context: { layoutValidated: true },
+      } as never),
+    ).resolves.toBeDefined()
+    // los límites siguen valiendo
+    const s3 = await f.series('S3')
+    await rejectsWith(
+      payload.create({
+        collection: 'shelves',
+        data: { area: a.id, kind: 'series', series: s3.id, grid: { x: 22, y: 0, w: 6, h: 4 } },
+        context: { layoutValidated: true },
+      } as never),
+      'GRID_OUT_OF_BOUNDS',
+    )
+  })
+
+  it('AC-dom-01: the shelf label follows the work or series title', async () => {
+    const a = await f.area()
+    const work = await f.work('Vieja', a.id)
+    const series = await f.series('Serie vieja')
+    const ws = await f.workShelf(a.id, work.id)
+    const ss = await f.seriesShelf(a.id, series.id, { x: 8, y: 0, w: 4, h: 4 })
+    expect(ws.label).toBe('Obra: Vieja')
+    expect(ss.label).toBe('Serie: Serie vieja')
+    await payload.update({ collection: 'works', id: work.id, data: { title: 'Nueva' } })
+    await payload.update({ collection: 'series', id: series.id, data: { title: 'Serie nueva' } })
+    expect((await payload.findByID({ collection: 'shelves', id: ws.id })).label).toBe('Obra: Nueva')
+    expect((await payload.findByID({ collection: 'shelves', id: ss.id })).label).toBe(
+      'Serie: Serie nueva',
+    )
+  })
+
+  it('AC-dom-22: R-11 deleting a shelf leaves the work intact and it shows up as unplaced', async () => {
+    const a = await f.area()
+    const media = await f.media()
+    const work = await f.work('O', a.id, {
+      status: 'published',
+      images: [{ media: media.id, role: 'principal' }],
+    })
+    const series = await f.series('S', { works: [work.id] })
+    const shelf = await f.workShelf(a.id, work.id)
+    expect(await findUnplacedWorks(payload)).toEqual([])
+    await payload.delete({ collection: 'shelves', id: shelf.id })
+    const found = await payload.findByID({ collection: 'works', id: work.id, depth: 0 })
+    expect(found.status).toBe('published')
+    expect(await findUnplacedWorks(payload)).toEqual([work.id])
+    const s = await payload.findByID({ collection: 'series', id: series.id, depth: 0 })
+    expect(s.works).toEqual([work.id])
+  })
+})

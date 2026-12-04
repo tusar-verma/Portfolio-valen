@@ -1,8 +1,12 @@
 import type { CollectionConfig } from 'payload'
 
 import { authenticated, nobody } from '@/access/authenticated'
+import { readWorks } from '@/access/visibility'
 import { DEFAULT_CONTENT_STATUS } from '@/domain/lifecycle'
 import { slugField } from '@/fields/slug'
+import { refreshShelfLabels } from '@/hooks/shelves/refreshLabels'
+import { syncWorkShelf } from '@/hooks/works/syncShelf'
+import { validateWorkPublish } from '@/hooks/works/validatePublish'
 
 /** Obras. */
 export const Works: CollectionConfig = {
@@ -14,11 +18,15 @@ export const Works: CollectionConfig = {
     defaultColumns: ['title', 'area', 'status', 'updatedAt'],
   },
   access: {
-    read: authenticated,
+    read: readWorks,
     create: authenticated,
     update: authenticated,
     // A-41': sin botón de borrar
     delete: nobody,
+  },
+  hooks: {
+    beforeChange: [validateWorkPublish],
+    afterChange: [syncWorkShelf, refreshShelfLabels('work')],
   },
   fields: [
     { name: 'title', type: 'text', label: 'Título', required: true },

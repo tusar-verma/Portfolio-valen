@@ -3,7 +3,7 @@ import type { Id } from './types'
 
 /** Un lugar donde se usa un objeto visual o un medio. */
 export interface Usage {
-  kind: 'area' | 'shelf' | 'work' | 'visual-object' | 'global'
+  kind: 'area' | 'shelf' | 'work' | 'series' | 'visual-object' | 'global'
   id?: Id
   label: string
   field: string

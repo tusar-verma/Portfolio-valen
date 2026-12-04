@@ -1,6 +1,9 @@
 import type { CollectionConfig } from 'payload'
 
 import { authenticated } from '@/access/authenticated'
+import { readShelves } from '@/access/visibility'
+import { setShelfLabel } from '@/hooks/shelves/setLabel'
+import { validateShelfHook } from '@/hooks/shelves/validateShelf'
 
 /**
  * Estantes (A-10'). R-04: unique(work). R-06: unique(area, series).
@@ -15,7 +18,7 @@ export const Shelves: CollectionConfig = {
     defaultColumns: ['label', 'area', 'kind', 'updatedAt'],
   },
   access: {
-    read: authenticated,
+    read: readShelves,
     create: authenticated,
     update: authenticated,
     delete: authenticated,
@@ -25,26 +28,8 @@ export const Shelves: CollectionConfig = {
     { fields: ['area', 'series'], unique: true },
   ],
   hooks: {
-    beforeChange: [
-      async ({ data, originalDoc, req }) => {
-        // Título legible para la lista del admin
-        const kind = data.kind ?? originalDoc?.kind
-        const id =
-          kind === 'work' ? (data.work ?? originalDoc?.work) : (data.series ?? originalDoc?.series)
-        const ref = typeof id === 'object' && id !== null ? id.id : id
-        if (ref === undefined || ref === null) return data
-        const doc = await req.payload.findByID({
-          collection: kind === 'work' ? 'works' : 'series',
-          id: ref,
-          depth: 0,
-          select: { title: true },
-          req,
-          overrideAccess: true,
-        })
-        data.label = `${kind === 'work' ? 'Obra' : 'Serie'}: ${doc.title}`
-        return data
-      },
-    ],
+    // El orden importa: primero se valida (el título necesita una obra o serie existente)
+    beforeChange: [validateShelfHook, setShelfLabel],
   },
   fields: [
     {

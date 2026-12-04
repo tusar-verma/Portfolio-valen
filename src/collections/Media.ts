@@ -1,5 +1,8 @@
 import type { CollectionConfig } from 'payload'
 
+import { anyone, authenticated } from '@/access/authenticated'
+import { guardMediaDelete } from '@/hooks/media/assertRemovable'
+
 /**
  * Media: fotos de obra y arte del museo (A-20..A-23).
  *
@@ -18,8 +21,12 @@ export const Media: CollectionConfig = {
   labels: { singular: 'Medio', plural: 'Medios' },
   admin: { group: 'Biblioteca', defaultColumns: ['filename', 'alt', 'updatedAt'] },
   access: {
-    read: () => true,
+    read: anyone,
+    create: authenticated,
+    update: authenticated,
+    delete: authenticated,
   },
+  hooks: { beforeDelete: [guardMediaDelete] },
   fields: [
     {
       // A-25: opcional. Si falta, <ArtImage> usa el título de la obra como texto alternativo.

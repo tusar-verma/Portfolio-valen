@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { authenticated, nobody } from '@/access/authenticated'
+import { readAreas } from '@/access/visibility'
 import { DEFAULT_AREA_STATUS } from '@/domain/lifecycle'
 import { hallPlacementField } from '@/fields/placement'
 import { mascotSpotsField } from '@/fields/mascotSpots'
@@ -16,7 +17,7 @@ export const Areas: CollectionConfig = {
     defaultColumns: ['name', 'status', 'slug', 'updatedAt'],
   },
   access: {
-    read: authenticated,
+    read: readAreas,
     create: authenticated,
     update: authenticated,
     // A-41': el borrado definitivo llega con la zona de peligro (P6)
