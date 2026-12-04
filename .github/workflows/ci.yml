@@ -67,6 +67,8 @@ jobs:
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
+      # Production builds never push the schema: apply migrations first.
+      - run: pnpm migrate
       - run: pnpm test:e2e
         env: { CI: 'true' }
       - uses: actions/upload-artifact@v4
@@ -88,10 +90,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      # Migrations start in P1.T7; until then this job is a no-op.
       - name: Migrations apply cleanly and schema has no drift
         run: |
-          if [ ! -d src/migrations ]; then echo "no migrations yet"; exit 0; fi
           pnpm migrate
           pnpm migrate:create drift-check --skip-empty 2>&1 | tee out.txt
           if ls src/migrations | grep -q drift_check; then echo "::error::Schema drift: run pnpm migrate:create"; exit 1; fi

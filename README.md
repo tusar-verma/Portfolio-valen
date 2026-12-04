@@ -7,15 +7,16 @@ Portfolio artístico con forma de museo interactivo: entrada → sala principal 
 ## Empezar
 
 ```bash
-fnm use            # Node 24 (ver .nvmrc)
+fnm use            # Node 26 (ver .nvmrc)
 pnpm install
-cp .env.example .env   # completar PAYLOAD_SECRET
+cp .env.example .env   # completar: ver docs/setup/environment.md
 pnpm db:up         # Postgres local en Docker
 pnpm dev           # http://localhost:3000  ·  admin: /admin
 ```
 
 ## Documentación
 
+- [Entornos y variables de entorno](docs/setup/environment.md)
 - [Diseño (qué y por qué)](docs/design.md)
 - [Plan de implementación](docs/plan.md)
 - [Specs](docs/specs/) · [Implementación](docs/implementation/) · [Decisiones (ADR)](docs/adr/)

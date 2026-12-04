@@ -4,10 +4,11 @@ import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
+import { s3Storage } from '@payloadcms/storage-s3'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
-import { parseEnv } from './lib/env'
+import { parseEnv, usesR2 } from './lib/env'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -32,7 +33,34 @@ export default buildConfig({
     pool: {
       connectionString: env.DATABASE_URL,
     },
+    // Production never pushes the schema: only `pnpm migrate` (see CLAUDE.md).
+    migrationDir: path.resolve(dirname, 'migrations'),
   }),
   sharp,
-  plugins: [],
+  plugins: [
+    // A-04 / A-20: media on Cloudflare R2. Disabled (local disk) when S3_* are empty.
+    s3Storage({
+      enabled: usesR2(env),
+      // A-22': browser uploads straight to R2 (Vercel caps request bodies at ~4.5 MB).
+      clientUploads: true,
+      collections: {
+        media: {
+          // Files are served from the public bucket URL, not proxied by Payload.
+          disablePayloadAccessControl: true,
+          generateFileURL: ({ filename, prefix }) =>
+            `${env.NEXT_PUBLIC_MEDIA_URL}/${prefix ? `${prefix}/` : ''}${filename}`,
+        },
+      },
+      bucket: env.S3_BUCKET ?? '',
+      config: {
+        credentials: {
+          accessKeyId: env.S3_ACCESS_KEY_ID ?? '',
+          secretAccessKey: env.S3_SECRET_ACCESS_KEY ?? '',
+        },
+        region: env.S3_REGION,
+        endpoint: env.S3_ENDPOINT,
+        forcePathStyle: true,
+      },
+    }),
+  ],
 })

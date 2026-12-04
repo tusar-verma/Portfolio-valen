@@ -21,7 +21,7 @@ export const envSchema = z
     S3_ACCESS_KEY_ID: optional,
     S3_SECRET_ACCESS_KEY: optional,
     S3_REGION: z.string().default('auto'),
-    NEXT_PUBLIC_MEDIA_URL: optional,
+    NEXT_PUBLIC_MEDIA_URL: optional.transform((v) => v?.replace(/\/+$/, '')),
   })
   .refine(
     (e) => {
@@ -30,6 +30,11 @@ export const envSchema = z
     },
     { message: 'S3_* variables must be all set (R2 storage) or all empty (local disk)' },
   )
+  .refine((e) => !e.S3_BUCKET || Boolean(e.NEXT_PUBLIC_MEDIA_URL), {
+    message:
+      'NEXT_PUBLIC_MEDIA_URL is required when S3_BUCKET is set (public r2.dev or custom domain)',
+    path: ['NEXT_PUBLIC_MEDIA_URL'],
+  })
 
 export type Env = z.infer<typeof envSchema>
 

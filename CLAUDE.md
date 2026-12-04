@@ -3,26 +3,28 @@
 Portfolio artístico con forma de museo interactivo. **Next.js 16 + Payload CMS 3.94 (dentro de la app) + Postgres + Cloudflare R2**, deploy en Vercel.
 
 - **Qué y por qué:** `docs/design.md` (IDs estables D-/A-/V-/R-/F-/Q-; §13 prevalece sobre el resto).
+- **Entornos y variables (local / preview / production):** `docs/setup/environment.md`.
 - **Plan por fases:** `docs/plan.md` (tareas `P<fase>.T<n>`).
 - **Specs (QUÉ, antes de codear):** `docs/specs/` · **Implementación (CÓMO, al terminar):** `docs/implementation/` · **Decisiones nuevas:** `docs/adr/`.
 
 ## Comandos
 
-| Comando                                       | Qué hace                                                 |
-| --------------------------------------------- | -------------------------------------------------------- |
-| `pnpm db:up` / `pnpm db:test:up`              | Postgres local (:5434 dev, :5433 test, tmpfs)            |
-| `pnpm dev`                                    | App en http://localhost:3000 (admin en `/admin`)         |
-| `pnpm lint` · `pnpm typecheck`                | Calidad estática                                         |
-| `pnpm test:unit`                              | Dominio y lib (`src/**/*.test.ts`), sin DB               |
-| `pnpm test:comp`                              | Componentes (`src/**/*.test.tsx`, jsdom)                 |
-| `pnpm test:int`                               | Payload Local API contra `pg-test` (usa `test.env`)      |
-| `pnpm test:e2e`                               | Playwright (desktop + mobile)                            |
-| `pnpm trace [--strict] [--id R-03]`           | Qué specs/tests cubren cada ID del diseño                |
-| `pnpm generate:types`                         | Regenera `src/payload-types.ts` tras cambiar colecciones |
-| `pnpm generate:importmap`                     | **Obligatorio** tras agregar componentes custom al admin |
-| `pnpm migrate:create <name>` / `pnpm migrate` | Migraciones (producción/Neon)                            |
+| Comando                                       | Qué hace                                                        |
+| --------------------------------------------- | --------------------------------------------------------------- |
+| `pnpm db:up` / `pnpm db:test:up`              | Postgres local (:5434 dev, :5433 test, tmpfs)                   |
+| `pnpm dev`                                    | App en http://localhost:3000 (admin en `/admin`)                |
+| `pnpm lint` · `pnpm typecheck`                | Calidad estática                                                |
+| `pnpm test:unit`                              | Dominio y lib (`src/**/*.test.ts`), sin DB                      |
+| `pnpm test:comp`                              | Componentes (`src/**/*.test.tsx`, jsdom)                        |
+| `pnpm test:int`                               | Payload Local API contra `pg-test` (usa `test.env`)             |
+| `pnpm test:e2e`                               | Playwright (desktop + mobile)                                   |
+| `pnpm trace [--strict] [--id R-03]`           | Qué specs/tests cubren cada ID del diseño                       |
+| `pnpm generate:types`                         | Regenera `src/payload-types.ts` tras cambiar colecciones        |
+| `pnpm generate:importmap`                     | **Obligatorio** tras agregar componentes custom al admin        |
+| `pnpm migrate:create <name>` / `pnpm migrate` | Migraciones (producción/Neon)                                   |
+| `pnpm vercel-build`                           | Lo que corre Vercel: `migrate:prod` (URL sin pooling) + `build` |
 
-Requiere **Node ≥ 24.22.3** (`.nvmrc`; con fnm: `fnm use`) y Docker Desktop.
+Requiere **Node ≥ 26.13.1** (`.nvmrc`; con fnm: `fnm use`) y Docker Desktop.
 
 ## Mapa del repo
 
@@ -54,6 +56,8 @@ tests/int/ tests/e2e/ tests/helpers/
 
 - **Docs de Payload:** la rama principal ya describe **v4 (beta)**. Al consultar Context7 u otra fuente, **pedir la versión 3.x**. Todas las `@payloadcms/*` deben tener la misma versión exacta.
 - **Nunca** hacer schema push contra Neon: en producción solo `pnpm migrate`. En local/test Payload hace push automático.
+- **Tras cambiar colecciones/campos:** `pnpm migrate:create <nombre>` y commitear `src/migrations/`. CI (`migrations`) falla si hay drift.
+- Con `S3_*` cargadas falta `NEXT_PUBLIC_MEDIA_URL` → `env.ts` corta el arranque. Sin R2: dejar las cuatro `S3_*` vacías (disco local).
 - Next 16: `revalidateTag(tag, 'max')` exige segundo argumento; `updateTag` solo en acciones del servidor.
 - Payload `join` devuelve 10 docs por defecto → `defaultLimit: 0`.
 - Vercel limita el body a ~4,5 MB → subidas directas a R2 (`clientUploads`).

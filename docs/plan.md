@@ -20,19 +20,19 @@ Un revisor independiente verificó la documentación actual con Context7 y npm e
 
 **Llamadas técnicas del revisor** (cada una tiene su ADR):
 
-| Tema                 | Decisión                                                                                                                                                                                                                       |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Versiones            | **Payload 3.94.x fijado exacto** (v4 sigue en beta y los docs "main" de Context7 son de v4: consultar con `version: 3.x`). **Next 16.x**, **Node 24 LTS** (la máquina tiene Node 22.21, que es menos de lo que Payload exige). |
-| Grilla               | Grilla pública en **CSS Grid** (renderizada en el servidor, funciona sin JavaScript). react-grid-layout v2 **solo en modo edición**, envolviendo los mismos `<Shelf>`. Un test E2E de captura compara ambos modos.             |
-| Conflictos (A-44)    | Entero `Area.layoutVersion` / `Hall.layoutVersion` con compare-and-swap (`UPDATE … WHERE layout_version=$1`) en lugar de `updatedAt`.                                                                                          |
-| Unicidad R-04 / R-06 | Índices únicos simples: los NULL son distintos en Postgres, así que no hacen falta índices parciales. Un `CHECK` de coherencia kind↔FK en una migración manual.                                                                |
-| R-01                 | Lo garantizan los flujos de creación (obra/serie + estante en una sola transacción), no una restricción de base de datos (R-11 permite obras publicadas sin estante).                                                          |
-| Cambio de área       | Cambiar `Work.area` borra su estante propio en la misma transacción, con aviso.                                                                                                                                                |
-| Texto del estante    | Campo nuevo `Shelf.text.span` para el ancho del texto pegado.                                                                                                                                                                  |
-| Medios               | Tamaños generados en el servidor con sharp (Payload) incluso con `clientUploads`. Lo valida S-1. Sin optimización de imágenes de Next (límite de Hobby): `<ArtImage>` arma el `srcset` desde los tamaños de Payload.           |
-| Edición              | `draftMode()` se activa tras `payload.auth`. Sin borrado por defecto en Works y Areas: solo existen las acciones de zona de peligro.                                                                                           |
-| Celular (D-02)       | Paneo con `overflow-x` nativo + `useScroll({container, axis:'x'})`.                                                                                                                                                            |
-| Caché                | `updateTag` en las acciones del servidor, `revalidateTag(tag,'max')` en los hooks (Next 16). Las etiquetas se envían después del commit.                                                                                       |
+| Tema                 | Decisión                                                                                                                                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Versiones            | **Payload 3.94.x fijado exacto** (v4 sigue en beta y los docs "main" de Context7 son de v4: consultar con `version: 3.x`). **Next 16.x**, **Node 26 LTS** (ver ADR-0001).                                            |
+| Grilla               | Grilla pública en **CSS Grid** (renderizada en el servidor, funciona sin JavaScript). react-grid-layout v2 **solo en modo edición**, envolviendo los mismos `<Shelf>`. Un test E2E de captura compara ambos modos.   |
+| Conflictos (A-44)    | Entero `Area.layoutVersion` / `Hall.layoutVersion` con compare-and-swap (`UPDATE … WHERE layout_version=$1`) en lugar de `updatedAt`.                                                                                |
+| Unicidad R-04 / R-06 | Índices únicos simples: los NULL son distintos en Postgres, así que no hacen falta índices parciales. Un `CHECK` de coherencia kind↔FK en una migración manual.                                                      |
+| R-01                 | Lo garantizan los flujos de creación (obra/serie + estante en una sola transacción), no una restricción de base de datos (R-11 permite obras publicadas sin estante).                                                |
+| Cambio de área       | Cambiar `Work.area` borra su estante propio en la misma transacción, con aviso.                                                                                                                                      |
+| Texto del estante    | Campo nuevo `Shelf.text.span` para el ancho del texto pegado.                                                                                                                                                        |
+| Medios               | Tamaños generados en el servidor con sharp (Payload) incluso con `clientUploads`. Lo valida S-1. Sin optimización de imágenes de Next (límite de Hobby): `<ArtImage>` arma el `srcset` desde los tamaños de Payload. |
+| Edición              | `draftMode()` se activa tras `payload.auth`. Sin borrado por defecto en Works y Areas: solo existen las acciones de zona de peligro.                                                                                 |
+| Celular (D-02)       | Paneo con `overflow-x` nativo + `useScroll({container, axis:'x'})`.                                                                                                                                                  |
+| Caché                | `updateTag` en las acciones del servidor, `revalidateTag(tag,'max')` en los hooks (Next 16). Las etiquetas se envían después del commit.                                                                             |
 
 Además: mover `ideas.md` a `docs/design.md` en P0.T2, y copiar este plan a `docs/plan.md`.
 
@@ -49,7 +49,7 @@ Además: mover `ideas.md` a `docs/design.md` en P0.T2, y copiar este plan a `doc
 
 **Entregable:** URL de producción con `/admin` funcionando; CI verde; spikes resueltos con ADR.
 
-- **P0.T1 Herramientas.** Node 24 LTS (fnm o volta), `corepack enable`, Docker Desktop con WSL2. `.nvmrc`, `.gitattributes` (`eol=lf`), `.editorconfig`.
+- **P0.T1 Herramientas.** Node 26 LTS (fnm o volta), `corepack enable`, Docker Desktop con WSL2. `.nvmrc`, `.gitattributes` (`eol=lf`), `.editorconfig`.
 - **P0.T2 Proyecto.** `pnpx create-payload-app@3.94.2 -t blank` con Postgres, generado en una subcarpeta temporal y movido a la raíz.
   - Mover `ideas.md` → `docs/design.md`.
   - `git init`, repo privado en GitHub, `main` protegida.
@@ -69,7 +69,7 @@ Además: mover `ideas.md` a `docs/design.md` en P0.T2, y copiar este plan a `doc
 - **P0.T6 Servicios externos.**
   - **Neon:** ramas `main` y `preview`; URL con pooling para la app y sin pooling para migraciones.
   - **R2:** buckets `museo-media` y `museo-media-dev`; tokens; CORS `GET, PUT, HEAD` con headers `content-type, if-none-match`; regla para abortar subidas multipart viejas; acceso público.
-  - **Vercel:** Node 24; build `pnpm payload migrate && pnpm build`; región junto a Neon; variables de entorno (`DATABASE_URL*`, `PAYLOAD_SECRET`, `S3_*` con `region=auto` y `forcePathStyle`, `NEXT_PUBLIC_SERVER_URL`, `NEXT_PUBLIC_MEDIA_URL`).
+  - **Vercel:** Node 26; build vía script `vercel-build` (`migrate:prod` + `build`); región junto a Neon; variables de entorno (`DATABASE_URL*`, `PAYLOAD_SECRET`, `S3_*` con `region=auto` y `forcePathStyle`, `NEXT_PUBLIC_SERVER_URL`, `NEXT_PUBLIC_MEDIA_URL`).
 - **P0.T7 CI** (GitHub Actions):
   - `check`: lint, tipos, unit, comp, trace.
   - `int`: con Postgres como servicio.
