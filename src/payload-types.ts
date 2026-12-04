@@ -149,7 +149,10 @@ export interface User {
  */
 export interface Media {
   id: number;
-  alt: string;
+  /**
+   * Describe la imagen para lectores de pantalla y buscadores. Si lo dejás vacío se usa el título de la obra.
+   */
+  alt?: string | null;
   prefix?: string | null;
   _objectKey?: string | null;
   updatedAt: string;

@@ -67,8 +67,9 @@ Reglas que valida `src/lib/env.ts` al arrancar (si fallan, la app no levanta y l
 ### Vercel
 
 1. Settings → General → **Node.js Version 26.x** (coincide con `.nvmrc` y `engines`).
-2. Build Command: **por defecto** (Vercel ejecuta el script `vercel-build` = `migrate:prod` + `build`).
-3. Settings → Environment Variables: cargar la tabla de la §2. Las variables iguales en ambos entornos se cargan una vez con _Production_ y _Preview_ tildados; las que difieren, una vez por entorno.
+2. Settings → Functions → **Function Region: São Paulo (Brasil)**, la misma región que el proyecto de Neon (A-05'). Si no coinciden, cada consulta a la base cruza el continente y el admin se vuelve lento.
+3. Build Command: **por defecto** (Vercel ejecuta el script `vercel-build` = `migrate:prod` + `build`).
+4. Settings → Environment Variables: cargar la tabla de la §2. Las variables iguales en ambos entornos se cargan una vez con _Production_ y _Preview_ tildados; las que difieren, una vez por entorno.
 
 ## 4. Local: primera vez
 

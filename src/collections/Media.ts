@@ -20,9 +20,14 @@ export const Media: CollectionConfig = {
   },
   fields: [
     {
+      // A-25: opcional. Si falta, <ArtImage> usa el título de la obra como texto alternativo.
       name: 'alt',
       type: 'text',
-      required: true,
+      label: 'Texto alternativo',
+      admin: {
+        description:
+          'Describe la imagen para lectores de pantalla y buscadores. Si lo dejás vacío se usa el título de la obra.',
+      },
     },
   ],
   upload: {

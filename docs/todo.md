@@ -23,3 +23,23 @@ Formato de cada entrada: **qué**, **por qué**, **notas técnicas** (lo ya aver
   - Decidir si convive con email y contraseña (recomendado al principio, como respaldo) o lo reemplaza (`disableLocalStrategy: true`).
   - No debe romper A-51: siempre tiene que quedar una vía de recuperación.
 - **Estado:** pendiente, sin fase asignada. Requiere su ADR.
+
+## Subidas
+
+### Subida más rápida (preprocesado de tamaños)
+
+- **Qué:** reducir los segundos que tarda en guardarse una imagen grande.
+- **Por qué:** hoy el servidor (función de Vercel) descarga el original desde R2, genera 3 tamaños con sharp y los vuelve a subir. Con fotos grandes tarda varios segundos.
+- **Notas técnicas:** alternativas a evaluar:
+  - (a) generar los tamaños en el navegador antes de subir (A-22 opción a);
+  - (b) procesarlos en segundo plano (jobs de Payload) y mostrar el original mientras tanto;
+  - (c) Cloudflare Image Transformations (revisar el plan gratis);
+  - (d) achicar el original en el navegador si supera, por ejemplo, 4000 px.
+- **Estado:** pendiente; medir primero con fotos reales del artista.
+
+### Indicador de carga en el admin de Payload
+
+- **Qué:** progreso visible (barra o porcentaje) al subir en `/admin`.
+- **Por qué:** hoy el admin casi no muestra que está subiendo. Los formularios propios del modo edición ya traen progreso (P4.T2).
+- **Notas técnicas:** componente propio del admin (`admin.components`) + `pnpm generate:importmap`.
+- **Estado:** pendiente; candidato a la Fase 6.

@@ -342,7 +342,7 @@ Las dos se enlazan: en modo edición, cada estante tiene "editar ficha completa"
   - (b) una función que lee el original de R2 y genera los tamaños con `sharp`;
   - (c) Cloudflare Image Transformations (verificar el plan gratis).
   - Preferencia: (a) por simple y gratis.
-- **A-23.** Las animaciones (APNG/WebP animado/GIF) **no se redimensionan** (se perderían cuadros). Se suben listas al tamaño final. Límite de peso con aviso: 3 MB por estado.
+- **A-23.** Las animaciones (WebP animado/GIF; APNG no, ver A-23') **no se redimensionan** (se perderían cuadros). Se suben listas al tamaño final. Límite de peso con aviso: 3 MB por estado.
 - **A-24.** Hay un **script de carga masiva** (`pnpm seed:import <carpeta>`) que importa una carpeta con estructura `area/obra/*.jpg` + `obra.yml` (metadatos) usando la Local API. Sirve para la carga inicial y para los datos de prueba.
 
 ### 8.5 Seguridad
@@ -392,14 +392,14 @@ tests/ (e2e/, integration/)  · unit tests junto al código (*.test.ts)
 - **V-04.** Todo lo dibujado es un `VisualObject` con estados. `<AnimatedObject>` muestra el medio del estado actual, y si un estado no existe usa `idle`. Un objeto puede ser 100 % estático (solo `idle` con un PNG) y animarse después: **cambiar de estático a animado no requiere código**.
 - **V-05.** Formatos aceptados por estado:
 
-| Formato                 | Uso                                      | Notas                                                                          |
-| ----------------------- | ---------------------------------------- | ------------------------------------------------------------------------------ |
-| PNG / WebP              | Estático                                 | Con transparencia                                                              |
-| **WebP animado / APNG** | **Animación (recomendado)**              | Transparencia en todos los navegadores. Se muestra con `<img>`.                |
-| GIF                     | Animación                                | Aceptado, pero sin transparencia suave y más pesado                            |
-| WebM                    | Animación **sin** transparencia          | ⚠️ Safari no muestra la transparencia de WebM: no usar para objetos recortados |
-| Sprite sheet            | (futuro) Animación controlada por cuadro | Si hace falta sincronizar con interacción                                      |
-| `.riv` (Rive)           | (futuro) Interactividad compleja         | Se agrega como formato nuevo del registro                                      |
+| Formato          | Uso                                      | Notas                                                                          |
+| ---------------- | ---------------------------------------- | ------------------------------------------------------------------------------ |
+| PNG / WebP       | Estático                                 | Con transparencia                                                              |
+| **WebP animado** | **Animación (recomendado)**              | Transparencia en todos los navegadores. Se muestra con `<img>`.                |
+| GIF              | Animación                                | Aceptado, pero sin transparencia suave y más pesado                            |
+| WebM             | Animación **sin** transparencia          | ⚠️ Safari no muestra la transparencia de WebM: no usar para objetos recortados |
+| Sprite sheet     | (futuro) Animación controlada por cuadro | Si hace falta sincronizar con interacción                                      |
+| `.riv` (Rive)    | (futuro) Interactividad compleja         | Se agrega como formato nuevo del registro                                      |
 
 - **V-06.** Pistas de "clickeable" (D-04) por código cuando no hay estado `hover` dibujado: balanceo de ±2°, escala de 1.03 y sombra o brillo suave.
 
@@ -431,7 +431,7 @@ tests/ (e2e/, integration/)  · unit tests junto al código (*.test.ts)
 3. Activar **papel cebolla** (onion skin) para ver el cuadro anterior en transparencia.
 4. Para un **loop**, el último cuadro debe empalmar con el primero.
 5. Mantener la animación **corta**: 8 a 24 cuadros para estados de reposo o hover.
-6. **Exportar**: `Archivo → Renderizar animación` → formato **APNG** o **WebP animado**, con transparencia. Si el formato no aparece, exportar **secuencia de PNG** y convertirla (el plan incluye un script `pnpm convert:frames <carpeta>` que arma el WebP animado).
+6. **Exportar**: `Archivo → Renderizar animación` → formato **WebP animado**, con transparencia (APNG no sirve: el sitio lo toma como imagen fija, A-23'). Si el formato no aparece, exportar **secuencia de PNG** y convertirla (el plan incluye un script `pnpm convert:frames <carpeta>` que arma el WebP animado).
 7. Peso objetivo: **< 1 MB** por estado (límite con aviso: 3 MB).
 8. Subir en el admin → objeto visual → elegir el estado (`idle`, `hover`, …).
 
@@ -514,11 +514,15 @@ Un revisor independiente verificó la documentación actual (Context7 y npm) y e
 | A-41' | Modo edición = `draftMode()` activado tras `payload.auth`. Works y Areas sin borrado por defecto: el borrado definitivo solo existe en las acciones de zona de peligro.                                                                                                                                                                                                                                                                                                                                                                                 |
 | A-44' | `Area.layoutVersion` / `Hall.layoutVersion` (entero) con compare-and-swap.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | A-51  | **Cuentas de administración recuperables y editables de forma segura.** Dos usuarios admin (artista y desarrollador): cada uno puede restablecer al otro. Cambio de email y contraseña desde la cuenta propia (`/admin/account`). "Olvidé mi contraseña" por mail (adaptador de email de Payload). Bloqueo tras 5 intentos fallidos, 15 min. Último recurso: script `pnpm admin:reset-password <email>`, que necesita las credenciales de la base. El registro público está cerrado: solo un admin crea usuarios. Login con Google: ver `docs/todo.md`. |
+| A-21' | **S-1 cerrado (ADR-0002):** `clientUploads` de storage-s3 sube directo del navegador a R2 y el servidor descarga el original para generar `thumb`/`shelf`/`detail` en WebP. Probado en Vercel (preview) con una foto de 28 MB y un WebP animado. `alwaysInsertFields` deja el esquema igual con y sin R2. Sin tamaño `og` (la imagen para redes se genera en la Fase 2).                                                                                                                                                                                |
+| A-23' | Animaciones en **WebP animado** (o GIF): Payload conserva cuadros, delay y loop al redimensionar. **APNG no**: se procesa como PNG estático. Solo se aceptan imágenes raster (sin SVG).                                                                                                                                                                                                                                                                                                                                                                 |
+| A-25  | `Media.alt` es **opcional**; si falta, `<ArtImage>` usa el título de la obra. Los formularios propios (Fase 4) piden los campos obligatorios antes de habilitar Guardar.                                                                                                                                                                                                                                                                                                                                                                                |
+| A-05' | Vercel (funciones) y Neon en la **misma región: Brasil** (São Paulo).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | D-02' | Paneo en el celular con `overflow-x` nativo + `useScroll({ container, axis: 'x' })`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | —     | Admin en español. Publicar una serie exige al menos una obra. `Work.series` es un join con `defaultLimit: 0` (por defecto Payload devuelve 10).                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 **Spikes actualizados**
 
-- **S-1:** subida directa a R2 (`clientUploads`) + tamaños + WebP animado, sobre R2 real.
+- **S-1:** ✅ cerrado (ADR-0002, A-21').
 - **S-2:** pasa a ser un test de integración en la Fase 1.
 - **S-3:** View Transitions con React `<ViewTransition>` + `<Link transitionTypes>` (Next 16 no necesita configuración).
