@@ -1,0 +1,72 @@
+/*
+ * Tokens fijos (el tema personalizado no los cambia) y contextos de color (spec `theme.md`).
+ * Los componentes leen `--ctx-*` (nunca `--color-wall-*` / `--color-plaque-*` directo) y
+ * jamás escriben un color, una fuente o una sombra a mano.
+ */
+
+:root {
+  /* Movimiento (V-06). Con movimiento reducido valen 0 (D-05). */
+  --sway-deg: 2deg;
+  --hover-scale: 1.03;
+  --dur-fast: 150ms;
+  --dur-base: 300ms;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.5rem;
+  --radius-plaque: 4px;
+  --focus-width: 3px;
+
+  --shadow-frame: 0 6px 18px color-mix(in srgb, var(--color-floor) 55%, transparent);
+  --shadow-plaque: 0 2px 8px color-mix(in srgb, var(--color-floor) 40%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sway-deg: 0deg;
+    --hover-scale: 1;
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+  }
+}
+
+/* Contexto activo: pared o cartela. */
+.ctx-wall {
+  --ctx-bg: var(--color-wall);
+  --ctx-ink: var(--color-wall-ink);
+  --ctx-muted: var(--color-wall-ink-muted);
+  --ctx-accent: var(--color-wall-accent);
+  --ctx-link: var(--color-wall-link);
+}
+
+.ctx-plaque {
+  --ctx-bg: var(--color-plaque);
+  --ctx-ink: var(--color-plaque-ink);
+  --ctx-muted: var(--color-plaque-ink-muted);
+  --ctx-accent: var(--color-plaque-accent);
+  --ctx-link: var(--color-plaque-accent);
+}
+
+.ctx-wall,
+.ctx-plaque {
+  background-color: var(--ctx-bg);
+  color: var(--ctx-ink);
+}
+
+.ctx-plaque {
+  border-radius: var(--radius-plaque);
+  box-shadow: var(--shadow-plaque);
+}
+
+/* D-04: el foco visible usa el link del contexto. */
+:focus-visible {
+  outline: var(--focus-width) solid var(--ctx-link);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--ctx-link);
+}

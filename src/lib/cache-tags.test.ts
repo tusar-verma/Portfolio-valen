@@ -56,9 +56,12 @@ describe('tagsForChange', () => {
   it('A-15: tags collection invalidates the tags list', () => {
     expect(tagsForChange({ collection: 'tags', doc: { id: 1 } })).toEqual(['tags'])
   })
-  it('A-15: visual object and media invalidate their own tag', () => {
-    expect(tagsForChange({ collection: 'visual-objects', doc: { id: 5 } })).toEqual(['visual:5'])
-    expect(tagsForChange({ collection: 'media', doc: { id: 6 } })).toEqual(['media:6'])
+  it('AC-pub-04: visual object and media invalidate their own tag and the list tag', () => {
+    expect(tagsForChange({ collection: 'visual-objects', doc: { id: 5 } })).toEqual([
+      'visual:5',
+      'visual',
+    ])
+    expect(tagsForChange({ collection: 'media', doc: { id: 6 } })).toEqual(['media:6', 'media'])
   })
   it('A-15: delete uses previousDoc when doc has no id', () => {
     expect(tagsForChange({ collection: 'series', doc: null, previousDoc: { id: 3 } })).toEqual([
@@ -70,17 +73,20 @@ describe('tagsForChange', () => {
     expect(tagsForChange({ collection: 'areas', doc: {} })).toEqual(['areas', 'hall'])
     expect(tagsForChange({ collection: 'works', doc: { id: null } })).toEqual(['works', 'storage'])
     expect(tagsForChange({ collection: 'series' })).toEqual(['series-list'])
-    expect(tagsForChange({ collection: 'visual-objects' })).toEqual([])
-    expect(tagsForChange({ collection: 'media' })).toEqual([])
+    expect(tagsForChange({ collection: 'visual-objects' })).toEqual(['visual'])
+    expect(tagsForChange({ collection: 'media' })).toEqual(['media'])
   })
   it('A-15: relation objects without id are ignored', () => {
     expect(tagsForChange({ collection: 'shelves', doc: { area: {} } })).toEqual([])
   })
   it('A-15: ids may be strings', () => {
-    expect(tagsForChange({ collection: 'media', doc: { id: 'abc' } })).toEqual(['media:abc'])
+    expect(tagsForChange({ collection: 'media', doc: { id: 'abc' } })).toEqual([
+      'media:abc',
+      'media',
+    ])
   })
-  it('A-15: globals invalidate their own name', () => {
-    for (const g of ['hall', 'entrance', 'mascot', 'storage', 'site']) {
+  it('AC-pub-04: globals invalidate their own name', () => {
+    for (const g of ['hall', 'entrance', 'mascot', 'storage', 'site', 'theme']) {
       expect(tagsForChange({ global: g })).toEqual([g])
     }
   })

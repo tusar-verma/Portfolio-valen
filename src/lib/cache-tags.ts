@@ -12,8 +12,8 @@
  * | series      | series:{id}, series-list                                                  |
  * | area        | area:{id}, areas, hall (las puertas)                                      |
  * | tag         | tags                                                                      |
- * | visual      | visual:{id}                                                               |
- * | media       | media:{id}                                                                |
+ * | visual      | visual:{id}, visual (lista)                                               |
+ * | media       | media:{id}, media (lista)                                                 |
  * | global      | su nombre (hall, entrance, mascot, storage, site)                         |
  *
  * Contrato con las páginas (Fase 2), porque el documento no dice dónde se muestra:
@@ -23,7 +23,7 @@
  * - El depósito etiqueta `storage` y `works`; el índice de etiquetas, `tags`.
  */
 
-export type GlobalName = 'hall' | 'entrance' | 'mascot' | 'storage' | 'site'
+export type GlobalName = 'hall' | 'entrance' | 'mascot' | 'storage' | 'site' | 'theme'
 
 export interface TagsForChangeInput {
   collection?: string
@@ -99,9 +99,13 @@ export function tagsForChange({
         break
       case 'visual-objects':
         if (id !== null) tags.push(tag.visual(id))
+        // Etiqueta de lista: `compactTags` colapsa `visual:*` a `visual`
+        tags.push('visual')
         break
       case 'media':
         if (id !== null) tags.push(tag.media(id))
+        // Etiqueta de lista: `compactTags` colapsa `media:*` a `media`
+        tags.push('media')
         break
       default:
         break

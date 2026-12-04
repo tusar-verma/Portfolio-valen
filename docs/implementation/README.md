@@ -71,8 +71,10 @@ Restaurar la obra (`archived → published`) no crea ningún estante: queda "sin
 | [`content-model.md`](content-model.md)       | Colecciones, globals, diagrama, garantías de la base, migraciones     |
 | [`hooks-and-access.md`](hooks-and-access.md) | Pipeline de guardado, cada hook, `DomainError`, acceso, transacciones |
 | [`cache.md`](cache.md)                       | Etiquetas de caché (A-15) y el contrato con las páginas de la Fase 2  |
+| [`queries.md`](queries.md)                   | Capa de consultas públicas (`loadX`) y etiquetas por página (P2.T2)   |
 | [`accounts.md`](accounts.md)                 | Usuarios, bloqueo, olvidé mi contraseña, SMTP, script de reset        |
 | [`scripts.md`](scripts.md)                   | Los scripts propios, el formato `obra.yml`, trampas                   |
+| [`theme.md`](theme.md)                       | Tema visual: tokens, presets, tema personalizado, contraste, fuentes  |
 | [`testing.md`](testing.md)                   | Las 4 capas de tests, la base de pruebas, CI, receta para agregar uno |
 
 Otros: `docs/setup/environment.md` (variables), `docs/setup/admin-accounts.md` (cómo se usan las cuentas), `docs/adr/` (decisiones).

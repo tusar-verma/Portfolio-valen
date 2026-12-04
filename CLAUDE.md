@@ -31,7 +31,7 @@ Requiere **Node ≥ 26.13.1** (`.nvmrc`; con fnm: `fnm use`) y Docker Desktop.
 
 ```
 src/app/(frontend)/   rutas públicas + modo edición
-src/app/(payload)/    admin y API de Payload (generado, no editar salvo importMap)
+src/app/(payload)/    admin y API de Payload (generado, no editar salvo importMap y el opt-out de caché)
 src/payload.config.ts configuración de Payload
 src/collections/      colecciones · src/globals/ globals · src/access/ reglas de acceso · src/hooks/
 src/domain/           reglas de negocio PURAS (sin Payload/React) — TDD, 100% cobertura
@@ -61,6 +61,7 @@ tests/int/ tests/e2e/ tests/helpers/
 - **Tras cambiar colecciones/campos:** `pnpm migrate:create <nombre>` y commitear `src/migrations/`. CI (`migrations`) falla si hay drift.
 - Con `S3_*` cargadas falta `NEXT_PUBLIC_MEDIA_URL` → `env.ts` corta el arranque. Sin R2: dejar las cuatro `S3_*` vacías (disco local).
 - **`pnpm dev` colgado / "Jest worker encountered 2 child process exceptions":** en dev Payload hace _schema push_. Si un cambio borra columnas con datos, se queda esperando una confirmación interactiva que nadie ve. Mirar la consola de `pnpm dev`. Arreglo: confirmar ahí, o vaciar las filas afectadas / recrear la base local (`docker compose rm -sfv pg-dev` + borrar el volumen + `pnpm db:up`). También pasa si quedó otro `next dev` vivo en :3000 (cerrarlo).
+- **Admin con Cache Components:** `src/app/(payload)/` `layout.tsx`, `page.tsx` y `not-found.tsx` llevan `await connection()` (y `instant = false` en layout y página). Sin eso, el overlay de dev muestra "Blocking Route" (`new Date()` con sesión iniciada, `generateMetadata`). Reaplicarlo si Payload regenera esos archivos ([detalle](docs/implementation/cache.md)).
 - Next 16: `revalidateTag(tag, 'max')` exige segundo argumento; `updateTag` solo en acciones del servidor.
 - Payload `join` devuelve 10 docs por defecto → `defaultLimit: 0`.
 - Vercel limita el body a ~4,5 MB → subidas directas a R2 (`clientUploads`).

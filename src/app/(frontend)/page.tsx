@@ -5,7 +5,7 @@ export default function EntrancePage() {
   return (
     <main className="placeholder">
       <h1>Museo en construcción</h1>
-      <p>
+      <p className="ctx-plaque placeholder-plaque">
         <Link href="/admin">Entrar al panel de administración</Link>
       </p>
     </main>

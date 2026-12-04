@@ -1,0 +1,61 @@
+/*
+ * Presets del tema (spec `theme.md`). Los valores salen de `PRESETS` en `src/domain/theme.ts`;
+ * un test de paridad (`theme.test.ts`, AC-theme-07) falla si divergen.
+ * Clásico también es `:root`: si el global falla o está vacío, el sitio se ve con Clásico.
+ * El tema personalizado no tiene bloque: sus variables viajan inline en <html>.
+ */
+
+:root,
+[data-theme='clasico'] {
+  --color-wall: #efe6d6;
+  --color-wall-ink: #2b2119;
+  --color-wall-ink-muted: #5c4a3a;
+  --color-wall-accent: #9a6b2f;
+  --color-wall-link: #7f5522;
+  --color-floor: #7a5a3e;
+  --color-frame: #5b4330;
+  --color-plaque: #faf6ee;
+  --color-plaque-ink: #2b2119;
+  --color-plaque-ink-muted: #5c4a3a;
+  --color-plaque-accent: #7f5522;
+  --color-spot: #fff4dc;
+  --font-display: var(--font-cormorant), Georgia, serif;
+  --font-text: var(--font-inter), system-ui, sans-serif;
+  color-scheme: light;
+}
+
+[data-theme='nocturno'] {
+  --color-wall: #1f3340;
+  --color-wall-ink: #efe7d8;
+  --color-wall-ink-muted: #c2c9cc;
+  --color-wall-accent: #d1ad6d;
+  --color-wall-link: #d1ad6d;
+  --color-floor: #2a1f19;
+  --color-frame: #b08d57;
+  --color-plaque: #efe7d8;
+  --color-plaque-ink: #1f2a30;
+  --color-plaque-ink-muted: #4a5560;
+  --color-plaque-accent: #7a5a1f;
+  --color-spot: #f3d9a0;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-text: var(--font-inter), system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+[data-theme='bordo'] {
+  --color-wall: #5a1e2a;
+  --color-wall-ink: #f4e9dc;
+  --color-wall-ink-muted: #e0c9bf;
+  --color-wall-accent: #e3c27f;
+  --color-wall-link: #e3c27f;
+  --color-floor: #2b1a14;
+  --color-frame: #c2a066;
+  --color-plaque: #f7efe2;
+  --color-plaque-ink: #3a1520;
+  --color-plaque-ink-muted: #6b3a44;
+  --color-plaque-accent: #8a2a3a;
+  --color-spot: #ffe2b0;
+  --font-display: var(--font-cormorant), Georgia, serif;
+  --font-text: var(--font-inter), system-ui, sans-serif;
+  color-scheme: dark;
+}

@@ -8,11 +8,12 @@ Modelo de caché: **Cache Components** (`cacheComponents: true` + `partialPrefet
 
 ## Archivos
 
-| Archivo                              | Responsabilidad                                                                                                        |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `src/lib/cache-tags.ts`              | **Puro.** `tagsForChange(...)` y `tag.area/work/series/visual/media(id)`. Sin imports de Next ni Payload               |
-| `src/hooks/revalidate/revalidate.ts` | `revalidateAfterChange(col)`, `revalidateAfterDelete(col)`, `revalidateGlobal(name)`: hooks que llaman a lo de arriba  |
-| `src/server/revalidate.ts`           | `revalidateTags(tags, req)`: envía a Next (`revalidateTag(tag, 'max')`), con diferimiento hasta el commit (en `after`) |
+| Archivo                              | Responsabilidad                                                                                                                         |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/cache-tags.ts`              | **Puro.** `tagsForChange(...)` y `tag.area/work/series/visual/media(id)`. Sin imports de Next ni Payload                                |
+| `src/lib/page-tags.ts`               | **Puro.** Etiquetas de cada página pública (`*PageTags`, `*NotFoundTags`) y `compactTags` (tope de 128). Ver [`queries.md`](queries.md) |
+| `src/hooks/revalidate/revalidate.ts` | `revalidateAfterChange(col)`, `revalidateAfterDelete(col)`, `revalidateGlobal(name)`: hooks que llaman a lo de arriba                   |
+| `src/server/revalidate.ts`           | `revalidateTags(tags, req)`: envía a Next (`revalidateTag(tag, 'max')`), con diferimiento hasta el commit (en `after`)                  |
 
 ## Esquema de etiquetas
 
@@ -25,11 +26,11 @@ Un cambio invalida (1) la etiqueta del propio documento, (2) la de lista de su c
 | `series`         | `series:{id}`, `series-list`                                                     |
 | `areas`          | `area:{id}`, `areas`, `hall` (las puertas de la sala principal)                  |
 | `tags`           | `tags`                                                                           |
-| `visual-objects` | `visual:{id}`                                                                    |
-| `media`          | `media:{id}`                                                                     |
-| global           | su nombre: `hall`, `entrance`, `mascot`, `storage`, `site`                       |
+| `visual-objects` | `visual:{id}`, `visual` (lista)                                                  |
+| `media`          | `media:{id}`, `media` (lista)                                                    |
+| global           | su nombre: `hall`, `entrance`, `mascot`, `storage`, `site`, `theme`              |
 
-Sin duplicados (`new Set`). Al **borrar**, el documento borrado hace de `previousDoc`. `users` no tiene etiquetas.
+`media` y `visual` emiten además su etiqueta de **lista** (`media`, `visual`): `compactTags` colapsa `media:*` / `visual:*` a ellas cuando una página pasa del límite. Sin duplicados (`new Set`). Al **borrar**, el documento borrado hace de `previousDoc`. `users` no tiene etiquetas.
 
 ## Contrato con las páginas (Fase 2)
 
@@ -42,6 +43,14 @@ El documento que cambia **no dice dónde se muestra**, así que las páginas tie
 - Los cambios de `areas` emiten `areas` y `hall` (las puertas de la sala principal); los globals emiten su propio nombre. Cada página etiqueta el que lee.
 
 Por qué una serie no se invalida cuando cambia una obra suelta: `works` no emite `series:{id}`. Por eso la página de serie etiqueta `works`.
+
+### Etiquetas por página (P2.T2)
+
+Las calcula `src/lib/page-tags.ts` con lo que la consulta leyó (detalle en [`queries.md`](queries.md)). Reglas que precisan el contrato:
+
+- La sala de un área etiqueta `work:{id}` de **cada obra que lee** (incluidas las de series de otras áreas, que `works` no emite como `area:`), `series:{id}` de **cada serie de sus estantes** (también las no publicadas: publicarla solo emite `series:{id}`) y `areas` (búsqueda por slug).
+- La búsqueda por slug etiqueta la lista de su colección (`areas`, `works`, `series-list`); un 404 etiqueta lo que puede revivirlo (`areas`; `works`+`series-list`+`areas` para una obra, por R-17; `series-list`; `storage`).
+- `compactTags(tags, 128)`: si pasa del límite, colapsa familias enteras a su lista (la más numerosa primero): `work:*`→`works`, `series:*`→`series-list`, `media:*`→`media`, `visual:*`→`visual`, `area:*`→`areas`.
 
 ## Flujo de datos: el envío después del commit
 
@@ -111,3 +120,22 @@ Los scripts (`seed:placeholders`, `seed:import`) no corren dentro de Next. Toda 
 
 - `updateTag` (invalidación inmediata) solo se puede usar en **acciones del servidor**, no en hooks; por eso los hooks usan `revalidateTag(tag, 'max')`.
 - Borrar un estante desde un hook (`syncWorkShelf`) dispara los hooks de `shelves`, así que `area:{id}` se invalida también por ese camino.
+
+### Admin de Payload con Cache Components
+
+Con `cacheComponents: true`, el overlay de `next dev` mostraba errores "Blocking Route" en `/admin`:
+
+- `new Date()` dentro de `initReq` de Payload (valida el token de la sesión). Solo aparece **con sesión iniciada**.
+- `params` leídos en `generateMetadata`.
+
+No rompían nada (los guardados respondían 200), pero tapaban la pantalla. En dev, Next valida cada segmento (layout, página, not-found) por separado, así que el arreglo va en los tres archivos de `src/app/(payload)/`:
+
+| Archivo                               | Cambio                                                                        |
+| ------------------------------------- | ----------------------------------------------------------------------------- |
+| `layout.tsx`                          | `export const instant = false` + `await connection()` antes de `<RootLayout>` |
+| `admin/[[...segments]]/page.tsx`      | `export const instant = false` + `await connection()` antes de `RootPage`     |
+| `admin/[[...segments]]/not-found.tsx` | `await connection()` antes de `NotFoundPage`                                  |
+
+`connection()` marca el admin como dinámico (se renderiza en cada pedido, que es lo que corresponde a una pantalla con login) e `instant = false` lo excluye de la validación de navegación instantánea. Ambos son los arreglos que sugiere la documentación de Next 16 (`guides/authentication-with-cache-components`, "Opting out"). Si Payload regenera esos archivos, hay que volver a agregarlos.
+
+Verificado en dev, con sesión iniciada, en panel, listas, Tema y una ruta inexistente: sin errores en el servidor ni en la consola del navegador.
