@@ -1,3 +1,8 @@
+/**
+ * Configuración de Payload: colecciones, globals, admin en español, Postgres, email (Gmail SMTP, A-51) y R2 (A-20).
+ * Valida el entorno al arrancar (`lib/env.ts`).
+ */
+
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
@@ -5,10 +10,23 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 import { s3Storage } from '@payloadcms/storage-s3'
+import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
-import { parseEnv, usesR2 } from './lib/env'
+import { Areas } from './collections/Areas'
+import { Works } from './collections/Works'
+import { Series } from './collections/Series'
+import { Shelves } from './collections/Shelves'
+import { VisualObjects } from './collections/VisualObjects'
+import { Tags } from './collections/Tags'
+import { Site } from './globals/Site'
+import { Entrance } from './globals/Entrance'
+import { Hall } from './globals/Hall'
+import { Mascot } from './globals/Mascot'
+import { Storage } from './globals/Storage'
+import { es } from '@payloadcms/translations/languages/es'
+import { parseEmailFrom, parseEnv, usesR2, usesSmtp } from './lib/env'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -26,7 +44,10 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media],
+  collections: [Areas, Works, Series, Shelves, VisualObjects, Media, Tags, Users],
+  globals: [Site, Entrance, Hall, Mascot, Storage],
+  // Admin solo en español
+  i18n: { supportedLanguages: { es }, fallbackLanguage: 'es' },
   editor: lexicalEditor(),
   secret: env.PAYLOAD_SECRET,
   typescript: {
@@ -39,6 +60,23 @@ export default buildConfig({
     // Production never pushes the schema: only `pnpm migrate` (see CLAUDE.md).
     migrationDir: path.resolve(dirname, 'migrations'),
   }),
+  // A-51: Gmail SMTP. Sin variables SMTP_*, Payload usa su adaptador de consola (los mails se loguean).
+  ...(usesSmtp(env)
+    ? {
+        email: nodemailerAdapter({
+          defaultFromAddress: parseEmailFrom(env.EMAIL_FROM!).address,
+          defaultFromName: parseEmailFrom(env.EMAIL_FROM!).name,
+          // Sin esto nodemailer verifica la conexión al arrancar y demora el boot.
+          skipVerify: true,
+          transportOptions: {
+            host: env.SMTP_HOST,
+            port: env.SMTP_PORT,
+            secure: env.SMTP_PORT === 465,
+            auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
+          },
+        }),
+      }
+    : {}),
   sharp,
   plugins: [
     // A-04 / A-20: media on Cloudflare R2. Disabled (local disk) when S3_* are empty.

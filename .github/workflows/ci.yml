@@ -28,7 +28,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test:unit
       - run: pnpm test:comp
-      # TODO(P1.T9): switch to `pnpm trace --strict` once domain rules have tests.
+      # TODO(Fase 4+): switch to `pnpm trace --strict`. Today it fails only on IDs of later phases:
+      # R-01 (creation flows, A-13) and F-02..F-14 (flows without a spec yet).
       - run: pnpm trace
 
   int:
@@ -95,3 +96,11 @@ jobs:
           pnpm migrate
           pnpm migrate:create drift-check --skip-empty 2>&1 | tee out.txt
           if ls src/migrations | grep -q drift_check; then echo "::error::Schema drift: run pnpm migrate:create"; exit 1; fi
+      # AC-dom-06: la base rechaza un estante con kind y FK incoherentes (CHECK, A-10')
+      - name: CHECK shelves_kind_check rejects inconsistent shelves
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO areas (name) VALUES ('ci')"
+          if out=$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO shelves (area_id, kind) SELECT id, 'work' FROM areas LIMIT 1" 2>&1); then
+            echo "::error::The CHECK did not reject the shelf"; exit 1
+          fi
+          echo "$out" | grep -q shelves_kind_check || { echo "::error::Unexpected failure: $out"; exit 1; }

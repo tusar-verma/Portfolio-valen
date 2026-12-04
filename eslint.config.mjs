@@ -26,12 +26,14 @@ export default defineConfig([
   },
   globalIgnores([
     '.next/**',
+    '.next-e2e/**',
     'node_modules/**',
     'coverage/**',
     'playwright-report/**',
     'test-results/**',
     'src/payload-types.ts',
     'src/payload-generated-schema.ts',
-    'src/app/(payload)/**', 'src/migrations/**',
+    'src/app/(payload)/**',
+    'src/migrations/**',
   ]),
 ])

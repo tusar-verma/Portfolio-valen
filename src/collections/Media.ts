@@ -1,5 +1,9 @@
 import type { CollectionConfig } from 'payload'
 
+import { anyone, authenticated } from '@/access/authenticated'
+import { guardMediaDelete } from '@/hooks/media/assertRemovable'
+import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate/revalidate'
+
 /**
  * Media: fotos de obra y arte del museo (A-20..A-23).
  *
@@ -15,8 +19,18 @@ const webp = { format: 'webp' as const, options: { quality: 82 } }
 
 export const Media: CollectionConfig = {
   slug: 'media',
+  labels: { singular: 'Medio', plural: 'Medios' },
+  admin: { group: 'Biblioteca', defaultColumns: ['filename', 'alt', 'updatedAt'] },
   access: {
-    read: () => true,
+    read: anyone,
+    create: authenticated,
+    update: authenticated,
+    delete: authenticated,
+  },
+  hooks: {
+    beforeDelete: [guardMediaDelete],
+    afterChange: [revalidateAfterChange('media')],
+    afterDelete: [revalidateAfterDelete('media')],
   },
   fields: [
     {
@@ -29,8 +43,11 @@ export const Media: CollectionConfig = {
           'Describe la imagen para lectores de pantalla y buscadores. Si lo dejás vacío se usa el título de la obra.',
       },
     },
+    { name: 'credit', type: 'text', label: 'Crédito' },
   ],
   upload: {
+    // Disco local solo sin R2. Los tests de integración lo mandan a una carpeta temporal (vitest.setup.ts).
+    staticDir: process.env.MEDIA_DIR || 'media',
     // Solo raster. Sin SVG: puede llevar <script> (XSS almacenado). Placeholders SVG → convertir a WebP/PNG.
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'],
     imageSizes: [

@@ -9,20 +9,21 @@ Portfolio artístico con forma de museo interactivo. **Next.js 16 + Payload CMS 
 
 ## Comandos
 
-| Comando                                       | Qué hace                                                        |
-| --------------------------------------------- | --------------------------------------------------------------- |
-| `pnpm db:up` / `pnpm db:test:up`              | Postgres local (:5434 dev, :5433 test, tmpfs)                   |
-| `pnpm dev`                                    | App en http://localhost:3000 (admin en `/admin`)                |
-| `pnpm lint` · `pnpm typecheck`                | Calidad estática                                                |
-| `pnpm test:unit`                              | Dominio y lib (`src/**/*.test.ts`), sin DB                      |
-| `pnpm test:comp`                              | Componentes (`src/**/*.test.tsx`, jsdom)                        |
-| `pnpm test:int`                               | Payload Local API contra `pg-test` (usa `test.env`)             |
-| `pnpm test:e2e`                               | Playwright (desktop + mobile)                                   |
-| `pnpm trace [--strict] [--id R-03]`           | Qué specs/tests cubren cada ID del diseño                       |
-| `pnpm generate:types`                         | Regenera `src/payload-types.ts` tras cambiar colecciones        |
-| `pnpm generate:importmap`                     | **Obligatorio** tras agregar componentes custom al admin        |
-| `pnpm migrate:create <name>` / `pnpm migrate` | Migraciones (producción/Neon)                                   |
-| `pnpm vercel-build`                           | Lo que corre Vercel: `migrate:prod` (URL sin pooling) + `build` |
+| Comando                                       | Qué hace                                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `pnpm db:up` / `pnpm db:test:up`              | Postgres local (:5434 dev, :5433 test, tmpfs)                                                    |
+| `pnpm dev`                                    | App en http://localhost:3000 (admin en `/admin`)                                                 |
+| `pnpm lint` · `pnpm typecheck`                | Calidad estática                                                                                 |
+| `pnpm test:unit`                              | Dominio y lib (`src/**/*.test.ts`), sin DB                                                       |
+| `pnpm test:comp`                              | Componentes (`src/**/*.test.tsx`, jsdom)                                                         |
+| `pnpm test:int`                               | Payload Local API contra `pg-test` (usa `test.env`)                                              |
+| `pnpm test:e2e`                               | Playwright (desktop + mobile)                                                                    |
+| `pnpm trace [--strict] [--id R-03]`           | Qué specs/tests cubren cada ID del diseño                                                        |
+| `pnpm generate:types`                         | Regenera `src/payload-types.ts` tras cambiar colecciones                                         |
+| `pnpm generate:importmap`                     | **Obligatorio** tras agregar componentes custom al admin                                         |
+| `pnpm admin:reset-password <email>`           | Último recurso: nueva contraseña por consola + desbloquea ([guía](docs/setup/admin-accounts.md)) |
+| `pnpm migrate:create <name>` / `pnpm migrate` | Migraciones (producción/Neon)                                                                    |
+| `pnpm vercel-build`                           | Lo que corre Vercel: `migrate:prod` (URL sin pooling) + `build`                                  |
 
 Requiere **Node ≥ 26.13.1** (`.nvmrc`; con fnm: `fnm use`) y Docker Desktop.
 
@@ -49,7 +50,7 @@ tests/int/ tests/e2e/ tests/helpers/
 4. **Errores de dominio** con código: `new DomainError('R-03_VIOLATION', { … })`. **Logs** `[action] key=value`.
 5. **Transacciones:** toda llamada anidada a la Local API dentro de un hook/acción pasa `req`. Si no, se sale de la transacción.
 6. **Toda acción del servidor** llama primero a `requireEditor()` (A-50). Nunca confiar en que la UI estaba oculta.
-7. **Al cerrar un módulo:** `docs/implementation/<module>.md`. Si cambia una decisión del diseño: ADR nuevo.
+7. **Documentación al día:** toda tarea actualiza su doc en `docs/implementation/` **en el mismo commit** que el código (mapa en `docs/implementation/README.md`). Una tarea sin su doc no está terminada. Si cambia una decisión del diseño: ADR nuevo.
 8. Commits pequeños, mensaje con el ID de tarea: `P1.T2: domain shelves rules (R-02..R-06)`.
 9. **Git: pedir confirmación al dueño antes de cualquier comando git que escriba** (commit, push, merge, rebase, reset, checkout/switch de rama, tag, stash, cambios de remotos). Más todavía si reescribe historia. Los de solo lectura (`status`, `log`, `diff`, `show`, `fetch`) no necesitan permiso.
 

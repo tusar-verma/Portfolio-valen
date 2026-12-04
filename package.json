@@ -25,14 +25,20 @@
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test",
     "test": "pnpm test:unit && pnpm test:comp && pnpm test:int",
     "trace": "tsx scripts/trace.ts",
+    "admin:reset-password": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/admin-reset-password.ts",
+    "placeholders:generate": "tsx scripts/placeholders/generate.ts",
+    "seed:placeholders": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-placeholders.ts",
+    "seed:import": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/import.ts",
     "migrate:prod": "cross-env DATABASE_URL=$DATABASE_URL_UNPOOLED NODE_OPTIONS=--no-deprecation payload migrate",
     "vercel-build": "pnpm migrate:prod && pnpm build"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.94.2",
+    "@payloadcms/email-nodemailer": "3.94.2",
     "@payloadcms/next": "3.94.2",
     "@payloadcms/richtext-lexical": "3.94.2",
     "@payloadcms/storage-s3": "3.94.2",
+    "@payloadcms/translations": "3.94.2",
     "@payloadcms/ui": "3.94.2",
     "cross-env": "^7.0.3",
     "dotenv": "16.4.7",
@@ -42,6 +48,7 @@
     "react": "19.2.9",
     "react-dom": "19.2.9",
     "sharp": "0.35.4",
+    "yaml": "2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

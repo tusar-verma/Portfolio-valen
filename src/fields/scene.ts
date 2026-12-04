@@ -1,0 +1,53 @@
+/** Campo compartido `Scene` (capas con objetos visuales). Lo usan los globals `entrance` y `hall`. */
+
+import type { Field } from 'payload'
+
+/** Escena compartida por la entrada y la sala principal (spec content-model → Globals). */
+export const sceneField: Field = {
+  name: 'scene',
+  type: 'group',
+  label: 'Escena',
+  fields: [
+    {
+      name: 'aspect',
+      type: 'select',
+      label: 'Proporción',
+      defaultValue: '16/9',
+      options: [
+        { label: '16:9', value: '16/9' },
+        { label: '4:3', value: '4/3' },
+        { label: '3:2', value: '3/2' },
+        { label: '1:1', value: '1/1' },
+      ],
+    },
+    {
+      name: 'layers',
+      type: 'array',
+      label: 'Capas',
+      labels: { singular: 'Capa', plural: 'Capas' },
+      fields: [
+        { name: 'depth', type: 'number', label: 'Profundidad', defaultValue: 0 },
+        {
+          name: 'objects',
+          type: 'array',
+          label: 'Objetos',
+          labels: { singular: 'Objeto', plural: 'Objetos' },
+          fields: [
+            {
+              name: 'visual',
+              type: 'relationship',
+              relationTo: 'visual-objects',
+              label: 'Objeto visual',
+              required: true,
+            },
+            { name: 'x', type: 'number', label: 'X (%)', min: 0, max: 100, defaultValue: 0 },
+            { name: 'y', type: 'number', label: 'Y (%)', min: 0, max: 100, defaultValue: 0 },
+            { name: 'width', type: 'number', label: 'Ancho (%)', min: 0, max: 100 },
+            { name: 'z', type: 'number', label: 'Orden en profundidad (z)', defaultValue: 0 },
+            { name: 'link', type: 'text', label: 'Enlace' },
+          ],
+        },
+      ],
+    },
+  ],
+}
