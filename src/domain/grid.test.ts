@@ -5,6 +5,7 @@ import {
   assertNoOverlap,
   assertWithinBounds,
   findFreeSpot,
+  occupiedRects,
   overlaps,
   readingOrder,
   textRect,
@@ -110,6 +111,87 @@ describe('grid', () => {
     it('A-30: size wider than the grid throws GRID_OUT_OF_BOUNDS', () => {
       expect(codeOf(() => findFreeSpot([], { w: 25, h: 1 }))).toBe('GRID_OUT_OF_BOUNDS')
       expect(codeOf(() => findFreeSpot([], { w: 0, h: 1 }))).toBe('GRID_OUT_OF_BOUNDS')
+    })
+  })
+
+  describe('A-31: el texto del estante también ocupa lugar (AC-dom-09)', () => {
+    const msgOf = (fn: () => void) => {
+      try {
+        fn()
+      } catch (e) {
+        return (e as DomainError).message
+      }
+      return null
+    }
+    it('AC-dom-09: occupiedRects = grilla + textRect; sin texto, solo la grilla', () => {
+      expect(occupiedRects(r(2, 0, 4, 2))).toEqual({ shelf: r(2, 0, 4, 2), text: null })
+      expect(occupiedRects(r(2, 0, 4, 2), null).text).toBeNull()
+      // sin anchor, la cartela va abajo
+      expect(occupiedRects(r(2, 0, 4, 2), {}).text).toEqual(r(2, 2, 4, 2))
+      expect(occupiedRects(r(2, 0, 4, 2), { anchor: 'right' }).text).toEqual(r(6, 0, 5, 2))
+      expect(
+        occupiedRects(r(2, 0, 4, 2), { anchor: 'free', freeGrid: r(10, 5, 3, 1) }).text,
+      ).toEqual(r(10, 5, 3, 1))
+    })
+    it('AC-dom-09: un estante que pisa el texto de otro se rechaza, nombrándolo', () => {
+      // el estante 1 (0,0 4x2) tiene el texto abajo: filas 2 y 3
+      const others = [
+        { id: 1, grid: r(0, 0, 4, 2), text: { anchor: 'below' as const }, label: 'Obra X' },
+      ]
+      expect(msgOf(() => assertNoOverlap(r(0, 3, 4, 2), others))).toBe(
+        'El estante pisa el texto del estante «Obra X».',
+      )
+      // justo debajo del texto sí entra
+      expect(() => assertNoOverlap(r(0, 4, 4, 2), others)).not.toThrow()
+    })
+    it('AC-dom-09: el texto propio no puede pisar a otro estante', () => {
+      const others = [{ id: 1, grid: r(0, 2, 4, 2), label: 'Obra X' }]
+      expect(
+        msgOf(() => assertNoOverlap(r(0, 0, 4, 2), others, undefined, { anchor: 'below' })),
+      ).toBe('El texto de este estante pisa al estante «Obra X».')
+      // sin texto propio (no se dibuja), el mismo lugar es válido
+      expect(() => assertNoOverlap(r(0, 0, 4, 2), others)).not.toThrow()
+    })
+    it('AC-dom-09: texto contra texto, y los de anclaje libre cuentan', () => {
+      const others = [
+        {
+          id: 1,
+          grid: r(0, 10, 2, 2),
+          text: { anchor: 'free' as const, freeGrid: r(10, 0, 4, 2) },
+        },
+      ]
+      expect(
+        msgOf(() =>
+          assertNoOverlap(r(12, 4, 2, 2), others, undefined, { anchor: 'left', span: 4 }),
+        ),
+      ).toBeNull()
+      expect(
+        msgOf(() =>
+          assertNoOverlap(r(14, 0, 2, 2), others, undefined, { anchor: 'left', span: 3 }),
+        ),
+      ).toBe('El texto de este estante pisa el texto del estante «#1».')
+    })
+    it('AC-dom-09: sin id ni título el mensaje igual nombra algo', () => {
+      expect(
+        msgOf(() =>
+          assertNoOverlap(r(0, 0, 2, 2), [{ grid: r(0, 2, 2, 2) }], undefined, { anchor: 'below' }),
+        ),
+      ).toBe('El texto de este estante pisa al estante «sin nombre».')
+    })
+    it('AC-dom-09: la cartela pegada al borde se recorta a las 24 columnas y no choca de más', () => {
+      // un estante en x=20 con texto a la derecha: solo quedan 0 columnas → cae abajo, sigue dentro
+      const t = occupiedRects(r(20, 0, 4, 2), { anchor: 'right', span: 9 }).text!
+      expect(t.x + t.w).toBeLessThanOrEqual(GRID_COLUMNS)
+    })
+    it('AC-dom-09: assertLayoutValid también mira los textos', () => {
+      expect(
+        codeOf(() =>
+          assertLayoutValid([
+            { id: 1, grid: r(0, 0, 4, 2), text: { anchor: 'below' } },
+            { id: 2, grid: r(0, 3, 4, 2) },
+          ]),
+        ),
+      ).toBe('GRID_OVERLAP')
     })
   })
 

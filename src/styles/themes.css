@@ -59,3 +59,21 @@
   --font-text: var(--font-inter), system-ui, sans-serif;
   color-scheme: dark;
 }
+
+/*
+ * Luz por preset (ajuste aprobado por el dueño 2026-12-05). Valores de `--shadow-strength`,
+ * `--spot-strength` y `--vignette-strength`; Clásico (cálida) vive en `:root` de tokens.css.
+ * Van aparte de los bloques de arriba: el test de paridad exige que esos solo tengan los 12 colores,
+ * las fuentes y el esquema. El tema personalizado hereda los de Clásico (y usa su propio `--color-spot`).
+ */
+[data-theme='nocturno'] {
+  --shadow-strength: 62%;
+  --spot-strength: 42%;
+  --vignette-strength: 30%;
+}
+
+[data-theme='bordo'] {
+  --shadow-strength: 58%;
+  --spot-strength: 40%;
+  --vignette-strength: 28%;
+}

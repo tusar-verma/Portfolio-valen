@@ -126,12 +126,12 @@ test.describe('semantics and keyboard', () => {
     await page.goto('/')
     const vars = await page.evaluate(() => {
       const s = getComputedStyle(document.documentElement)
-      return ['--sway-deg', '--dur-fast', '--dur-base', '--parallax-px', '--scroll-gain'].map((v) =>
+      return ['--door-hover-scale', '--dur-fast', '--dur-base', '--scroll-gain'].map((v) =>
         parseFloat(s.getPropertyValue(v)),
       )
     })
-    expect(vars).toEqual([0, 0, 0, 0, 0])
-    // sin parallax
+    expect(vars).toEqual([1, 0, 0, 0])
+    // las escenas están fijas siempre (ADR 0005)
     expect(
       await page.locator('[data-depth="2"]').evaluate((el) => getComputedStyle(el).transform),
     ).toBe('none')

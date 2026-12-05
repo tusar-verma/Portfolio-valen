@@ -4,6 +4,8 @@
  * cada función recibe solo los campos que necesita.
  */
 
+import type { TextSpec } from './grid'
+
 /** IDs de Postgres (Payload con db-postgres usa enteros). */
 export type Id = number
 
@@ -53,6 +55,10 @@ export interface ShelfRef {
   work?: Id | null
   series?: Id | null
   grid: GridRect
+  /** Cartela que se dibuja (A-31); `null`/ausente = sin cartela. */
+  text?: TextSpec | null
+  /** Título del estante, para los mensajes de error. */
+  label?: string
 }
 
 export interface WorkImage {

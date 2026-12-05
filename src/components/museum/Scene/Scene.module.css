@@ -1,0 +1,74 @@
+/*
+ * Escena (A-30, D-02', ADR 0005). Escritorio: lienzo con `aspect-ratio` fijo; las capas no se mueven.
+ * Celular (< 768 px): alto = pantalla, ancho por proporción, paneo con overflow-x nativo.
+ */
+.viewport {
+  position: relative;
+  width: 100%;
+}
+
+.canvas {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--ratio);
+  overflow: hidden;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* cada capa apila sus objetos (z) por separado; el orden entre capas es el del DOM (depth) */
+  isolation: isolate;
+}
+
+/* Lo que se dibuja dentro de una capa sí recibe el puntero (links, puertas). */
+.layer > * {
+  pointer-events: auto;
+}
+
+.mascot {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+}
+
+/* Pista "deslizá →": solo celular. */
+.hint {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .viewport {
+    height: 100dvh;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+  }
+
+  .canvas {
+    height: 100%;
+    width: auto;
+    min-width: 100%;
+  }
+
+  .hint {
+    display: block;
+    position: fixed;
+    bottom: var(--space-5);
+    left: 50%;
+    z-index: 40;
+    margin: 0;
+    padding: var(--space-1) var(--space-4);
+    transform: translateX(-50%);
+    font-family: var(--font-text);
+    font-size: 0.875rem;
+  }
+}

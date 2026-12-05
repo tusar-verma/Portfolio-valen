@@ -117,6 +117,24 @@ describe('validateShelf', () => {
       validateShelf({ shelf: workShelf(), work, existing, checkOverlap: false }),
     ).not.toThrow()
   })
+  it('AC-dom-09: A-31 the shelf and its text must not cover another shelf or its text', () => {
+    // el estante existente (0,0 2x2) tiene su texto abajo (filas 2-3)
+    const existing = [workShelf({ id: 1, work: 11, label: 'Obra 11', text: { anchor: 'below' } })]
+    expect(
+      codeOf(() => validateShelf({ shelf: workShelf({ grid: g(0, 3) }), work, existing })),
+    ).toBe('GRID_OVERLAP')
+    // el texto del nuevo (abajo) pisaría al estante de la derecha
+    const right = [workShelf({ id: 1, work: 11, grid: g(0, 2) })]
+    expect(
+      codeOf(() =>
+        validateShelf({ shelf: workShelf({ text: { anchor: 'below' } }), work, existing: right }),
+      ),
+    ).toBe('GRID_OVERLAP')
+    // sin cartela dibujada (text null) el mismo lugar es válido
+    expect(() =>
+      validateShelf({ shelf: workShelf({ text: null }), work, existing: right }),
+    ).not.toThrow()
+  })
   it('AC-dom-08: a shelf does not overlap with itself', () => {
     const existing = [workShelf({ id: 1 })]
     expect(() => validateShelf({ shelf: workShelf({ id: 1 }), work, existing })).not.toThrow()

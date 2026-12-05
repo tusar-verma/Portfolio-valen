@@ -32,6 +32,30 @@ test.describe('series page', () => {
     await expect(page.locator('[data-series-cover]')).toHaveCount(0)
   })
 
+  test('AC-series-11: the cover is shown whole (contain, no crop), capped in height', async ({
+    page,
+  }) => {
+    // ajuste aprobado por el dueño 2026-12-05: antes era un banner recortado (object-fit: cover)
+    await page.goto(`/serie/${series.colors}`)
+    const img = page.locator('[data-series-cover] img')
+    await expect(img).toBeVisible()
+    const info = await img.evaluate((el: HTMLImageElement) => {
+      const style = getComputedStyle(el)
+      const box = el.getBoundingClientRect()
+      return {
+        fit: style.objectFit,
+        // sin recorte: la caja conserva la proporción natural de la imagen
+        ratioBox: box.width / box.height,
+        ratioNatural: el.naturalWidth / el.naturalHeight,
+        height: box.height,
+        viewport: window.innerHeight,
+      }
+    })
+    expect(info.fit).toBe('contain')
+    expect(info.ratioBox).toBeCloseTo(info.ratioNatural, 1)
+    expect(info.height).toBeLessThanOrEqual(info.viewport * 0.6 + 1)
+  })
+
   test('AC-series-10: "← volver" goes to the room of ?desde= when that area is active', async ({
     page,
   }) => {

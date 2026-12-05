@@ -1,0 +1,49 @@
+/*
+ * Objeto visual: pista de hover (D-04, V-06). Sin balanceo ni giro (ADR 0005). La escala al hover
+ * de puertas y objetos con link la pone el link que lo contiene (DoorLink, SceneStage).
+ */
+.root {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+  /* lo dibujado proyecta la misma sombra que todo el museo */
+  filter: var(--filter-cast);
+  transition:
+    transform var(--dur-base) ease,
+    filter var(--dur-base) ease;
+}
+
+/* Pista por código: brillo de la luz de spot cuando hay hover o foco del link. */
+:global(a):hover .code,
+:global(a):focus-visible .code,
+.code:hover {
+  filter: var(--filter-cast)
+    drop-shadow(0 0 var(--space-3) color-mix(in srgb, var(--color-spot) 70%, transparent));
+}
+
+/* Pista dibujada: dos imágenes apiladas; el cambio es solo CSS. */
+.hover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease;
+}
+
+:global(a):hover .drawn .hover,
+:global(a):focus-visible .drawn .hover,
+.drawn:hover .hover {
+  opacity: 1;
+}
+
+:global(a):hover .drawn .idle,
+:global(a):focus-visible .drawn .idle,
+.drawn:hover .idle {
+  opacity: 0;
+}
+
+.idle {
+  transition: opacity var(--dur-fast) ease;
+}

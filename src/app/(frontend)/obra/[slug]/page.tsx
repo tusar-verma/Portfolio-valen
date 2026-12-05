@@ -16,7 +16,7 @@ import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { Suspense, type ReactNode } from 'react'
 
-import { seriesHref, workHref } from '@/components/museum/helpers'
+import { seriesHref, workHref } from '@/components/museum/lib/helpers'
 import { MAIN_ID, MuseumNav } from '@/components/museum/MuseumNav'
 import { SeriesArrows, WorkPage } from '@/components/museum/WorkPage'
 import { firstText, richTextToPlain, truncate } from '@/lib/plain-text'

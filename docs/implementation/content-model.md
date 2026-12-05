@@ -41,6 +41,7 @@ Lecturas rápidas:
 
 - `Work.series` **no es una columna**: es un `join` calculado desde `series.works` (R-07).
 - Un estante tiene **o** `work` **o** `series`, según `kind` (R-02, R-05).
+- **`y` = base (2026-12-05, [ADR 0004](../adr/0004-escena-anclada-por-la-base.md)).** En `src/fields/scene.ts` (objetos de escena) y `src/fields/placement.ts` (`hallPlacement`) el campo `y` se muestra como "Y de la base (%)" con una descripción que explica que el objeto crece hacia arriba desde ese punto. **Solo cambiaron etiquetas y descripciones**: `pnpm migrate:create` dice "No schema changes detected", no hay migración. Se dejaron los `defaultValue` (0) para no tocar el esquema.
 - Los globals (`hall`, `entrance`, `mascot`, `storage`, `site`) apuntan a `visual-objects` y `media` también (no están en el diagrama para no llenarlo).
 
 ## Colecciones

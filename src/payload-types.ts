@@ -179,6 +179,9 @@ export interface Area {
   defaultShelfType?: (number | null) | VisualObject;
   hallPlacement?: {
     x?: number | null;
+    /**
+     * Dónde apoya la puerta: 0 = borde de arriba de la sala, 100 = borde de abajo. La puerta crece hacia arriba desde ese punto. Si dejás X o Y vacío, la puerta se ubica sola.
+     */
     y?: number | null;
     width?: number | null;
     z?: number | null;
@@ -954,6 +957,9 @@ export interface Entrance {
             | {
                 visual: number | VisualObject;
                 x?: number | null;
+                /**
+                 * Dónde apoya el objeto: 0 = borde de arriba de la escena, 100 = borde de abajo. El objeto crece hacia arriba desde ese punto, así que para ponerlo en el piso usá un valor alto (80-95).
+                 */
                 y?: number | null;
                 width?: number | null;
                 z?: number | null;
@@ -993,6 +999,9 @@ export interface Hall {
             | {
                 visual: number | VisualObject;
                 x?: number | null;
+                /**
+                 * Dónde apoya el objeto: 0 = borde de arriba de la escena, 100 = borde de abajo. El objeto crece hacia arriba desde ese punto, así que para ponerlo en el piso usá un valor alto (80-95).
+                 */
                 y?: number | null;
                 width?: number | null;
                 z?: number | null;
@@ -1047,6 +1056,9 @@ export interface Storage {
   door?: (number | null) | VisualObject;
   hallPlacement?: {
     x?: number | null;
+    /**
+     * Dónde apoya la puerta: 0 = borde de arriba de la sala, 100 = borde de abajo. La puerta crece hacia arriba desde ese punto. Si dejás X o Y vacío, la puerta se ubica sola.
+     */
     y?: number | null;
     width?: number | null;
     z?: number | null;

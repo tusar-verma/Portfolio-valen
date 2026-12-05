@@ -41,7 +41,19 @@ export const sceneField: Field = {
               required: true,
             },
             { name: 'x', type: 'number', label: 'X (%)', min: 0, max: 100, defaultValue: 0 },
-            { name: 'y', type: 'number', label: 'Y (%)', min: 0, max: 100, defaultValue: 0 },
+            {
+              // A-30 (ajuste 2026-12-05, ADR 0004): `y` es la BASE del objeto, no su borde de arriba
+              name: 'y',
+              type: 'number',
+              label: 'Y de la base (%)',
+              min: 0,
+              max: 100,
+              defaultValue: 0,
+              admin: {
+                description:
+                  'Dónde apoya el objeto: 0 = borde de arriba de la escena, 100 = borde de abajo. El objeto crece hacia arriba desde ese punto, así que para ponerlo en el piso usá un valor alto (80-95).',
+              },
+            },
             { name: 'width', type: 'number', label: 'Ancho (%)', min: 0, max: 100 },
             { name: 'z', type: 'number', label: 'Orden en profundidad (z)', defaultValue: 0 },
             { name: 'link', type: 'text', label: 'Enlace' },

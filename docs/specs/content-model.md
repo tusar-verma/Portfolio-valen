@@ -18,7 +18,7 @@ Grupo del admin entre paréntesis. Todas con `slug` generado del título (A-12),
 
 - `name`, `slug`, `status` (`active` · `disabled` · `archived`; default `disabled`, F-10), `intro` (richText).
 - `door`, `background`, `defaultShelfType` → `visual-objects`, filtrados por categoría (`door`, `background`, `shelf`).
-- `hallPlacement` `{ x, y, width, z, layer }` en %; `mascotSpots[]` `{ x, y, side }`; `mascotEnabled`.
+- `hallPlacement` `{ x, y, width, z, layer }` en %; `x` = borde izquierdo, **`y` = base de la puerta** (ajuste 2026-12-05, ADR 0004); `mascotSpots[]` `{ x, y, side }`; `mascotEnabled`.
 - `layoutVersion` (entero, solo lectura en el admin, A-44').
 - Lista del admin: oculta las `archived` por defecto (R-14).
 
@@ -78,7 +78,7 @@ Ya existe (S-1). Se agrega `credit` (opcional). El borrado queda bloqueado si el
 | `mascot`   | `visual` → objeto visual `mascot`, `phrases[]`, `minDelay`, `maxDelay`, `chance`, `enabled`         |
 | `storage`  | `enabled`, `door` → objeto visual `door`, `hallPlacement`                                           |
 
-`Scene` = `{ aspect, layers[] { depth, objects[] { visual, x, y, width, z, link } } }`, definido una vez en `src/fields/scene.ts`.
+`Scene` = `{ aspect, layers[] { depth, objects[] { visual, x, y, width, z, link } } }`, definido una vez en `src/fields/scene.ts`. `x` es el borde izquierdo e **`y` la base** del objeto (ajuste aprobado por el dueño, 2026-12-05, [ADR 0004](../adr/0004-escena-anclada-por-la-base.md)); en el admin el campo se llama "Y de la base (%)".
 
 ## Acceso (P1.T4)
 

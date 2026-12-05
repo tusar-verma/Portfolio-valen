@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { HALL_DOOR_WIDTH, HALL_STRIP_Y, placeDoors } from './hall'
+import { HALL_DOOR_HEIGHT, HALL_DOOR_WIDTH, HALL_STRIP_Y, placeDoors } from './hall'
 
 describe('placeDoors', () => {
   it('AC-hall-03 A-30: respects loaded positions', () => {
@@ -29,7 +29,7 @@ describe('placeDoors', () => {
 
   it('AC-hall-03: avoids doors that already have a position', () => {
     const placed = placeDoors([
-      { key: 'fixed', name: 'Fija', x: 2, y: 62, width: 20 },
+      { key: 'fixed', name: 'Fija', x: 2, y: HALL_STRIP_Y, width: 20 },
       { key: 'auto', name: 'Auto' },
     ])
     const auto = placed.find((p) => p.key === 'auto')!
@@ -52,6 +52,24 @@ describe('placeDoors', () => {
     const placed = placeDoors(doors)
     expect(new Set(placed.map((p) => p.y)).size).toBeGreaterThan(1)
     expect(placed.every((p) => p.x + p.width <= 100)).toBe(true)
+  })
+
+  it('AC-hall-11 A-30: y is the BASE; the first row of auto doors shares the floor line (90 %)', () => {
+    // ajuste aprobado por el dueño 2026-12-05 (ADR 0004)
+    expect(HALL_STRIP_Y).toBe(90)
+    const placed = placeDoors(
+      Array.from({ length: 5 }, (_, i) => ({ key: `d${i}`, name: `P${i}` })),
+    )
+    expect(new Set(placed.map((p) => p.y))).toEqual(new Set([HALL_STRIP_Y]))
+  })
+
+  it('AC-hall-11: the upper rows rise one door height each, keeping the base semantics', () => {
+    // 9 puertas de 12 % no entran en una fila: la 9.ª sube a la base de arriba
+    const placed = placeDoors(
+      Array.from({ length: 9 }, (_, i) => ({ key: `d${i}`, name: `Puerta ${i}` })),
+    )
+    const ys = new Set(placed.map((p) => p.y))
+    expect(ys).toEqual(new Set([HALL_STRIP_Y, HALL_STRIP_Y - HALL_DOOR_HEIGHT]))
   })
 
   it('AC-hall-09: with no room anywhere it still places the door', () => {

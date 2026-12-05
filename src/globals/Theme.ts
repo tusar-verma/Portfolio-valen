@@ -35,7 +35,7 @@ const colorField = (token: ThemeToken): Field => ({
   name: token,
   type: 'text',
   label: TOKEN_LABELS[token],
-  admin: { components: { Field: '/components/admin/ColorField#ColorField' } },
+  admin: { components: { Field: '/components/admin/ColorField/ColorField#ColorField' } },
   // Vacío = hereda del preset base. Sin alfa ni nombres CSS.
   validate: (value: string | null | undefined) =>
     !value || isHexColor(value) ? true : 'Usá un color como #1f3340',
@@ -98,7 +98,9 @@ export const Theme: GlobalConfig = {
         {
           name: 'contrastReport',
           type: 'ui',
-          admin: { components: { Field: '/components/admin/ContrastReport#ContrastReport' } },
+          admin: {
+            components: { Field: '/components/admin/ContrastReport/ContrastReport#ContrastReport' },
+          },
         },
       ],
     },

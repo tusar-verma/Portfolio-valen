@@ -11,7 +11,7 @@
 - Estante de obra → `/obra/[slug]`.
 - Estante de serie: cada obra → `/obra/[slug]?serie=[slug]`; el título de la serie → `/serie/[slug]?desde=[slug-area]`; si hay más obras que `maxVisible`, "ver toda la serie (N)" (D-14).
 
-**Celular (< 768 px).** Una columna en orden de lectura (D-03): estante → su texto → siguiente estante. Las obras de un estante de serie **se desplazan de costado dentro del estante** (el estante conserva su aspecto).
+**Celular (< 768 px).** Una columna en orden de lectura (D-03): estante → su texto → siguiente estante. Las obras de un estante de serie **se desplazan de costado dentro del estante** (el estante conserva su aspecto, con un tope de 2,5:1 para que un estante ancho no quede como una tira finita — ajuste del 2026-12-05).
 
 **Sala sin estantes visibles:** cartela "Esta sala todavía está vacía" y link a la sala principal.
 
@@ -63,23 +63,23 @@ Etiquetas: `area:{id}`, `areas` (búsqueda por slug), `series:{id}` de cada seri
 
 ## Criterios de aceptación
 
-| ID         | Criterio                                                                                                                             | Test                                         |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
-| AC-area-01 | R-16: `loadArea` de un área `disabled` o `archived` devuelve `null` para el visitante; con editor devuelve el área con su `status`   | `tests/int/queries-area.int.spec.ts`         |
-| AC-area-02 | R-16: un estante de obra en borrador o archivada no se devuelve; uno de serie no publicada tampoco                                   | `tests/int/queries-area.int.spec.ts`         |
-| AC-area-03 | R-12: en un estante de serie, una obra archivada se oculta y las demás conservan su orden                                            | `tests/int/queries-area.int.spec.ts`         |
-| AC-area-04 | R-17: una obra de un área deshabilitada dentro de una serie publicada se devuelve con su slug                                        | `tests/int/queries-area.int.spec.ts`         |
-| AC-area-05 | D-14: con `maxVisible = 3` y 5 obras visibles, se dibujan 3 y el link "ver toda la serie (5)" apunta a `/serie/{slug}`               | `src/components/museum/SeriesShelf.test.tsx` |
-| AC-area-06 | A-11: `scale`/`offset` de `items` se aplican; una obra sin item usa 1 y 0                                                            | `src/components/museum/ShelfFrame.test.tsx`  |
-| AC-area-07 | Etiquetas: `area:{id}`, `areas`, `series:{id}` y `work:{id}` de lo dibujado, `visual:`/`media:`; nunca más de 128                    | `src/lib/page-tags.test.ts`                  |
-| AC-area-08 | E2E: `/area/{slug-deshabilitada}` y `/area/no-existe` dan 404 con la página del tema                                                 | `tests/e2e/visibility.e2e.spec.ts`           |
-| AC-area-09 | D-03: a 390×844 hay una sola columna y el orden visual es estante → texto → siguiente, igual al orden de lectura de escritorio       | `tests/e2e/mobile.e2e.spec.ts`               |
-| AC-area-10 | A-07': en escritorio, la posición en pantalla de cada estante coincide con su `grid` (24 columnas)                                   | `tests/e2e/area.e2e.spec.ts`                 |
-| AC-area-11 | Presupuesto: la primera carga de la sala de prueba transfiere < 1,5 MB en escritorio y en celular                                    | `tests/e2e/budget.e2e.spec.ts`               |
-| AC-area-12 | E2E: mover un estante en el admin (cambiar su `grid`) → la sala lo muestra en la posición nueva en la visita siguiente               | `tests/e2e/visibility.e2e.spec.ts`           |
-| AC-area-13 | Una animación fuera del viewport no se descarga hasta acercarse (`lazy`); el presupuesto se mide en CI con los placeholders del seed | `tests/e2e/budget.e2e.spec.ts`               |
-| AC-area-14 | El título de un estante de serie y "ver toda la serie (N)" enlazan a `/serie/{slug}?desde={slug-area}`                               | `src/components/museum/SeriesShelf.test.tsx` |
-| AC-area-15 | A 390×844, las obras de un estante de serie se desplazan de costado dentro del estante y la página no tiene scroll horizontal        | `tests/e2e/mobile.e2e.spec.ts`               |
+| ID         | Criterio                                                                                                                             | Test                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| AC-area-01 | R-16: `loadArea` de un área `disabled` o `archived` devuelve `null` para el visitante; con editor devuelve el área con su `status`   | `tests/int/queries-area.int.spec.ts`                     |
+| AC-area-02 | R-16: un estante de obra en borrador o archivada no se devuelve; uno de serie no publicada tampoco                                   | `tests/int/queries-area.int.spec.ts`                     |
+| AC-area-03 | R-12: en un estante de serie, una obra archivada se oculta y las demás conservan su orden                                            | `tests/int/queries-area.int.spec.ts`                     |
+| AC-area-04 | R-17: una obra de un área deshabilitada dentro de una serie publicada se devuelve con su slug                                        | `tests/int/queries-area.int.spec.ts`                     |
+| AC-area-05 | D-14: con `maxVisible = 3` y 5 obras visibles, se dibujan 3 y el link "ver toda la serie (5)" apunta a `/serie/{slug}`               | `src/components/museum/SeriesShelf/SeriesShelf.test.tsx` |
+| AC-area-06 | A-11: `scale`/`offset` de `items` se aplican; una obra sin item usa 1 y 0                                                            | `src/components/museum/ShelfFrame/ShelfFrame.test.tsx`   |
+| AC-area-07 | Etiquetas: `area:{id}`, `areas`, `series:{id}` y `work:{id}` de lo dibujado, `visual:`/`media:`; nunca más de 128                    | `src/lib/page-tags.test.ts`                              |
+| AC-area-08 | E2E: `/area/{slug-deshabilitada}` y `/area/no-existe` dan 404 con la página del tema                                                 | `tests/e2e/visibility.e2e.spec.ts`                       |
+| AC-area-09 | D-03: a 390×844 hay una sola columna y el orden visual es estante → texto → siguiente, igual al orden de lectura de escritorio       | `tests/e2e/mobile.e2e.spec.ts`                           |
+| AC-area-10 | A-07': en escritorio, la posición en pantalla de cada estante coincide con su `grid` (24 columnas)                                   | `tests/e2e/area.e2e.spec.ts`                             |
+| AC-area-11 | Presupuesto: la primera carga de la sala de prueba transfiere < 1,5 MB en escritorio y en celular                                    | `tests/e2e/budget.e2e.spec.ts`                           |
+| AC-area-12 | E2E: mover un estante en el admin (cambiar su `grid`) → la sala lo muestra en la posición nueva en la visita siguiente               | `tests/e2e/visibility.e2e.spec.ts`                       |
+| AC-area-13 | Una animación fuera del viewport no se descarga hasta acercarse (`lazy`); el presupuesto se mide en CI con los placeholders del seed | `tests/e2e/budget.e2e.spec.ts`                           |
+| AC-area-14 | El título de un estante de serie y "ver toda la serie (N)" enlazan a `/serie/{slug}?desde={slug-area}`                               | `src/components/museum/SeriesShelf/SeriesShelf.test.tsx` |
+| AC-area-15 | A 390×844, las obras de un estante de serie se desplazan de costado dentro del estante y la página no tiene scroll horizontal        | `tests/e2e/mobile.e2e.spec.ts`                           |
 
 ## Fuera de alcance
 
@@ -89,6 +89,6 @@ Etiquetas: `area:{id}`, `areas` (búsqueda por slug), `series:{id}` de cada seri
 ## Decisiones del dueño
 
 1. **Presupuesto de 1,5 MB:** se mide **en CI** con los placeholders del seed; el peso real de los dibujos queda a cargo del aviso del admin. Las animaciones fuera del viewport cargan de forma diferida.
-2. **Estante de serie en celular:** las obras se desplazan de costado dentro del estante (el estante conserva su aspecto).
+2. **Estante de serie en celular:** las obras se desplazan de costado dentro del estante (el estante conserva su aspecto, con un tope de 2,5:1 para que un estante ancho no quede como una tira finita — ajuste del 2026-12-05).
 3. **Enlaces a la serie:** llevan `?desde=<area-slug>` para que "← volver" regrese a esta sala.
 4. **Caché:** Cache Components a nivel de página (`public-shared.md`).

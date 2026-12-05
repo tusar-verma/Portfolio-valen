@@ -1,0 +1,30 @@
+/* Imagen de arte: se adapta a su caja sin recortar la obra. Solo tokens del tema. */
+.img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+/*
+ * Marco por código con volumen (cuando no hay marco dibujado): bisel con luz arriba-izquierda
+ * (cantos claros) y sombra abajo-derecha (cantos oscuros), sombra proyectada común, y un filo
+ * oscuro en el borde interno (el hueco del cuadro; `outline` se pinta por encima de la imagen).
+ */
+.frame {
+  border: var(--space-2) solid var(--color-frame);
+  border-color: var(--frame-lit) var(--color-frame) var(--frame-dark) var(--color-frame);
+  box-shadow:
+    var(--shadow-frame),
+    inset 1px 1px 0 var(--bevel-hi),
+    inset -1px -1px 0 var(--bevel-lo);
+  outline: var(--space-1) solid var(--bevel-lo);
+  outline-offset: calc(var(--space-2) * -1);
+  background-color: var(--color-plaque);
+}
+
+.picture {
+  display: contents;
+}

@@ -1,10 +1,14 @@
 /** Puertas de la sala principal (A-30, D-01): ubicación automática de las que no tienen posición. Función pura. */
 
-/** Franja libre al pie de la escena donde se reparten las puertas sin ubicar (%). */
-export const HALL_STRIP_Y = 62
+/**
+ * Línea de base (%) donde apoyan las puertas sin ubicar (ajuste 2026-12-05, ADR 0004): `y` es la
+ * BASE de la puerta. El piso del fondo provisorio empieza en ~83 % del alto; 90 % deja las puertas
+ * paradas sobre el piso, todas en la misma línea.
+ */
+export const HALL_STRIP_Y = 90
 /** Ancho (%) de una puerta sin ancho cargado. */
 export const HALL_DOOR_WIDTH = 12
-/** Alto nominal (%) de una puerta; solo sirve para decidir si dos puertas se pisan. */
+/** Alto nominal (%) de una puerta (hacia arriba desde su base); solo decide si dos puertas se pisan. */
 export const HALL_DOOR_HEIGHT = 30
 /** Separación mínima (%) entre puertas y margen izquierdo de la franja. */
 export const HALL_DOOR_GAP = 2
@@ -30,7 +34,7 @@ export interface PlacedDoor {
   z: number
   /** `depth` de la capa que existe en la escena (0 si la pedida no existe). */
   layer: number
-  /** `true` si la posición la calculó el sistema (A-30). */
+  /** `true` si la posición la calculó el sistema (A-30). `y` siempre es la base de la puerta. */
   auto: boolean
 }
 
@@ -50,9 +54,10 @@ function hits(a: Box, b: Box): boolean {
 }
 
 /**
- * A-30 / AC-hall-03 / AC-hall-09: respeta las posiciones cargadas (`x` e `y`); las demás se reparten
- * en la franja libre al pie (y = 62 %, ancho 12 %), de izquierda a derecha por nombre, sin pisar a
- * ninguna otra. Si la franja se llena, sube una fila de puerta. `layerDepths` son los `depth` de las
+ * A-30 / AC-hall-03 / AC-hall-09: respeta las posiciones cargadas (`x` e `y`, la BASE de la puerta);
+ * las demás se reparten en la franja libre sobre el piso (base y = 90 %, ancho 12 %), de izquierda
+ * a derecha por nombre, sin pisar a ninguna otra y todas en la misma línea de base. Si la franja
+ * se llena, sube una fila de puerta. `layerDepths` son los `depth` de las
  * capas de la escena; una capa pedida que no existe cae a la de depth 0.
  * Devuelve las puertas en el mismo orden de entrada.
  */
@@ -83,7 +88,8 @@ export function placeDoors(doors: DoorInput[], layerDepths: number[] = [0]): Pla
     }
   }
 
-  const rows = [HALL_STRIP_Y, HALL_STRIP_Y - HALL_DOOR_HEIGHT, 0]
+  // Bases de cada fila: la del piso y, si se llena, una puerta más arriba (y otra más)
+  const rows = [HALL_STRIP_Y, HALL_STRIP_Y - HALL_DOOR_HEIGHT, HALL_STRIP_Y - 2 * HALL_DOOR_HEIGHT]
   const byName = [...pending].sort((a, b) => a.name.localeCompare(b.name, 'es'))
   for (const d of byName) {
     const width = d.width ?? HALL_DOOR_WIDTH

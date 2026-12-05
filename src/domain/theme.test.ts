@@ -269,3 +269,51 @@ describe('themes.css parity', () => {
     }
   })
 })
+
+describe('light and volume tokens (ajuste aprobado por el dueño 2026-12-05)', () => {
+  const read = (f: string) => readFileSync(path.join(process.cwd(), f), 'utf8')
+  const tokens = read('src/styles/tokens.css')
+  const themes = read('src/styles/themes.css')
+
+  it('AC-theme-15: one fixed light (top-left) and the derived tokens exist in :root', () => {
+    expect(tokens).toMatch(/--light-x:\s*-1;/)
+    expect(tokens).toMatch(/--light-y:\s*-1;/)
+    for (const name of [
+      '--shadow-color',
+      '--shadow-ink',
+      '--spot-ink',
+      '--shadow-frame',
+      '--shadow-plaque',
+      '--filter-cast',
+      '--wall-spot',
+      '--wall-vignette',
+      '--baseboard',
+    ]) {
+      expect(tokens, name).toContain(`${name}:`)
+    }
+  })
+
+  it('AC-theme-15: the shadows fall away from the light (offset = -light × reach)', () => {
+    expect(tokens).toMatch(/--shadow-dx:\s*calc\(var\(--light-x\) \* -1/)
+    expect(tokens).toMatch(/--shadow-dy:\s*calc\(var\(--light-y\) \* -1/)
+  })
+
+  it('AC-theme-15: Nocturno and Bordó override the light strengths; no preset defines a new color', () => {
+    for (const key of ['nocturno', 'bordo']) {
+      const re = new RegExp(`\\[data-theme='${key}'\\]\\s*\\{([^}]*--shadow-strength[^}]*)\\}`)
+      const body = themes.match(re)?.[1]
+      expect(body, key).toBeDefined()
+      expect(body).toMatch(/--spot-strength:/)
+      expect(body).not.toMatch(/#[0-9a-f]{3,8}\b/i)
+    }
+  })
+
+  it('AC-theme-15 / D-05: reduced motion zeroes the tilt but keeps light and shadows', () => {
+    const reduced = tokens.match(
+      /@media \(prefers-reduced-motion: reduce\) \{\s*:root \{([^}]*)\}/,
+    )![1]
+    expect(reduced).toMatch(/--tilt-max-y:\s*0deg/)
+    expect(reduced).toMatch(/--tilt-max-x:\s*0deg/)
+    expect(reduced).not.toMatch(/--shadow|--spot|--light/)
+  })
+})

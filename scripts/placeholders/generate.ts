@@ -32,19 +32,29 @@ function rng(seed: number) {
 }
 
 // --- puerta -----------------------------------------------------------------
-const door = (hover: boolean) =>
-  svg(
+// Puerta de museo rectangular: dintel recto, marco, hoja con cuatro tableros de esquinas vivas.
+const door = (hover: boolean) => {
+  const leaf = hover ? '#a9825c' : '#8a6444'
+  const panel = hover ? '#bd9670' : '#9c7451'
+  const panelEdge = hover ? '#8a6444' : '#6e4d33'
+  return svg(
     400,
     600,
     `<rect width="400" height="600" fill="none"/>
-<rect x="30" y="20" width="340" height="580" rx="170" fill="#4a3a2e"/>
-<rect x="48" y="38" width="304" height="562" rx="152" fill="${hover ? '#a9825c' : '#8a6444'}"/>
-<rect x="90" y="150" width="105" height="190" rx="10" fill="${hover ? '#bd9670' : '#9c7451'}"/>
-<rect x="205" y="150" width="105" height="190" rx="10" fill="${hover ? '#bd9670' : '#9c7451'}"/>
-<rect x="90" y="370" width="220" height="190" rx="10" fill="${hover ? '#bd9670' : '#9c7451'}"/>
-<circle cx="312" cy="330" r="14" fill="${hover ? '#f1d27a' : '#d4b45a'}"/>
-${hover ? '<rect x="48" y="38" width="304" height="562" rx="152" fill="#fff6d8" opacity="0.18"/>' : ''}`,
+<rect x="14" y="8" width="372" height="30" fill="#5e4129"/>
+<rect x="14" y="8" width="372" height="8" fill="#7a5532"/>
+<rect x="30" y="38" width="340" height="562" fill="#4a3a2e"/>
+<rect x="48" y="56" width="304" height="544" fill="${leaf}"/>
+<rect x="48" y="56" width="304" height="6" fill="#fff6d8" opacity="0.15"/>
+<rect x="84" y="92" width="100" height="190" fill="${panel}" stroke="${panelEdge}" stroke-width="4"/>
+<rect x="216" y="92" width="100" height="190" fill="${panel}" stroke="${panelEdge}" stroke-width="4"/>
+<rect x="84" y="318" width="100" height="240" fill="${panel}" stroke="${panelEdge}" stroke-width="4"/>
+<rect x="216" y="318" width="100" height="240" fill="${panel}" stroke="${panelEdge}" stroke-width="4"/>
+<rect x="196" y="56" width="8" height="544" fill="#4a3a2e" opacity="0.45"/>
+<rect x="296" y="296" width="16" height="30" fill="${hover ? '#f1d27a' : '#d4b45a'}"/>
+${hover ? '<rect x="48" y="56" width="304" height="544" fill="#fff6d8" opacity="0.18"/>' : ''}`,
   )
+}
 
 // --- estante en 3 partes ----------------------------------------------------
 // Alto 60 px; la tabla va entre y=24 y y=44; las obras se apoyan en y=24 (40 %).
@@ -102,8 +112,8 @@ const entranceFacade = svg(
 <polygon points="260,170 800,40 1340,170" fill="#a96f55"/>
 <rect x="300" y="170" width="1000" height="26" fill="#bda47c"/>
 ${[340, 480, 1060, 1200].map((x) => `<rect x="${x}" y="260" width="60" height="420" fill="#e9dcc2"/>`).join('')}
-<rect x="690" y="400" width="220" height="410" rx="110" fill="#5b4535"/>
-<rect x="705" y="415" width="190" height="395" rx="95" fill="#7c5c41"/>
+<rect x="690" y="400" width="220" height="410" fill="#5b4535"/>
+<rect x="705" y="415" width="190" height="395" fill="#7c5c41"/>
 <rect x="520" y="110" width="560" height="40" fill="#3f3a35"/>`,
 )
 
@@ -171,14 +181,14 @@ async function animatedPeek(): Promise<Buffer> {
 export async function generatePlaceholders(outDir = OUT_DIR): Promise<Record<string, number>> {
   fs.mkdirSync(outDir, { recursive: true })
   const files: Record<string, Buffer> = {
-    'door-idle.webp': await raster(door(false)),
-    'door-hover.webp': await raster(door(true)),
+    'door-rect-idle.webp': await raster(door(false)),
+    'door-rect-hover.webp': await raster(door(true)),
     'shelf-left.webp': await raster(shelfBoard(160, 'left')),
     'shelf-middle.webp': await raster(shelfBoard(240, null)),
     'shelf-right.webp': await raster(shelfBoard(160, 'right')),
     'background-wall.webp': await raster(wallTile),
     'hall-background.webp': await raster(hallBackground, 70),
-    'entrance-facade.webp': await raster(entranceFacade, 70),
+    'entrance-facade-rect.webp': await raster(entranceFacade, 70),
     'mascot-idle.webp': await raster(mascot('idle')),
     'mascot-peek.webp': await animatedPeek(),
     'mascot-flee.webp': await raster(mascot('flee')),

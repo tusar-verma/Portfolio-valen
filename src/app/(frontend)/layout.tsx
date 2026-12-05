@@ -18,6 +18,7 @@ import {
 import React from 'react'
 
 import { MotionProvider } from '@/components/museum/MotionProvider'
+import { TiltController } from '@/components/museum/TiltController'
 import { ViewTransitionBoundary } from '@/components/museum/ViewTransitionBoundary'
 import { getSiteMeta } from '@/server/site-meta'
 import { getTheme } from '@/server/theme'
@@ -99,6 +100,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
       <body className="ctx-wall">
         <MotionProvider>
           <ViewTransitionBoundary>{props.children}</ViewTransitionBoundary>
+          <TiltController />
         </MotionProvider>
       </body>
     </html>

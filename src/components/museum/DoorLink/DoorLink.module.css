@@ -1,0 +1,119 @@
+/*
+ * Puerta de la sala (V-03, D-04). Luz y volumen (theme.md): foco cálido en la pared sobre la puerta,
+ * sombra de contacto en el piso y la sombra común del dibujo. Al hover/foco la puerta crece desde su
+ * base (`--door-hover-scale`, vale 1 con movimiento reducido: la luz y las sombras quedan).
+ */
+.door {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  color: var(--ctx-link);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+/* Foco de luz sobre la pared, detrás de la puerta: borde superior difuso. */
+.door::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -22% -45% auto;
+  height: 80%;
+  background-image: var(--wall-spot);
+  mask-image: linear-gradient(to bottom, transparent, black 45%);
+  pointer-events: none;
+}
+
+.stage {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+/* Sombra de contacto: elipse en el piso, corrida hacia abajo a la derecha como toda sombra. */
+.stage::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  bottom: calc(var(--space-2) * -0.5);
+  height: var(--space-3);
+  border-radius: 50%;
+  background-image: radial-gradient(closest-side, var(--shadow-ink), transparent);
+  transform: translateX(var(--shadow-dx));
+  transition: transform var(--dur-base) ease;
+  pointer-events: none;
+}
+
+.art {
+  width: 100%;
+  /* puerta dibujada: proyecta la sombra común */
+  filter: var(--filter-cast);
+  transform-origin: 50% 100%;
+}
+
+.art img {
+  width: 100%;
+}
+
+/* Puerta genérica por código: marco, hoja y picaporte con tokens; esquinas rectas. */
+.generic {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 2;
+  background-color: var(--color-plaque);
+  border: var(--space-2) solid var(--color-frame);
+  border-radius: 0;
+  /* hoja con luz del lado de la bisagra izquierda y bisel del marco */
+  background-image: linear-gradient(90deg, var(--bevel-hi), transparent 60%);
+  border-color: var(--frame-lit) var(--color-frame) var(--frame-dark) var(--color-frame);
+  box-shadow: var(--shadow-frame);
+  transform-origin: 50% 100%;
+  transition:
+    transform var(--dur-base) ease,
+    filter var(--dur-base) ease;
+}
+
+.knob {
+  position: absolute;
+  top: 55%;
+  right: var(--space-3);
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: 50%;
+  background-color: var(--color-wall-accent);
+}
+
+/* Hover y foco: la puerta crece desde el piso; la sombra de contacto se ensancha con ella. */
+.door:hover .art,
+.door:focus-visible .art,
+.door:hover .generic,
+.door:focus-visible .generic {
+  transform: scale(var(--door-hover-scale));
+}
+
+.door:hover .stage::after,
+.door:focus-visible .stage::after {
+  transform: translateX(var(--shadow-dx)) scaleX(var(--door-hover-scale));
+}
+
+.door:hover .generic,
+.door:focus-visible .generic {
+  filter: drop-shadow(0 0 var(--space-3) color-mix(in srgb, var(--color-spot) 70%, transparent));
+}
+
+/* Cartela del nombre: siempre visible, no solo con hover o foco (decisión del dueño). */
+.plaque {
+  display: block;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-3);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}

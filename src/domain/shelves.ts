@@ -89,11 +89,12 @@ export function validateShelf({
   validateUniqueness(shelf, existing)
   assertWithinBounds(shelf.grid)
   if (checkOverlap) {
-    // A-31: solo cuentan los estantes de la misma área
+    // A-31: solo cuentan los estantes de la misma área; con sus textos (AC-dom-09)
     assertNoOverlap(
       shelf.grid,
       existing.filter((e) => e.area === shelf.area),
       shelf.id,
+      shelf.text,
     )
   }
 }

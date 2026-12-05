@@ -38,7 +38,7 @@ Dos **contextos** con tokens separados: **pared** (fondo general) y **cartela** 
 ### Fijos (no los cambia el tema personalizado)
 
 - Fuentes: `--font-display`, `--font-text` (el tema elige de la lista cerrada, abajo).
-- Movimiento (V-06): `--sway-deg: 2deg`, `--hover-scale: 1.03`, `--dur-fast: 150ms`, `--dur-base: 300ms`. Con `prefers-reduced-motion: reduce` valen `0deg`, `1`, `0ms` (D-05).
+- Movimiento (V-06): `--door-hover-scale: 1.2` (puertas y objetos con link al hover/foco, ADR 0005), `--dur-fast: 150ms`, `--dur-base: 300ms`. Con `prefers-reduced-motion: reduce` valen `1`, `0ms`, `0ms` (D-05). Ya no existen `--sway-deg` ni `--hover-scale`.
 - Espaciado (`--space-1…6`), radio de cartela, sombras (`--shadow-frame`, `--shadow-plaque`, derivadas de `--color-floor` con `color-mix`), `--focus-width: 3px`.
 - `color-scheme`: `light` o `dark`, según la luminancia de `--color-wall` (scrollbars y controles nativos).
 
@@ -91,7 +91,7 @@ Por qué Clásico tiene `wall-link` distinto de `wall-accent`: el latón #9a6b2f
 
 ### Componente de admin `ColorField`
 
-`src/components/admin/ColorField.tsx` (cliente, `useField` de `@payloadcms/ui`): un `<input type="color">` y un campo de texto hex **sincronizados**, con una muestra del color sobre la pared y sobre la cartela. Hex inválido: borde de error y mensaje "Usá un color como #1f3340". Vacío: muestra el valor heredado del preset base, atenuado, con "(del preset)".
+`src/components/admin/ColorField/ColorField.tsx` (cliente, `useField` de `@payloadcms/ui`): un `<input type="color">` y un campo de texto hex **sincronizados**, con una muestra del color sobre la pared y sobre la cartela. Hex inválido: borde de error y mensaje "Usá un color como #1f3340". Vacío: muestra el valor heredado del preset base, atenuado, con "(del preset)".
 
 Botón **"Cargar los colores del preset base"** (en el `contrastReport`): copia los 12 valores del preset base a los campos, para arrancar a editar desde ahí. Pide confirmación si ya hay valores cargados.
 
@@ -128,28 +128,73 @@ Se cargan con `next/font/google` (se descargan en el build y se sirven desde el 
 
 ## Criterios de aceptación
 
-| ID          | Criterio                                                                                                                                 | Test                                        |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| AC-theme-01 | `contrastRatio('#2b2119', '#efe6d6')` ≈ 12,71; es simétrica y da 21 para negro/blanco                                                    | `src/domain/theme.test.ts`                  |
-| AC-theme-02 | Los tres presets pasan todos los pares de error; Clásico, Nocturno y Bordó dan los ratios de la tabla (±0,01)                            | `src/domain/theme.test.ts`                  |
-| AC-theme-03 | `checkThemeContrast` devuelve error si un par de texto < 4,5 o `wall-accent` < 3, y solo aviso si `frame / wall` < 3                     | `src/domain/theme.test.ts`                  |
-| AC-theme-04 | `resolveTheme`: un color vacío o inválido hereda del preset base; una fuente fuera de la lista también; sin global → Clásico             | `src/domain/theme.test.ts`                  |
-| AC-theme-05 | `themeToCssVars` solo emite claves conocidas con hex válidos (un valor `red;}body{…` no pasa)                                            | `src/domain/theme.test.ts`                  |
-| AC-theme-06 | `color-scheme` es `dark` para Nocturno y Bordó, `light` para Clásico                                                                     | `src/domain/theme.test.ts`                  |
-| AC-theme-07 | Paridad: cada bloque de `themes.css` tiene exactamente los valores de `PRESETS`                                                          | `src/domain/theme.test.ts`                  |
-| AC-theme-08 | Guardar el global con `personalizado` y un par de texto ilegible falla con `THEME_CONTRAST` (400, mensaje en español); con aviso, guarda | `tests/int/theme.int.spec.ts`               |
-| AC-theme-09 | Guardar el global emite la etiqueta `theme`                                                                                              | `src/lib/cache-tags.test.ts`                |
-| AC-theme-10 | `ColorField`: el selector y el texto hex se sincronizan; un hex inválido muestra el error y no actualiza el valor                        | `src/components/admin/ColorField.test.tsx`  |
-| AC-theme-11 | E2E: elegir Nocturno en el admin → la home tiene `data-theme="nocturno"` en la visita siguiente, sin deploy                              | `tests/e2e/theme.e2e.spec.ts`               |
-| AC-theme-12 | E2E: con `personalizado`, `<html>` tiene las variables inline y el fondo computado de `body` es el `wall` elegido                        | `tests/e2e/theme.e2e.spec.ts`               |
-| AC-theme-13 | D-04 / D-05: el foco visible usa `--ctx-link`; con `prefers-reduced-motion` las variables de movimiento quedan en 0                      | `tests/e2e/a11y.e2e.spec.ts`                |
-| AC-theme-14 | Ningún archivo de `src/components/museum/**` tiene colores literales (`#hex`, `rgb(`) — chequeo de lint o test                           | `src/components/museum/no-literals.test.ts` |
+| ID          | Criterio                                                                                                                                 | Test                                                  |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| AC-theme-01 | `contrastRatio('#2b2119', '#efe6d6')` ≈ 12,71; es simétrica y da 21 para negro/blanco                                                    | `src/domain/theme.test.ts`                            |
+| AC-theme-02 | Los tres presets pasan todos los pares de error; Clásico, Nocturno y Bordó dan los ratios de la tabla (±0,01)                            | `src/domain/theme.test.ts`                            |
+| AC-theme-03 | `checkThemeContrast` devuelve error si un par de texto < 4,5 o `wall-accent` < 3, y solo aviso si `frame / wall` < 3                     | `src/domain/theme.test.ts`                            |
+| AC-theme-04 | `resolveTheme`: un color vacío o inválido hereda del preset base; una fuente fuera de la lista también; sin global → Clásico             | `src/domain/theme.test.ts`                            |
+| AC-theme-05 | `themeToCssVars` solo emite claves conocidas con hex válidos (un valor `red;}body{…` no pasa)                                            | `src/domain/theme.test.ts`                            |
+| AC-theme-06 | `color-scheme` es `dark` para Nocturno y Bordó, `light` para Clásico                                                                     | `src/domain/theme.test.ts`                            |
+| AC-theme-07 | Paridad: cada bloque de `themes.css` tiene exactamente los valores de `PRESETS`                                                          | `src/domain/theme.test.ts`                            |
+| AC-theme-08 | Guardar el global con `personalizado` y un par de texto ilegible falla con `THEME_CONTRAST` (400, mensaje en español); con aviso, guarda | `tests/int/theme.int.spec.ts`                         |
+| AC-theme-09 | Guardar el global emite la etiqueta `theme`                                                                                              | `src/lib/cache-tags.test.ts`                          |
+| AC-theme-10 | `ColorField`: el selector y el texto hex se sincronizan; un hex inválido muestra el error y no actualiza el valor                        | `src/components/admin/ColorField/ColorField.test.tsx` |
+| AC-theme-11 | E2E: elegir Nocturno en el admin → la home tiene `data-theme="nocturno"` en la visita siguiente, sin deploy                              | `tests/e2e/theme.e2e.spec.ts`                         |
+| AC-theme-12 | E2E: con `personalizado`, `<html>` tiene las variables inline y el fondo computado de `body` es el `wall` elegido                        | `tests/e2e/theme.e2e.spec.ts`                         |
+| AC-theme-13 | D-04 / D-05: el foco visible usa `--ctx-link`; con `prefers-reduced-motion` las variables de movimiento quedan en 0                      | `tests/e2e/a11y.e2e.spec.ts`                          |
+| AC-theme-14 | Ningún archivo de `src/components/museum/**` tiene colores literales (`#hex`, `rgb(`) — chequeo de lint o test                           | `src/components/museum/lib/no-literals.test.ts`       |
+
+## Luz y volumen (ajuste aprobado por el dueño 2026-12-05)
+
+Opción B de la demo "2D con volumen y luz": todo sigue siendo 2D (CSS), pero con **una sola luz fija arriba a la izquierda** para todo el museo. Se suman tokens **fijos** (el tema personalizado no tiene pickers nuevos: se derivan de sus 12 colores). Quedan para después: piso en perspectiva y puerta en 3D (el parallax se quitó: [ADR 0005](../adr/0005-escenas-fijas.md)).
+
+| Token                                                                  | Valor / derivación                                                                    | Uso                                                                                                |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `--light-x`, `--light-y`                                               | `-1`, `-1` (de -1 a 1; -1 = la luz viene de la izquierda / de arriba)                 | La sombra se corre `-light × reach`: siempre abajo a la derecha                                    |
+| `--shadow-reach`, `--shadow-dx`, `--shadow-dy`                         | `0.5rem`; `-light-x × reach`; `-light-y × reach × 1.4`                                | Desplazamiento común de toda sombra                                                                |
+| `--shadow-color`                                                       | `color-mix(in oklab, var(--color-floor) 45%, black)`                                  | Color de la sombra (sale del piso del tema)                                                        |
+| `--shadow-strength`                                                    | Clásico 38 % · Nocturno 62 % · Bordó 58 %                                             | Opacidad de la sombra; en paredes oscuras hace falta más                                           |
+| `--shadow-ink`                                                         | `--shadow-color` al `--shadow-strength`                                               | Color final de las sombras                                                                         |
+| `--spot-strength`                                                      | Clásico 75 % · Nocturno 42 % · Bordó 40 %                                             | Opacidad del foco (en pared oscura el mismo foco se ve mucho más)                                  |
+| `--spot-ink`                                                           | `--color-spot` (78 %) + `--color-wall-accent` (22 %, lo entibia) al `--spot-strength` | Color del foco cálido                                                                              |
+| `--vignette-strength`                                                  | Clásico 14 % · Nocturno 30 % · Bordó 28 %                                             | Viñeta de la pared hacia el lado opuesto a la luz                                                  |
+| `--bevel-hi`, `--bevel-lo`                                             | `--color-spot` 40 % / `--shadow-color` 55 %                                           | Cantos iluminado y en sombra (marcos, cartelas)                                                    |
+| `--frame-lit`, `--frame-dark`                                          | `--color-frame` mezclado con `--color-spot` / negro                                   | Bisel de marcos, puertas, estante y zócalo                                                         |
+| `--shelf-top`                                                          | `--color-frame` + `--color-wall-accent` + `--color-spot`                              | Cara superior del estante por código                                                               |
+| `--shadow-frame`, `--shadow-plaque`                                    | (ya existían) ahora con `--shadow-dx/-dy` y `--shadow-ink`                            | `box-shadow` de marcos, estante, puerta por código y cartelas                                      |
+| `--filter-cast`                                                        | `drop-shadow(dx dy 0.5rem ink)`                                                       | Lo **dibujado** en el admin conserva su arte y proyecta la misma sombra (respeta la transparencia) |
+| `--wall-spot`, `--wall-vignette`, `--baseboard`                        | degradados con los tokens de arriba                                                   | Foco, viñeta y zócalo                                                                              |
+| `--tilt-max-y` / `--tilt-max-x` / `--tilt-lift` / `--tilt-perspective` | `7deg` / `5deg` / `12px` / `700px`                                                    | Inclinación al hover (abajo). Con `prefers-reduced-motion`: `0deg`, `0deg`, `0px`                  |
+
+**Tema personalizado:** no declara nada de esto; hereda las intensidades de Clásico y todo el color sale de sus propios `wall`, `floor`, `frame`, `wall-accent` y `spot`. Los valores por preset viven en `themes.css` **en un segundo bloque** (el de paridad, AC-theme-07, exige que el primero tenga solo colores, fuentes y esquema); Clásico es el valor de `:root` en `tokens.css`.
+
+### Dónde se aplica
+
+- **Foco de spot:** sobre la pared, detrás de las obras, en cada estante de obra y de serie (`ShelfFrame`) y detrás de la imagen principal del detalle de obra. Borde superior difuso.
+- **Viñeta y zócalo:** solo cuando la sala usa el fondo por código (sin fondo dibujado): viñeta en la pared y zócalo donde la pared se encuentra con la franja de piso.
+- **Marco por código** (`frame="code"`): bisel (cantos claros arriba-izquierda, oscuros abajo-derecha), filo oscuro en el borde interno del hueco y sombra proyectada.
+- **Estante por código:** canto frontal en degradé, cara superior en perspectiva (`rotateX`) y sombra sobre la pared.
+- **Dibujado** (objetos de escena, puertas, partes de estante, portada de la serie sin marco): `filter: var(--filter-cast)`.
+- **Cartelas, puertas por código:** `--shadow-plaque` / `--shadow-frame`.
+- **Escenas (entrada y sala, ADR 0005):** cada puerta y cada objeto con link lleva un foco `--wall-spot` en la pared (detrás, borde superior difuso), una sombra de contacto elíptica en el piso (`--shadow-ink`, corrida `--shadow-dx`) y `--filter-cast` en el dibujo. Al hover/foco crece `--door-hover-scale` (1,2; con movimiento reducido 1: la luz queda).
+
+### Inclinación al pasar el puntero (V-06)
+
+Las obras de estantes (obra y serie), de `/serie/[slug]` y las miniaturas de la galería se inclinan hacia el cursor (`perspective` + `rotateX` ±5° / `rotateY` ±7° + `translateZ` chico) y vuelven con una transición. **Solo con puntero fino** (`(hover: hover) and (pointer: fine)`) y **sin movimiento reducido** (D-05); en táctil no hay nada. El foco por teclado no inclina y no se tapa (el anillo es del `<a>`, el giro va en la imagen). No compite con la pista de hover de `AnimatedObject` (solo brillo), que es de los objetos dibujados de escena y puertas, no de las obras. Con movimiento reducido la luz y las sombras quedan; el giro no.
+
+| ID          | Criterio                                                                                                                                                                                    | Test                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| AC-theme-15 | Una luz fija (`--light-x/-y = -1`), sombras con desplazamiento `-luz × alcance`, tokens derivados en `:root`, intensidades por preset y movimiento reducido que apaga solo la inclinación   | `src/domain/theme.test.ts`                                     |
+| AC-theme-16 | `TiltController`: con puntero fino y sin movimiento reducido pone `data-tilt-active` y `--tilt-px/-py` (-1..1); al salir o con `prefers-reduced-motion` / puntero táctil no hay inclinación | `src/components/museum/TiltController/TiltController.test.tsx` |
+| AC-theme-17 | E2E: el hover inclina la imagen (`matrix3d`) y vuelve a `none`; con movimiento reducido no hay transform y la sombra del marco sigue; la sombra cae abajo a la derecha                      | `tests/e2e/volume.e2e.spec.ts`                                 |
 
 ## Fuera de alcance
 
 - Tema por área o por sala (todas usan el global). Modo claro/oscuro automático según el sistema.
 - Fuentes subidas por el artista (la lista es cerrada).
 - Estilos del admin de Payload (no se tematiza).
+- Piso en perspectiva y puerta que gira en 3D (fases posteriores de "volumen y luz").
 
 ## Decisiones del dueño
 

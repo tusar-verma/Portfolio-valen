@@ -106,14 +106,17 @@ Las consultas que **arman** la lista de usos están en `src/server/queries/usage
 
 Grilla de **24 columnas** (`GRID_COLUMNS`).
 
-| Función                                  | Qué hace                                                                                  |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `assertWithinBounds(rect)`               | enteros, `x,y ≥ 0`, `w,h ≥ 1`, `x + w ≤ 24` → si no, `GRID_OUT_OF_BOUNDS`                 |
-| `overlaps(a, b)`                         | tocarse en el borde **no** cuenta como pisarse                                            |
-| `assertNoOverlap(rect, others, selfId?)` | `GRID_OVERLAP`; `selfId` evita compararse con uno mismo                                   |
-| `readingOrder(items)`                    | orden por `y` y luego `x` (copia, no muta)                                                |
-| `findFreeSpot(occupied, size)`           | primer hueco libre, filas de arriba abajo, `x` de izquierda a derecha. Siempre existe uno |
-| `assertLayoutValid(items)`               | límites + ningún par que se pise; para `saveAreaLayout`                                   |
+**Estante + cartela (AC-dom-09, ajuste 2026-12-05).** El lugar que ocupa un estante es su `grid` **más** la celda de su cartela (`textRect`: `left`/`right`/`below`, o `freeGrid` si es `free`). `assertNoOverlap` compara en este orden y informa el primer choque, con un mensaje que nombra al otro estante: estante↔estante ("El estante se pisa con el estante «X»."), estante propio↔cartela ajena ("El estante pisa el texto del estante «X»."), cartela propia↔estante ajeno ("El texto de este estante pisa al estante «X»."), cartela↔cartela. Todos son `GRID_OVERLAP`. `PlacedRect` / `ShelfRef` traen `text?: TextSpec | null` (**`null` = la cartela no se dibuja y no ocupa nada**) y `label?`. **Dentro de las 24 columnas:** `textRect` ya recorta el ancho a lo que queda a cada lado (sin lugar, cae a `below`), así que la cartela propia nunca sale de la grilla y no hace falta un error aparte (decisión propia).
+
+| Función                                         | Qué hace                                                                                               |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `assertWithinBounds(rect)`                      | enteros, `x,y ≥ 0`, `w,h ≥ 1`, `x + w ≤ 24` → si no, `GRID_OUT_OF_BOUNDS`                              |
+| `overlaps(a, b)`                                | tocarse en el borde **no** cuenta como pisarse                                                         |
+| `assertNoOverlap(rect, others, selfId?, text?)` | `GRID_OVERLAP`; `selfId` evita compararse con uno mismo. Mira estante+cartela de cada lado (AC-dom-09) |
+| `occupiedRects(grid, text?)`                    | `{ shelf, text }`: la grilla y la celda de la cartela (`textRect`), o `null` si no hay cartela         |
+| `readingOrder(items)`                           | orden por `y` y luego `x` (copia, no muta)                                                             |
+| `findFreeSpot(occupied, size)`                  | primer hueco libre, filas de arriba abajo, `x` de izquierda a derecha. Siempre existe uno              |
+| `assertLayoutValid(items)`                      | límites + ningún par que se pise (con sus cartelas); para `saveAreaLayout`                             |
 
 ## `gallery.ts` y `navigation.ts`
 

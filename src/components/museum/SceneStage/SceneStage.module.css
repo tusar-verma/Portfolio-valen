@@ -1,0 +1,69 @@
+/*
+ * A-30 (ajuste 2026-12-05, ADR 0004): `top` (el `y` cargado) es la BASE del objeto, donde apoya.
+ * translateY(-100%) lo sube su propio alto: el borde de abajo cae en `y`. Este wrapper no tiene
+ * otro transform: las capas están fijas (ADR 0005) y la escala al hover va dentro, en `.art`.
+ */
+.object {
+  position: absolute;
+  transform: translateY(-100%);
+}
+
+/*
+ * Objeto con link (p. ej. la puerta del museo): luz y volumen como las puertas de la sala
+ * (theme.md): foco cálido en la pared detrás, sombra de contacto en el piso y crece al hover/foco
+ * desde su base (`--door-hover-scale`, vale 1 con movimiento reducido).
+ */
+.link {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.link::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -22% -45% auto;
+  height: 80%;
+  background-image: var(--wall-spot);
+  mask-image: linear-gradient(to bottom, transparent, black 45%);
+  pointer-events: none;
+}
+
+.link::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  bottom: calc(var(--space-2) * -0.5);
+  height: var(--space-3);
+  border-radius: 50%;
+  background-image: radial-gradient(closest-side, var(--shadow-ink), transparent);
+  transform: translateX(var(--shadow-dx));
+  transition: transform var(--dur-base) ease;
+  pointer-events: none;
+}
+
+.link .art {
+  transform-origin: 50% 100%;
+}
+
+.link:hover .art,
+.link:focus-visible .art {
+  transform: scale(var(--door-hover-scale));
+}
+
+.link:hover::after,
+.link:focus-visible::after {
+  transform: translateX(var(--shadow-dx)) scaleX(var(--door-hover-scale));
+}
+
+.object img {
+  width: 100%;
+}
+
+/* El objeto ocupa el ancho (%) que le dio el artista: sin esto una imagen chica queda a su tamaño natural. */
+.art {
+  display: block;
+  width: 100%;
+}

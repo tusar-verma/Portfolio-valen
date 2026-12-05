@@ -6,8 +6,8 @@
 
 :root {
   /* Movimiento (V-06). Con movimiento reducido valen 0 (D-05). */
-  --sway-deg: 2deg;
-  --hover-scale: 1.03;
+  /* sin balanceo (ADR 0005); las puertas y objetos con link crecen al hover/foco */
+  --door-hover-scale: 1.2;
   --dur-fast: 150ms;
   --dur-base: 300ms;
 
@@ -20,16 +20,74 @@
   --radius-plaque: 4px;
   --focus-width: 3px;
 
-  --shadow-frame: 0 6px 18px color-mix(in srgb, var(--color-floor) 55%, transparent);
-  --shadow-plaque: 0 2px 8px color-mix(in srgb, var(--color-floor) 40%, transparent);
+  /*
+   * Luz y volumen (ajuste aprobado por el dueño 2026-12-05, spec `theme.md`). Una sola luz fija
+   * arriba a la izquierda para todo el museo: toda sombra cae abajo a la derecha. Los colores
+   * salen de los 12 tokens del tema (también con el tema personalizado: nada de pickers nuevos).
+   * `--light-x/-y` van de -1 a 1 (-1 = la luz viene de la izquierda / de arriba).
+   */
+  --light-x: -1;
+  --light-y: -1;
+  --shadow-reach: 0.5rem;
+  --shadow-dx: calc(var(--light-x) * -1 * var(--shadow-reach));
+  --shadow-dy: calc(var(--light-y) * -1 * var(--shadow-reach) * 1.4);
+  --shadow-strength: 38%;
+  --spot-strength: 75%;
+  --vignette-strength: 14%;
+  --shadow-color: color-mix(in oklab, var(--color-floor) 45%, black);
+  --shadow-ink: color-mix(in srgb, var(--shadow-color) var(--shadow-strength), transparent);
+  --spot-ink: color-mix(
+    in srgb,
+    color-mix(in oklab, var(--color-spot) 78%, var(--color-wall-accent)) var(--spot-strength),
+    transparent
+  );
+
+  /* Bisel: canto iluminado (arriba-izq.) y canto en sombra (abajo-der.). */
+  --bevel-hi: color-mix(in srgb, var(--color-spot) 40%, transparent);
+  --bevel-lo: color-mix(in srgb, var(--shadow-color) 55%, transparent);
+  --frame-lit: color-mix(in oklab, var(--color-frame) 65%, var(--color-spot));
+  --frame-dark: color-mix(in oklab, var(--color-frame) 62%, black);
+  --shelf-top: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--color-frame) 50%, var(--color-wall-accent)) 75%,
+    var(--color-spot)
+  );
+
+  /* Sombras proyectadas (cajas con box-shadow; los dibujos usan el filtro de abajo). */
+  --shadow-frame:
+    var(--shadow-dx) var(--shadow-dy) 1rem var(--shadow-ink),
+    calc(var(--shadow-dx) * 0.25) calc(var(--shadow-dy) * 0.25) 0.25rem var(--shadow-ink);
+  --shadow-plaque:
+    calc(var(--shadow-dx) * 0.5) calc(var(--shadow-dy) * 0.5) 0.5rem var(--shadow-ink),
+    inset 1px 1px 0 var(--bevel-hi);
+  /* Lo dibujado en el admin conserva su arte pero proyecta la misma sombra (respeta la transparencia). */
+  --filter-cast: drop-shadow(var(--shadow-dx) var(--shadow-dy) 0.5rem var(--shadow-ink));
+
+  /* Foco de luz sobre la pared, sobre las obras, y viñeta hacia el lado opuesto a la luz. */
+  --wall-spot: radial-gradient(ellipse 62% 80% at 46% 42%, var(--spot-ink), transparent 75%);
+  --wall-vignette: linear-gradient(
+    160deg,
+    transparent 45%,
+    color-mix(in srgb, var(--shadow-color) var(--vignette-strength), transparent)
+  );
+  --baseboard: linear-gradient(var(--frame-lit), var(--frame-dark));
+
+  /* Inclinación hacia el cursor (V-06): rotateY horizontal, rotateX vertical. */
+  --tilt-max-y: 7deg;
+  --tilt-max-x: 5deg;
+  --tilt-lift: 12px;
+  --tilt-perspective: 700px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --sway-deg: 0deg;
-    --hover-scale: 1;
+    --door-hover-scale: 1;
     --dur-fast: 0ms;
     --dur-base: 0ms;
+    /* sin inclinación; la luz y las sombras quedan */
+    --tilt-max-y: 0deg;
+    --tilt-max-x: 0deg;
+    --tilt-lift: 0px;
   }
 }
 
@@ -72,18 +130,16 @@ a {
 }
 
 /*
- * Parallax del museo (D-01, D-02', D-05). Los componentes multiplican `--depth` por estos valores;
- * con movimiento reducido valen 0 y el paneo/puntero ya no mueve nada.
+ * Parallax de scroll de los fondos `layers` de las salas (V-08, D-05). Las escenas (entrada y sala
+ * principal) ya no tienen parallax (ADR 0005). Con movimiento reducido vale 0.
  */
 :root {
-  --parallax-px: 14px;
   --scroll-gain: 0.04;
   --row-unit-divisor: 32;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --parallax-px: 0px;
     --scroll-gain: 0;
   }
 }
@@ -110,4 +166,21 @@ a {
   from {
     opacity: 0;
   }
+}
+
+/*
+ * Inclinación al pasar el puntero (V-06). `TiltController` pone `data-tilt-active` y `--tilt-px/-py`
+ * (-1..1) en el elemento `[data-tilt]` solo con puntero fino y sin movimiento reducido. La
+ * transformación va en la imagen, no en el link: el foco visible (outline del `<a>`) no se mueve.
+ * Sin `data-tilt-active` no hay transform (vuelve con la transición).
+ */
+[data-tilt] img {
+  transition: transform var(--dur-base) cubic-bezier(0.2, 0.7, 0.2, 1);
+  transform-origin: 50% 50%;
+}
+
+[data-tilt][data-tilt-active] img {
+  transform: perspective(var(--tilt-perspective))
+    rotateX(calc(var(--tilt-py, 0) * -1 * var(--tilt-max-x)))
+    rotateY(calc(var(--tilt-px, 0) * var(--tilt-max-y))) translateZ(var(--tilt-lift));
 }

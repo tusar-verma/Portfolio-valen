@@ -13,6 +13,7 @@ import { MAIN_ID, MuseumNav } from '@/components/museum/MuseumNav'
 import { Notice, NoticeLink, SrOnly } from '@/components/museum/PageParts'
 import { RoomBackground } from '@/components/museum/RoomBackground'
 import { SceneStage, type SceneExtra } from '@/components/museum/SceneStage'
+import { HALL_DOOR_HEIGHT } from '@/domain/hall'
 import { firstText } from '@/lib/plain-text'
 import { loadHall } from '@/server/queries/hall'
 import { getSiteMeta } from '@/server/site-meta'
@@ -43,8 +44,9 @@ async function CachedHall() {
         name={door.name}
         href={door.href}
         visual={door.visual}
-        // page-hall, Rendimiento: las puertas del primer viewport (y < 70 %) cargan ya
-        priority={door.y < 70}
+        // page-hall, Rendimiento: las puertas del primer viewport cargan ya. `y` es la BASE
+        // (ADR 0004): el borde de arriba de la puerta es `y - alto`; si está antes del 70 %, se ve.
+        priority={door.y - HALL_DOOR_HEIGHT < 70}
       />
     ),
   }))

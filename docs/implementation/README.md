@@ -10,23 +10,24 @@
 
 ## Mapa de carpetas
 
-| Carpeta                       | Qué hay                                                                          | Doc que la explica                                                   |
-| ----------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `src/domain/`                 | Reglas de negocio **puras** (sin Payload ni React) y `DomainError`               | [`domain.md`](domain.md)                                             |
-| `src/collections/`            | Una colección de Payload por archivo (obras, áreas, estantes…)                   | [`content-model.md`](content-model.md)                               |
-| `src/globals/`                | Ajustes únicos: sitio, entrada, sala principal, bichito, depósito                | [`content-model.md`](content-model.md)                               |
-| `src/fields/`                 | Campos reutilizados (slug, escena, ubicación, lugares del bichito)               | [`content-model.md`](content-model.md)                               |
-| `src/access/`                 | Quién lee y escribe (visitante vs admin)                                         | [`hooks-and-access.md`](hooks-and-access.md)                         |
-| `src/hooks/`                  | Hooks de Payload: traducen el documento, llaman al dominio, tocan otras tablas   | [`hooks-and-access.md`](hooks-and-access.md)                         |
-| `src/server/`                 | Consultas públicas (`queries/`), tema (`theme.ts`) y etiquetas (`revalidate.ts`) | [`hooks-and-access.md`](hooks-and-access.md), [`cache.md`](cache.md) |
-| `src/lib/`                    | Utilidades sin Payload: `env`, `cache-tags`, `reset-email`                       | [`cache.md`](cache.md), [`accounts.md`](accounts.md)                 |
-| `src/components/museum/`      | Componentes del museo público (estantes, escena, puertas, navegación)            | [`components.md`](components.md)                                     |
-| `src/migrations/`             | Migraciones SQL de Postgres (producción)                                         | [`content-model.md`](content-model.md#migraciones)                   |
-| `src/payload.config.ts`       | Arma todo: colecciones, Postgres, R2, email, español                             | [`content-model.md`](content-model.md)                               |
-| `src/app/(frontend)/`         | Páginas públicas del museo (entrada, salas, obras, series, depósito)             | [`pages.md`](pages.md)                                               |
-| `src/app/(payload)/`          | Admin y API de Payload (generado; solo lleva el opt-out de caché)                | [`cache.md`](cache.md)                                               |
-| `scripts/`                    | CLI: `trace`, `seed:placeholders`, `seed:import`, `admin:reset-password`         | [`scripts.md`](scripts.md)                                           |
-| `tests/` y `src/**/*.test.ts` | Unitarios, integración y e2e                                                     | [`testing.md`](testing.md)                                           |
+| Carpeta                       | Qué hay                                                                                                                                                      | Doc que la explica                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `src/domain/`                 | Reglas de negocio **puras** (sin Payload ni React) y `DomainError`                                                                                           | [`domain.md`](domain.md)                                             |
+| `src/collections/`            | Una colección de Payload por archivo (obras, áreas, estantes…)                                                                                               | [`content-model.md`](content-model.md)                               |
+| `src/globals/`                | Ajustes únicos: sitio, entrada, sala principal, bichito, depósito                                                                                            | [`content-model.md`](content-model.md)                               |
+| `src/fields/`                 | Campos reutilizados (slug, escena, ubicación, lugares del bichito)                                                                                           | [`content-model.md`](content-model.md)                               |
+| `src/access/`                 | Quién lee y escribe (visitante vs admin)                                                                                                                     | [`hooks-and-access.md`](hooks-and-access.md)                         |
+| `src/hooks/`                  | Hooks de Payload: traducen el documento, llaman al dominio, tocan otras tablas                                                                               | [`hooks-and-access.md`](hooks-and-access.md)                         |
+| `src/server/`                 | Consultas públicas (`queries/`), tema (`theme.ts`) y etiquetas (`revalidate.ts`)                                                                             | [`hooks-and-access.md`](hooks-and-access.md), [`cache.md`](cache.md) |
+| `src/lib/`                    | Utilidades sin Payload: `env`, `cache-tags`, `reset-email`                                                                                                   | [`cache.md`](cache.md), [`accounts.md`](accounts.md)                 |
+| `src/components/museum/`      | Componentes del museo público: una carpeta por componente (`Foo/Foo.tsx`, `.module.css`, `.test.tsx`, `index.ts`) y `lib/` para helpers, registro y fixtures | [`components.md`](components.md)                                     |
+| `src/components/admin/`       | Campos del admin de Theme (`ColorField/`, `ContrastReport/`, `lib/theme-form.ts`)                                                                            | [`theme.md`](theme.md)                                               |
+| `src/migrations/`             | Migraciones SQL de Postgres (producción)                                                                                                                     | [`content-model.md`](content-model.md#migraciones)                   |
+| `src/payload.config.ts`       | Arma todo: colecciones, Postgres, R2, email, español                                                                                                         | [`content-model.md`](content-model.md)                               |
+| `src/app/(frontend)/`         | Páginas públicas del museo (entrada, salas, obras, series, depósito)                                                                                         | [`pages.md`](pages.md)                                               |
+| `src/app/(payload)/`          | Admin y API de Payload (generado; solo lleva el opt-out de caché)                                                                                            | [`cache.md`](cache.md)                                               |
+| `scripts/`                    | CLI: `trace`, `seed:placeholders`, `seed:import`, `admin:reset-password`                                                                                     | [`scripts.md`](scripts.md)                                           |
+| `tests/` y `src/**/*.test.ts` | Unitarios, integración y e2e                                                                                                                                 | [`testing.md`](testing.md)                                           |
 
 ## Por dónde empezar a leer
 

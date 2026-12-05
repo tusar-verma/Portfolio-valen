@@ -6,7 +6,7 @@
 
 ## Comportamiento
 
-**Escritorio.** Una pared propia de la serie: título grande, descripción, y la **portada (`cover`) como cabecera** de la página si la serie tiene una y **todas sus obras visibles en el orden de la serie**, colgadas en filas (CSS Grid automático, no la grilla de estantes) con su cartela: título y año. Cada obra enlaza a `/obra/[slug]?serie=[slug]`, así el visitante sigue la serie con las flechas (D-12). Contador "N obras".
+**Escritorio.** Una pared propia de la serie: título grande, descripción, y la **portada (`cover`) como cabecera** de la página si la serie tiene una, **mostrada entera** (sin recortar: `object-fit: contain`, alto máximo 60 % de la pantalla, centrada sobre el color de la pared — ajuste aprobado por el dueño, 2026-12-05; antes era un banner recortado) y **todas sus obras visibles en el orden de la serie**, colgadas en filas (CSS Grid automático, no la grilla de estantes) con su cartela: título y año. Cada obra enlaza a `/obra/[slug]?serie=[slug]`, así el visitante sigue la serie con las flechas (D-12). Contador "N obras".
 
 **Celular.** Una columna en el mismo orden.
 
@@ -64,6 +64,7 @@ Imágenes `shelf`/`thumb` con `sizes` por columna; `priority` solo en la primera
 | AC-series-08 | E2E: `/serie/{slug-borrador}` da 404                                                                                                     | `tests/e2e/visibility.e2e.spec.ts`     |
 | AC-series-09 | Con `cover`, la página lo muestra como cabecera; sin `cover`, no hay cabecera de imagen                                                  | `tests/e2e/series.e2e.spec.ts`         |
 | AC-series-10 | "← volver": con `?desde={slug-area}` de un área activa va a esa sala; sin parámetro, o con un área inactiva o inexistente, va a `/museo` | `tests/e2e/series.e2e.spec.ts`         |
+| AC-series-11 | Ajuste 2026-12-05: la portada se ve entera (`object-fit: contain`, proporción natural, alto ≤ 60 % de la pantalla)                       | `tests/e2e/series.e2e.spec.ts`         |
 
 ## Fuera de alcance
 
@@ -72,5 +73,5 @@ Imágenes `shelf`/`thumb` con `sizes` por columna; `priority` solo en la primera
 ## Decisiones del dueño
 
 1. **"← volver":** a la sala desde la que se llegó (`?desde=<area-slug>`); si no hay, a `/museo`.
-2. **Portada (`cover`):** se muestra como cabecera de la página de la serie.
+2. **Portada (`cover`):** se muestra como cabecera de la página de la serie, **entera** y centrada (ajuste 2026-12-05: antes se recortaba como banner).
 3. **Caché:** Cache Components; el `?desde=` no entra en el cascarón cacheado.

@@ -23,9 +23,11 @@ Rutas del museo en `src/app/(frontend)/`. Spec: `docs/specs/` (AC-entrance, AC-p
 
 ## Detalles
 
+- Escena (entrada y `/museo`): `y` de cada objeto y puerta es su **base** (ADR 0004); `SceneStage` los sube con `translateY(-100%)`.
 - Entrada: `SceneStage`; si ningún objeto tiene link, un aviso con "Entrar al museo".
 - `/museo`: puertas en `extras`; vacío: "El museo se está armando. Volvé pronto.".
 - Obra: `WorkGallery` (cliente, `<dialog>`); sin JS las demás imágenes van en `<noscript>`. AC-work-14: nunca muestra tags.
+- Serie: la portada se ve **entera** (`object-fit: contain`, `max-height: 60dvh`, centrada sobre `--color-wall`); antes era un banner recortado (ajuste 2026-12-05).
 - Depósito: `StorageViewer` (cliente) con fallback `<noscript>` (`#obra-n`); `noindex`.
 - OG (AC-pub-16): arte contenido sobre el color de pared; el texto elige tinta con `colorSchemeFor`.
 - Draft Mode no rompe las páginas (AC-pub-19).
