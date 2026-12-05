@@ -139,3 +139,7 @@ No rompían nada (los guardados respondían 200), pero tapaban la pantalla. En d
 `connection()` marca el admin como dinámico (se renderiza en cada pedido, que es lo que corresponde a una pantalla con login) e `instant = false` lo excluye de la validación de navegación instantánea. Ambos son los arreglos que sugiere la documentación de Next 16 (`guides/authentication-with-cache-components`, "Opting out"). Si Payload regenera esos archivos, hay que volver a agregarlos.
 
 Verificado en dev, con sesión iniciada, en panel, listas, Tema y una ruta inexistente: sin errores en el servidor ni en la consola del navegador.
+
+## Páginas públicas: slots pass-through (P2.T4)
+
+Los datos de la petición (`?serie=`, `?desde=`) se leen en slots dentro de su propio `<Suspense>` y se pasan como props a componentes cacheados sin leerse dentro. Así la página sigue prerrenderizada (◐). Salvedades: la primera visita a un slug no listado sirve el shell (soft 404, el real llega desde la segunda) y los slots en streaming necesitan JS. Detalle en [`pages.md`](pages.md).

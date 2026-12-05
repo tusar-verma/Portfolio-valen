@@ -2,6 +2,11 @@ import type { CollectionConfig } from 'payload'
 
 import { anyone, authenticated } from '@/access/authenticated'
 import { guardMediaDelete } from '@/hooks/media/assertRemovable'
+import {
+  generatePoster,
+  POSTER_PLACEHOLDER_SIZE,
+  POSTER_SIZE_NAME,
+} from '@/hooks/media/generatePoster'
 import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate/revalidate'
 
 /**
@@ -14,6 +19,9 @@ import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate
  * - Sin tamaño `og`: un JPEG de un animado apila todos los cuadros. La imagen para redes se
  *   genera en la Fase 2 con `opengraph-image` de Next a partir de `detail`.
  *   APNG se trata como PNG estático → las animaciones van en WebP animado (A-23, V-05).
+ * - `sizes.poster` (AC-pub-18): primer cuadro fijo de los animados (GIF / WebP animado / APNG) para
+ *   `prefers-reduced-motion`. Lo escribe el hook `generatePoster`; Payload nunca lo genera solo
+ *   (el tamaño de abajo es un relleno que se omite siempre). Vacío en los medios estáticos.
  */
 const webp = { format: 'webp' as const, options: { quality: 82 } }
 
@@ -28,6 +36,7 @@ export const Media: CollectionConfig = {
     delete: authenticated,
   },
   hooks: {
+    beforeChange: [generatePoster],
     beforeDelete: [guardMediaDelete],
     afterChange: [revalidateAfterChange('media')],
     afterDelete: [revalidateAfterDelete('media')],
@@ -54,6 +63,8 @@ export const Media: CollectionConfig = {
       { name: 'thumb', width: 400, withoutEnlargement: true, formatOptions: webp },
       { name: 'shelf', width: 800, withoutEnlargement: true, formatOptions: webp },
       { name: 'detail', width: 1600, withoutEnlargement: true, formatOptions: webp },
+      // AC-pub-18: relleno (se omite siempre); lo llena generatePoster. Ver el comentario del hook.
+      { name: POSTER_SIZE_NAME, ...POSTER_PLACEHOLDER_SIZE, formatOptions: webp },
     ],
     // Con R2 la miniatura se sirve desde el bucket; sin R2 cae al archivo local.
     adminThumbnail: ({ doc }) => {

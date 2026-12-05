@@ -77,3 +77,55 @@ export function assertLayoutValid(items: PlacedRect[]): void {
     assertNoOverlap(item.grid, items.slice(0, i))
   })
 }
+
+/** Dónde se ubica la cartela respecto del estante (campo `text.anchor`). */
+export type TextAnchor = 'left' | 'right' | 'below' | 'free'
+
+const DEFAULT_SIDE_SPAN = 5
+const DEFAULT_BELOW_ROWS = 2
+
+const clampInt = (value: number | null | undefined, min: number, max: number, fallback: number) => {
+  const n = value === null || value === undefined || !Number.isFinite(value) ? fallback : value
+  return Math.min(Math.max(Math.floor(n), min), Math.max(min, max))
+}
+
+/**
+ * AC-pub-10 / A-31: celdas de la cartela de un estante dentro de las 24 columnas. Función pura.
+ * - `left` / `right`: al costado, mismas filas que el estante; `span` (por defecto 5) se recorta al
+ *   espacio libre. Sin lugar (< 1 columna) cae a `below` con el ancho del estante.
+ * - `below`: debajo del estante, `span` por defecto = ancho del estante, 2 filas.
+ * - `free`: la celda de `freeGrid`; lo que falta sale del estante (x = 0, y = su fila, 6 × 2).
+ */
+export function textRect(
+  shelf: GridRect,
+  placement: TextAnchor,
+  span?: number | null,
+  freeGrid?: Partial<GridRect> | null,
+): GridRect {
+  const below = (useSpan = true): GridRect => {
+    const w = clampInt(useSpan ? span : null, 1, GRID_COLUMNS - shelf.x, shelf.w)
+    return { x: shelf.x, y: shelf.y + shelf.h, w, h: DEFAULT_BELOW_ROWS }
+  }
+  if (placement === 'left') {
+    if (shelf.x < 1) return below(false)
+    const w = clampInt(span, 1, shelf.x, Math.min(DEFAULT_SIDE_SPAN, shelf.x))
+    return { x: shelf.x - w, y: shelf.y, w, h: shelf.h }
+  }
+  if (placement === 'right') {
+    const room = GRID_COLUMNS - (shelf.x + shelf.w)
+    if (room < 1) return below(false)
+    const w = clampInt(span, 1, room, Math.min(DEFAULT_SIDE_SPAN, room))
+    return { x: shelf.x + shelf.w, y: shelf.y, w, h: shelf.h }
+  }
+  if (placement === 'free') {
+    const x = clampInt(freeGrid?.x, 0, GRID_COLUMNS - 1, 0)
+    const w = clampInt(freeGrid?.w, 1, GRID_COLUMNS - x, Math.min(6, GRID_COLUMNS - x))
+    return {
+      x,
+      y: clampInt(freeGrid?.y, 0, Number.MAX_SAFE_INTEGER, shelf.y),
+      w,
+      h: clampInt(freeGrid?.h, 1, Number.MAX_SAFE_INTEGER, DEFAULT_BELOW_ROWS),
+    }
+  }
+  return below()
+}

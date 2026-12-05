@@ -71,6 +71,8 @@ export interface MediaView {
   alt: string | null
   credit: string | null
   sizes: Partial<Record<'thumb' | 'shelf' | 'detail', MediaSizeView>>
+  /** AC-pub-18: primer cuadro fijo de un medio animado (para `prefers-reduced-motion`); `null` si no es animado. */
+  poster: MediaSizeView | null
 }
 
 const MEDIA_SELECT = {
@@ -89,6 +91,7 @@ function toMediaView(m: Row<Media>): MediaView {
     const s = m.sizes?.[name]
     if (s?.url) sizes[name] = { url: s.url, width: s.width ?? null, height: s.height ?? null }
   }
+  const poster = m.sizes?.poster
   return {
     id: m.id,
     url: m.url ?? null,
@@ -98,6 +101,9 @@ function toMediaView(m: Row<Media>): MediaView {
     alt: m.alt ?? null,
     credit: m.credit ?? null,
     sizes,
+    poster: poster?.url
+      ? { url: poster.url, width: poster.width ?? null, height: poster.height ?? null }
+      : null,
   }
 }
 

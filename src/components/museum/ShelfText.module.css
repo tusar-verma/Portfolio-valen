@@ -1,0 +1,15 @@
+.plaque {
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-text);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.plaque > :first-child {
+  margin-top: 0;
+}
+
+.plaque > :last-child {
+  margin-bottom: 0;
+}

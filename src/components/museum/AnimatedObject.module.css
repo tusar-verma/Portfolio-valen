@@ -1,0 +1,48 @@
+/* Objeto visual: pista de hover (D-04, V-06). Los valores de movimiento salen de tokens (D-05). */
+.root {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+  transition:
+    transform var(--dur-base) ease,
+    filter var(--dur-base) ease;
+}
+
+/* Pista por código: balanceo + escala + brillo de la luz de spot, cuando hay hover o foco del link. */
+.code {
+  transform-origin: 50% 100%;
+}
+
+:global(a):hover .code,
+:global(a):focus-visible .code,
+.code:hover {
+  transform: rotate(var(--sway-deg)) scale(var(--hover-scale));
+  filter: drop-shadow(0 0 var(--space-3) color-mix(in srgb, var(--color-spot) 70%, transparent));
+}
+
+/* Pista dibujada: dos imágenes apiladas; el cambio es solo CSS. */
+.hover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease;
+}
+
+:global(a):hover .drawn .hover,
+:global(a):focus-visible .drawn .hover,
+.drawn:hover .hover {
+  opacity: 1;
+}
+
+:global(a):hover .drawn .idle,
+:global(a):focus-visible .drawn .idle,
+.drawn:hover .idle {
+  opacity: 0;
+}
+
+.idle {
+  transition: opacity var(--dur-fast) ease;
+}

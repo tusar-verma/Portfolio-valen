@@ -70,3 +70,44 @@
 a {
   color: var(--ctx-link);
 }
+
+/*
+ * Parallax del museo (D-01, D-02', D-05). Los componentes multiplican `--depth` por estos valores;
+ * con movimiento reducido valen 0 y el paneo/puntero ya no mueve nada.
+ */
+:root {
+  --parallax-px: 14px;
+  --scroll-gain: 0.04;
+  --row-unit-divisor: 32;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --parallax-px: 0px;
+    --scroll-gain: 0;
+  }
+}
+
+/* V-03: giro de la puerta sobre su bisagra al navegar con View Transitions (solo con movimiento). */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(.door-out) {
+    transform-origin: left center;
+    animation: door-swing-out var(--dur-base, 300ms) ease-in both;
+  }
+  ::view-transition-new(.door-in) {
+    animation: door-fade-in var(--dur-base, 300ms) ease-out both;
+  }
+}
+
+@keyframes door-swing-out {
+  to {
+    transform: perspective(900px) rotateY(-70deg);
+    opacity: 0;
+  }
+}
+
+@keyframes door-fade-in {
+  from {
+    opacity: 0;
+  }
+}

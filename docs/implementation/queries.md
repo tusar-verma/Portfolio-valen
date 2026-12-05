@@ -71,3 +71,7 @@ Todas pasan por `compactTags(…, 128)`.
 ## Tests
 
 `tests/int/queries-{area,work,series,storage,hall,entrance,visibility}.int.spec.ts` (contra `pg-test`), `src/lib/page-tags.test.ts`, `src/lib/cache-tags.test.ts`, `src/domain/hall.test.ts`, `src/domain/storage.test.ts`. Ayudas: `tests/helpers/public.ts`.
+
+## `MediaView.poster` (P2.T3)
+
+`MediaView` trae `poster: { url, width, height } | null`: el primer cuadro fijo de un medio animado (`sizes.poster` de Payload, ver [`components.md`](components.md#poster-de-los-animados-ac-pub-18)). `ArtImage` lo usa en un `<source media="(prefers-reduced-motion: reduce)">`. `sizes` sigue siendo solo `thumb` / `shelf` / `detail`: el poster **no** entra en el `srcset`.

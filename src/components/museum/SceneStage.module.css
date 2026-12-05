@@ -1,0 +1,18 @@
+.object {
+  position: absolute;
+}
+
+.link {
+  display: block;
+  cursor: pointer;
+}
+
+.object img {
+  width: 100%;
+}
+
+/* El objeto ocupa el ancho (%) que le dio el artista: sin esto una imagen chica queda a su tamaño natural. */
+.art {
+  display: block;
+  width: 100%;
+}

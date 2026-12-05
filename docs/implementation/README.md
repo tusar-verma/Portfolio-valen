@@ -1,31 +1,32 @@
-# Implementación de la Fase 1: mapa de lectura
+# Implementación: mapa de lectura
 
-> Tarea: P1.T9 · Estado de la Fase 1: dominio, modelo de contenido, acceso, hooks, caché, cuentas, scripts y migraciones **hechos**. Lo público (Fase 2) y el modo edición (Fase 3) **no existen todavía**.
+> Estado: **Fase 1** (dominio, modelo de contenido, acceso, hooks, caché, cuentas, scripts) y **Fase 2** (museo público: tema, consultas, componentes, páginas) **hechas**. El modo edición en el lugar (Fase 3) **no existe todavía**.
 
 ## Qué es esto, en 3 líneas
 
 - Un portfolio con forma de museo: **Áreas** (salas) con **Estantes** que muestran **Obras** y **Series**.
 - Next.js 16 + Payload CMS 3.94 (corre dentro de la app) + Postgres + Cloudflare R2; deploy en Vercel.
-- Hoy el artista carga todo desde `/admin` (en español). Las reglas del museo (R-xx) se cumplen **en el servidor**, venga el cambio de donde venga.
+- El artista carga todo desde `/admin` (en español) y el visitante recorre el museo en `/`. Las reglas del museo (R-xx) se cumplen **en el servidor**, venga el cambio de donde venga.
 
 ## Mapa de carpetas
 
-| Carpeta                       | Qué hay                                                                        | Doc que la explica                                                   |
-| ----------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| `src/domain/`                 | Reglas de negocio **puras** (sin Payload ni React) y `DomainError`             | [`domain.md`](domain.md)                                             |
-| `src/collections/`            | Una colección de Payload por archivo (obras, áreas, estantes…)                 | [`content-model.md`](content-model.md)                               |
-| `src/globals/`                | Ajustes únicos: sitio, entrada, sala principal, bichito, depósito              | [`content-model.md`](content-model.md)                               |
-| `src/fields/`                 | Campos reutilizados (slug, escena, ubicación, lugares del bichito)             | [`content-model.md`](content-model.md)                               |
-| `src/access/`                 | Quién lee y escribe (visitante vs admin)                                       | [`hooks-and-access.md`](hooks-and-access.md)                         |
-| `src/hooks/`                  | Hooks de Payload: traducen el documento, llaman al dominio, tocan otras tablas | [`hooks-and-access.md`](hooks-and-access.md)                         |
-| `src/server/`                 | Consultas (`queries/`) y envío de etiquetas de caché (`revalidate.ts`)         | [`hooks-and-access.md`](hooks-and-access.md), [`cache.md`](cache.md) |
-| `src/lib/`                    | Utilidades sin Payload: `env`, `cache-tags`, `reset-email`                     | [`cache.md`](cache.md), [`accounts.md`](accounts.md)                 |
-| `src/migrations/`             | Migraciones SQL de Postgres (producción)                                       | [`content-model.md`](content-model.md#migraciones)                   |
-| `src/payload.config.ts`       | Arma todo: colecciones, Postgres, R2, email, español                           | [`content-model.md`](content-model.md)                               |
-| `src/app/(frontend)/`         | Página provisoria "Museo en construcción" (el museo público es la Fase 2)      | —                                                                    |
-| `src/app/(payload)/`          | Admin y API de Payload (generado, no se edita)                                 | —                                                                    |
-| `scripts/`                    | CLI: `trace`, `seed:placeholders`, `seed:import`, `admin:reset-password`       | [`scripts.md`](scripts.md)                                           |
-| `tests/` y `src/**/*.test.ts` | Unitarios, integración y e2e                                                   | [`testing.md`](testing.md)                                           |
+| Carpeta                       | Qué hay                                                                          | Doc que la explica                                                   |
+| ----------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `src/domain/`                 | Reglas de negocio **puras** (sin Payload ni React) y `DomainError`               | [`domain.md`](domain.md)                                             |
+| `src/collections/`            | Una colección de Payload por archivo (obras, áreas, estantes…)                   | [`content-model.md`](content-model.md)                               |
+| `src/globals/`                | Ajustes únicos: sitio, entrada, sala principal, bichito, depósito                | [`content-model.md`](content-model.md)                               |
+| `src/fields/`                 | Campos reutilizados (slug, escena, ubicación, lugares del bichito)               | [`content-model.md`](content-model.md)                               |
+| `src/access/`                 | Quién lee y escribe (visitante vs admin)                                         | [`hooks-and-access.md`](hooks-and-access.md)                         |
+| `src/hooks/`                  | Hooks de Payload: traducen el documento, llaman al dominio, tocan otras tablas   | [`hooks-and-access.md`](hooks-and-access.md)                         |
+| `src/server/`                 | Consultas públicas (`queries/`), tema (`theme.ts`) y etiquetas (`revalidate.ts`) | [`hooks-and-access.md`](hooks-and-access.md), [`cache.md`](cache.md) |
+| `src/lib/`                    | Utilidades sin Payload: `env`, `cache-tags`, `reset-email`                       | [`cache.md`](cache.md), [`accounts.md`](accounts.md)                 |
+| `src/components/museum/`      | Componentes del museo público (estantes, escena, puertas, navegación)            | [`components.md`](components.md)                                     |
+| `src/migrations/`             | Migraciones SQL de Postgres (producción)                                         | [`content-model.md`](content-model.md#migraciones)                   |
+| `src/payload.config.ts`       | Arma todo: colecciones, Postgres, R2, email, español                             | [`content-model.md`](content-model.md)                               |
+| `src/app/(frontend)/`         | Páginas públicas del museo (entrada, salas, obras, series, depósito)             | [`pages.md`](pages.md)                                               |
+| `src/app/(payload)/`          | Admin y API de Payload (generado; solo lleva el opt-out de caché)                | [`cache.md`](cache.md)                                               |
+| `scripts/`                    | CLI: `trace`, `seed:placeholders`, `seed:import`, `admin:reset-password`         | [`scripts.md`](scripts.md)                                           |
+| `tests/` y `src/**/*.test.ts` | Unitarios, integración y e2e                                                     | [`testing.md`](testing.md)                                           |
 
 ## Por dónde empezar a leer
 
@@ -63,6 +64,20 @@ Situación: la obra "Paisaje" está publicada y tiene su estante en la sala "Pin
 
 Restaurar la obra (`archived → published`) no crea ningún estante: queda "sin ubicar" (R-11), consultable con `findUnplacedWorks` (`src/server/queries/unplaced.ts`).
 
+## Ejemplo de punta a punta: "un visitante abre una sala"
+
+Situación: alguien entra a `/area/pintura`. Leé en este orden:
+
+1. **Layout** (`src/app/(frontend)/layout.tsx`). Arma `<html lang="es">`, carga las fuentes de la lista cerrada y aplica el tema: `getTheme()` (`src/server/theme.ts`, cacheado con la etiqueta `theme`) devuelve el preset (`data-theme="clasico"`) o, si es personalizado, las variables CSS en línea. Envuelve todo en `MotionProvider` (movimiento reducido, D-05) y `ViewTransitionBoundary` (giro de puertas, D-06).
+2. **Página** (`src/app/(frontend)/area/[slug]/page.tsx`). Lee el slug dentro de `<Suspense>` y llama a un componente con `'use cache'` + `cacheLife('max')`.
+3. **Consulta** (`src/server/queries/area.ts` → `loadArea`). Lee como visitante (`overrideAccess: false`, así el acceso de `src/access/visibility.ts` filtra lo no publicado, R-16), ordena los estantes (`readingOrder`, D-03), resuelve las series (`reconcileItems` + `applyMaxVisible`, A-11/D-14) y devuelve `{ data, tags }`. Las etiquetas salen de `src/lib/page-tags.ts`: `area:7`, `areas`, `work:…` de cada obra dibujada, `series:…`, `media:…`.
+4. **Caché.** La página llama a `cacheTag(...tags)`. Si `data` es `null` (sala deshabilitada o inexistente), llama a `notFound()` **fuera** del componente cacheado. El 404 también queda etiquetado (`areas`), así que cuando la sala se activa, se regenera.
+5. **Componentes** (`src/components/museum/`). `AreaRoom` → `RoomBackground` (fondo de la sala) → `ShelfGrid` (CSS Grid de 24 columnas). Cada estante pasa por `blockRegistry`: `work` → `WorkShelf`, `series` → `SeriesShelf`. Los dos dibujan `ShelfFrame` (estante en tres partes) con `ArtImage` (imagen con `srcset`) y `ShelfText` (cartela). Los componentes **no consultan nada**: reciben los datos ya resueltos (A-43), para que el modo edición de la Fase 3 los reuse.
+6. **Estilos.** Cada componente tiene su `*.module.css` y usa **solo** variables del tema (`src/styles/tokens.css`, `themes.css`). Un test (`no-literals.test.ts`) falla si alguien escribe un color o una fuente fijos.
+7. **Cuando la artista edita la sala en el admin**, el hook de revalidación (ejemplo anterior, pasos 8-9) manda `area:7` después del commit. La visita siguiente todavía ve la versión vieja mientras se regenera; la otra ya ve la nueva (verificado en Vercel, [`cache.md`](cache.md)).
+
+Para seguir: [`queries.md`](queries.md) (cada `loadX` y sus etiquetas), [`components.md`](components.md) (props de cada componente), [`pages.md`](pages.md) (cada página, sus `<Suspense>` y trampas).
+
 ## Los demás docs
 
 | Doc                                          | De qué trata                                                          |
@@ -75,13 +90,15 @@ Restaurar la obra (`archived → published`) no crea ningún estante: queda "sin
 | [`accounts.md`](accounts.md)                 | Usuarios, bloqueo, olvidé mi contraseña, SMTP, script de reset        |
 | [`scripts.md`](scripts.md)                   | Los scripts propios, el formato `obra.yml`, trampas                   |
 | [`theme.md`](theme.md)                       | Tema visual: tokens, presets, tema personalizado, contraste, fuentes  |
+| [`pages.md`](pages.md)                       | Páginas públicas, caché y trampas (P2.T4–T6)                          |
+| [`components.md`](components.md)             | Componentes del museo (`src/components/museum/`) y el poster (P2.T3)  |
 | [`testing.md`](testing.md)                   | Las 4 capas de tests, la base de pruebas, CI, receta para agregar uno |
 
 Otros: `docs/setup/environment.md` (variables), `docs/setup/admin-accounts.md` (cómo se usan las cuentas), `docs/adr/` (decisiones).
 
 ## Lo que **todavía no** existe (para que no lo busques)
 
-- Páginas públicas, `<ArtImage>`, View Transitions: **Fase 2**.
-- Modo edición, `saveAreaLayout`, uso de `layout-diff`/`history`/`grid`: **Fase 3**.
+- Modo edición en el lugar (Draft Mode, `requireEditor`, `saveAreaLayout`, uso de `layout-diff`/`history`): **Fase 3**.
 - Formularios de creación con estante (R-01, A-13): **Fase 4**.
-- Zona de peligro (`hardDeleteWork`, `hardDeleteArea`, R-13/R-15), vistas "sin ubicar"/"sin usar": **Fase 6**. En la Fase 1 solo existen las funciones de dominio.
+- Editor de escenas y bichito (solo está reservada su capa `data-layer="mascot"`): **Fase 5**.
+- Zona de peligro (`hardDeleteWork`, `hardDeleteArea`, R-13/R-15), vistas "sin ubicar"/"sin usar", botón "refrescar sitio": **Fase 6**.

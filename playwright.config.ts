@@ -16,7 +16,17 @@ for (const [key, value] of Object.entries(testEnv)) {
 const PORT = Number(process.env.E2E_PORT ?? 3000)
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`
 
-// Q-01: one desktop and one mobile project (mobile checks D-02 pan / D-03 one column).
+// Los e2e públicos leen un "mundo" fijo (tests/helpers/world.ts) que se carga ANTES del build: las
+// páginas prerenderizadas ya lo traen y los datos sembrados con la Local API (sin contexto de Next)
+// no invalidan nada. Lo que CAMBIA datos compartidos (tema, vacíos, flujos en vivo) corre en
+// proyectos "serie" que esperan a los demás y entre sí, para no pisar a los tests en paralelo.
+const SERIAL = ['a11y', 'theme', 'empty', 'live'] as const
+const serialFile = (name: string) => new RegExp(`/${name}[.]e2e[.]spec[.]ts$`)
+const serialAny = new RegExp(`/(${SERIAL.join('|')})[.]e2e[.]spec[.]ts$`)
+
+const desktop = { ...devices['Desktop Chrome'], channel: 'chromium' }
+
+// Q-01: un proyecto de escritorio y uno de celular (el celular verifica el paneo D-02 y la columna D-03).
 export default defineConfig({
   testDir: './tests/e2e',
   forbidOnly: !!process.env.CI,
@@ -25,17 +35,28 @@ export default defineConfig({
   reporter: process.env.CI ? [['html', { open: 'never' }], ['github']] : 'html',
   use: { baseURL, trace: 'on-first-retry' },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], channel: 'chromium' } },
+    { name: 'desktop', use: desktop, testIgnore: [serialAny, /mobile[.]e2e/] },
     // Admin/edit mode is desktop-only (D-15); also avoids parallel seeding races.
-    { name: 'mobile', use: { ...devices['Pixel 7'] }, testIgnore: /admin\.e2e/ },
+    {
+      name: 'mobile',
+      use: { ...devices['Pixel 7'] },
+      testIgnore: [serialAny, /admin[.]e2e/, /desktop[.]e2e/],
+    },
+    // En serie: a11y (cambia el tema), tema, vacíos (apaga contenido) y flujos en vivo.
+    ...SERIAL.map((name, i) => ({
+      name: `serial-${name}`,
+      use: desktop,
+      testMatch: serialFile(name),
+      dependencies: i === 0 ? ['desktop', 'mobile'] : [`serial-${SERIAL[i - 1]}`],
+    })),
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        // Build de producción en CI y en local (mismo camino que Vercel). El `distDir` aparte
-        // evita pisar el `.next` de un `pnpm dev` abierto. Sin reutilizar servidores: uno ya
+        // Mundo de prueba → build de producción → start (mismo camino que Vercel). El `distDir`
+        // aparte evita pisar el `.next` de un `pnpm dev` abierto. Sin reutilizar servidores: uno ya
         // corriendo usaría la base del `.env`, no la de pruebas.
-        command: `pnpm build && pnpm start --port ${PORT}`,
+        command: `pnpm exec tsx tests/helpers/seed-world-cli.ts && pnpm build && pnpm start --port ${PORT}`,
         url: baseURL,
         reuseExistingServer: false,
         timeout: 600_000,

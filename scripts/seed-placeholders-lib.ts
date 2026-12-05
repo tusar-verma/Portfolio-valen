@@ -155,20 +155,31 @@ export async function seedPlaceholders(payload: Payload, opts: SeedOptions = {})
     await payload.updateGlobal({ slug, data, ...writeOpts() } as never)
     ctx.report.created.push(`global:${slug}`)
   }
-  const sceneOf = (visualId: number, width = 100) => ({
-    aspect: '16/9',
-    layers: [{ depth: 0, objects: [{ visual: visualId, x: 0, y: 0, width, z: 0 }] }],
-  })
   await fillGlobal('hall', (g) => !g.background, {
     background: hallBg,
     scene: { aspect: '16/9', layers: [] },
   })
+  // La fachada sola no tiene a dónde ir: se le suma la puerta del museo (link a /museo, D-01).
+  // Se completa si está vacía o si solo tiene la fachada provisoria sin links (no pisa lo que editó el artista).
+  const entranceScene = {
+    aspect: '16/9',
+    layers: [
+      { depth: 0, objects: [{ visual: facade, x: 0, y: 0, width: 100, z: 0 }] },
+      { depth: 1, objects: [{ visual: door, x: 42, y: 38, width: 16, z: 1, link: '/museo' }] },
+    ],
+  }
+  const onlyProvisionalFacade = (g: Record<string, unknown>) => {
+    const layers = (
+      g.scene as { layers?: Array<{ objects?: Array<Record<string, unknown>> }> } | undefined
+    )?.layers
+    const objects = (layers ?? []).flatMap((l) => l.objects ?? [])
+    return objects.length === 1 && objects[0].visual === facade && !objects[0].link
+  }
   await fillGlobal(
     'entrance',
-    (g) => !(g.scene as { layers?: unknown[] } | undefined)?.layers?.length,
-    {
-      scene: sceneOf(facade),
-    },
+    (g) =>
+      !(g.scene as { layers?: unknown[] } | undefined)?.layers?.length || onlyProvisionalFacade(g),
+    { scene: entranceScene },
   )
   await fillGlobal('mascot', (g) => !g.visual, {
     visual: mascot,
@@ -282,7 +293,7 @@ export async function seedPlaceholders(payload: Payload, opts: SeedOptions = {})
     'series',
     series,
     'Estudios de color (Pintura)',
-    { x: 0, y: 4, w: 24, h: 4 },
+    { x: 0, y: 6, w: 24, h: 4 },
     { items: seriesItems },
   )
   await shelfFor(dibujo, 'work', w3, 'Estudio de formas', { x: 0, y: 0, w: 12, h: 4 })
@@ -292,7 +303,7 @@ export async function seedPlaceholders(payload: Payload, opts: SeedOptions = {})
     'series',
     series,
     'Estudios de color (Dibujo)',
-    { x: 0, y: 4, w: 24, h: 4 },
+    { x: 0, y: 6, w: 24, h: 4 },
     { items: seriesItems },
   )
 

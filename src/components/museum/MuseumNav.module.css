@@ -1,0 +1,44 @@
+.nav {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 50;
+  padding: var(--space-1) var(--space-3);
+  font-family: var(--font-text);
+  font-size: 0.875rem;
+}
+
+.list {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav a {
+  color: var(--ctx-link);
+  cursor: pointer;
+}
+
+/* Link "Saltar al contenido": fuera de pantalla hasta recibir foco. */
+.skip {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 60;
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--color-plaque);
+  color: var(--color-plaque-accent);
+  border-radius: var(--radius-plaque);
+  transform: translateY(-200%);
+}
+
+.skip:focus-visible {
+  transform: none;
+}
+
+/* El "volver" de la ranura (?serie=, ?desde=) reemplaza al por defecto, también sin JS. */
+.list:has([data-override-back]) [data-default-back] {
+  display: none;
+}

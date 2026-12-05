@@ -7,6 +7,7 @@ import {
   findFreeSpot,
   overlaps,
   readingOrder,
+  textRect,
 } from './grid'
 import { DomainError } from './errors'
 
@@ -134,5 +135,44 @@ describe('grid', () => {
         ),
       ).toBe('GRID_OVERLAP')
     })
+  })
+})
+
+describe('textRect', () => {
+  const inside = (t: { x: number; y: number; w: number; h: number }) =>
+    t.x >= 0 && t.y >= 0 && t.w >= 1 && t.h >= 1 && t.x + t.w <= GRID_COLUMNS
+
+  it('AC-pub-10: right goes next to the shelf, same rows, default span', () => {
+    expect(textRect(r(2, 3, 8, 5), 'right', null)).toEqual(r(10, 3, 5, 5))
+  })
+  it('AC-pub-10: left ends where the shelf starts', () => {
+    expect(textRect(r(10, 3, 8, 5), 'left', 4)).toEqual(r(6, 3, 4, 5))
+  })
+  it('AC-pub-10: below sits under the shelf and defaults to its width', () => {
+    expect(textRect(r(4, 2, 8, 3), 'below', null)).toEqual(r(4, 5, 8, 2))
+    expect(textRect(r(4, 2, 8, 3), 'below', 5)).toEqual(r(4, 5, 5, 2))
+  })
+  it('AC-pub-10: a span larger than the free room is clamped to the 24 columns', () => {
+    expect(textRect(r(20, 0, 4, 2), 'below', 10)).toEqual(r(20, 2, 4, 2))
+    expect(textRect(r(2, 0, 6, 2), 'left', 9)).toEqual(r(0, 0, 2, 2))
+    expect(textRect(r(0, 0, 20, 2), 'right', 9)).toEqual(r(20, 0, 4, 2))
+  })
+  it('AC-pub-10: with no room on the side, falls back to below', () => {
+    expect(textRect(r(0, 1, 6, 3), 'left', 4)).toEqual(r(0, 4, 6, 2))
+    expect(textRect(r(18, 1, 6, 3), 'right', 4)).toEqual(r(18, 4, 6, 2))
+  })
+  it('AC-pub-10: free uses the given cell, filling the gaps and clamping to the grid', () => {
+    const shelf = r(0, 6, 6, 4)
+    expect(textRect(shelf, 'free', null, { x: 8, y: 1, w: 5, h: 3 })).toEqual(r(8, 1, 5, 3))
+    expect(textRect(shelf, 'free', null, null)).toEqual(r(0, 6, 6, 2))
+    expect(textRect(shelf, 'free', null, { x: 22, w: 9 })).toEqual(r(22, 6, 2, 2))
+  })
+  it('AC-pub-10: every anchor keeps the plaque inside the grid', () => {
+    for (const anchor of ['left', 'right', 'below', 'free'] as const) {
+      for (const x of [0, 5, 18, 23]) {
+        const shelf = r(x, 0, Math.min(6, GRID_COLUMNS - x), 3)
+        expect(inside(textRect(shelf, anchor, 7, { x: 23, y: 0, w: 99, h: 0 }))).toBe(true)
+      }
+    }
   })
 })

@@ -1,4 +1,12 @@
-import type { Viewport } from 'next'
+/**
+ * Layout de todas las páginas públicas (pages.md, theme.md).
+ * - Tema: `getTheme()` (cacheado, etiqueta `theme`) → `data-theme` del preset o variables CSS en línea.
+ * - Fuentes de la lista cerrada con `next/font` (se sirven desde el propio sitio).
+ * - `MotionProvider` respeta "reducir movimiento" (D-05); `ViewTransitionBoundary`, el giro de puertas (D-06).
+ * - Metadata base: título `%s · {site.title}` y descripción del sitio.
+ */
+
+import type { Metadata, Viewport } from 'next'
 import {
   Cormorant_Garamond,
   Fraunces,
@@ -9,12 +17,30 @@ import {
 } from 'next/font/google'
 import React from 'react'
 
+import { MotionProvider } from '@/components/museum/MotionProvider'
+import { ViewTransitionBoundary } from '@/components/museum/ViewTransitionBoundary'
+import { getSiteMeta } from '@/server/site-meta'
 import { getTheme } from '@/server/theme'
 import './styles.css'
 
-export const metadata = {
-  title: 'Museo',
-  description: 'Portfolio artístico',
+const FALLBACK_TITLE = 'Museo'
+
+// Plantilla de título `%s · {site.title}` y descripción desde `site.seo` (public-shared.md, Metadata).
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getSiteMeta()
+  const title = site.title || FALLBACK_TITLE
+  return {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'),
+    title: { default: title, template: `%s · ${title}` },
+    description: site.description ?? undefined,
+    // Imagen para redes del sitio; las obras la reemplazan con su `opengraph-image`.
+    openGraph: {
+      siteName: title,
+      locale: 'es_AR',
+      type: 'website',
+      ...(site.image ? { images: [{ url: site.image.url }] } : {}),
+    },
+  }
 }
 
 // Lista cerrada de fuentes (theme.md). Se descargan en el build y se sirven desde el propio sitio.
@@ -70,7 +96,11 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
     : undefined
   return (
     <html lang="es" data-theme={theme.preset} className={fontClasses} style={style}>
-      <body className="ctx-wall">{props.children}</body>
+      <body className="ctx-wall">
+        <MotionProvider>
+          <ViewTransitionBoundary>{props.children}</ViewTransitionBoundary>
+        </MotionProvider>
+      </body>
     </html>
   )
 }
