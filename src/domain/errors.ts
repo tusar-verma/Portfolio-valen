@@ -16,6 +16,7 @@ export type DomainErrorCode =
   | 'WORK_PUBLISH_NO_IMAGES'
   | 'SERIES_PUBLISH_EMPTY'
   | 'MEDIA_IN_USE'
+  | 'THEME_CONTRAST'
 
 export type DomainErrorDetails = Record<string, unknown>
 

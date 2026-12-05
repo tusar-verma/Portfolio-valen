@@ -41,6 +41,7 @@ Lecturas rápidas:
 
 - `Work.series` **no es una columna**: es un `join` calculado desde `series.works` (R-07).
 - Un estante tiene **o** `work` **o** `series`, según `kind` (R-02, R-05).
+- **`y` = base (2026-12-05, [ADR 0004](../adr/0004-escena-anclada-por-la-base.md)).** En `src/fields/scene.ts` (objetos de escena) y `src/fields/placement.ts` (`hallPlacement`) el campo `y` se muestra como "Y de la base (%)" con una descripción que explica que el objeto crece hacia arriba desde ese punto. **Solo cambiaron etiquetas y descripciones**: `pnpm migrate:create` dice "No schema changes detected", no hay migración. Se dejaron los `defaultValue` (0) para no tocar el esquema.
 - Los globals (`hall`, `entrance`, `mascot`, `storage`, `site`) apuntan a `visual-objects` y `media` también (no están en el diagrama para no llenarlo).
 
 ## Colecciones
@@ -104,7 +105,7 @@ Acceso: lectura pública; escribir A. Hooks R-18 (no se borra ni archiva si est�
 
 ### `media` (Biblioteca)
 
-`alt` (**opcional**, A-25), `credit`, más los campos de upload. Solo raster (`jpeg/png/webp/gif/avif`, **sin SVG**: puede llevar `<script>`). Tamaños `thumb` 400, `shelf` 800, `detail` 1600 px, todos WebP, `withoutEnlargement`. Sin tamaño `og` (un JPEG de un animado apila los cuadros). `staticDir` = `MEDIA_DIR` o `media/` (disco local solo sin R2).
+`alt` (**opcional**, A-25), `credit`, más los campos de upload. Solo raster (`jpeg/png/webp/gif/avif`, **sin SVG**: puede llevar `<script>`). Tamaños `thumb` 400, `shelf` 800, `detail` 1600 px, todos WebP, `withoutEnlargement`. Sin tamaño `og` (un JPEG de un animado apila los cuadros). Tamaño `poster` (AC-pub-18): primer cuadro fijo de los animados, que escribe el hook `generatePoster` (ver [`components.md`](components.md#poster-de-los-animados-ac-pub-18)); vacío en los estáticos. `staticDir` = `MEDIA_DIR` o `media/` (disco local solo sin R2).
 Acceso: lectura pública; escribir y borrar A. `beforeDelete` bloquea si está en uso.
 
 ### `tags` (Biblioteca)
@@ -165,6 +166,7 @@ Carpeta `src/migrations/` (se aplican en orden; `index.ts` lo mantiene Payload):
 | ------------------------------ | -------------------------------------------------------------------------------- |
 | `…_init`                       | Esquema base (users, media, tablas internas de Payload)                          |
 | `…_media_sizes_storage_fields` | Columnas de tamaños y de storage-s3 (`prefix`, `_objectkey`) en `media`          |
+| `…_media_poster`               | Columnas `sizes_poster_*` en `media` (AC-pub-18)                                 |
 | `…_media_alt_optional`         | `media.alt` deja de ser `NOT NULL` (A-25)                                        |
 | `…_content_model`              | Áreas, obras, series, estantes, objetos visuales, tags y globals; índices únicos |
 | `…_shelves_kind_check`         | **Manual**: el `CHECK` de `shelves` (A-10')                                      |

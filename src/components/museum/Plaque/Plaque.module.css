@@ -1,0 +1,24 @@
+.plaque {
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-text);
+  line-height: 1.5;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ctx-ink);
+}
+
+.meta {
+  margin: var(--space-1) 0 0;
+  font-size: 0.875rem;
+  color: var(--ctx-muted);
+}
+
+.plaque a {
+  color: var(--ctx-link);
+  text-underline-offset: 0.2em;
+}

@@ -109,6 +109,7 @@ export interface Config {
     hall: Hall;
     mascot: Mascot;
     storage: Storage;
+    theme: Theme;
   };
   globalsSelect: {
     site: SiteSelect<false> | SiteSelect<true>;
@@ -116,6 +117,7 @@ export interface Config {
     hall: HallSelect<false> | HallSelect<true>;
     mascot: MascotSelect<false> | MascotSelect<true>;
     storage: StorageSelect<false> | StorageSelect<true>;
+    theme: ThemeSelect<false> | ThemeSelect<true>;
   };
   locale: null;
   widgets: {
@@ -177,6 +179,9 @@ export interface Area {
   defaultShelfType?: (number | null) | VisualObject;
   hallPlacement?: {
     x?: number | null;
+    /**
+     * Dónde apoya la puerta: 0 = borde de arriba de la sala, 100 = borde de abajo. La puerta crece hacia arriba desde ese punto. Si dejás X o Y vacío, la puerta se ubica sola.
+     */
     y?: number | null;
     width?: number | null;
     z?: number | null;
@@ -275,6 +280,14 @@ export interface Media {
       filename?: string | null;
     };
     detail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    poster?: {
       url?: string | null;
       width?: number | null;
       height?: number | null;
@@ -805,6 +818,16 @@ export interface MediaSelect<T extends boolean = true> {
               filesize?: T;
               filename?: T;
             };
+        poster?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
       };
 }
 /**
@@ -934,6 +957,9 @@ export interface Entrance {
             | {
                 visual: number | VisualObject;
                 x?: number | null;
+                /**
+                 * Dónde apoya el objeto: 0 = borde de arriba de la escena, 100 = borde de abajo. El objeto crece hacia arriba desde ese punto, así que para ponerlo en el piso usá un valor alto (80-95).
+                 */
                 y?: number | null;
                 width?: number | null;
                 z?: number | null;
@@ -973,6 +999,9 @@ export interface Hall {
             | {
                 visual: number | VisualObject;
                 x?: number | null;
+                /**
+                 * Dónde apoya el objeto: 0 = borde de arriba de la escena, 100 = borde de abajo. El objeto crece hacia arriba desde ese punto, así que para ponerlo en el piso usá un valor alto (80-95).
+                 */
                 y?: number | null;
                 width?: number | null;
                 z?: number | null;
@@ -1027,10 +1056,54 @@ export interface Storage {
   door?: (number | null) | VisualObject;
   hallPlacement?: {
     x?: number | null;
+    /**
+     * Dónde apoya la puerta: 0 = borde de arriba de la sala, 100 = borde de abajo. La puerta crece hacia arriba desde ese punto. Si dejás X o Y vacío, la puerta se ubica sola.
+     */
     y?: number | null;
     width?: number | null;
     z?: number | null;
     layer?: number | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "theme".
+ */
+export interface Theme {
+  id: number;
+  /**
+   * Al guardar, todo el sitio cambia en la visita siguiente.
+   */
+  preset: 'clasico' | 'nocturno' | 'bordo' | 'personalizado';
+  custom?: {
+    /**
+     * Todo color o fuente vacío hereda de este preset.
+     */
+    basePreset?: ('clasico' | 'nocturno' | 'bordo') | null;
+    colors?: {
+      wall?: string | null;
+      wallInk?: string | null;
+      wallInkMuted?: string | null;
+      wallAccent?: string | null;
+      wallLink?: string | null;
+      floor?: string | null;
+      frame?: string | null;
+      plaque?: string | null;
+      plaqueInk?: string | null;
+      plaqueInkMuted?: string | null;
+      plaqueAccent?: string | null;
+      spot?: string | null;
+    };
+    /**
+     * Vacío = la del preset base.
+     */
+    fontDisplay?: ('cormorant' | 'fraunces' | 'playfair') | null;
+    /**
+     * Vacío = la del preset base.
+     */
+    fontText?: ('inter' | 'source-sans' | 'lora') | null;
   };
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -1177,6 +1250,39 @@ export interface StorageSelect<T extends boolean = true> {
         width?: T;
         z?: T;
         layer?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "theme_select".
+ */
+export interface ThemeSelect<T extends boolean = true> {
+  preset?: T;
+  custom?:
+    | T
+    | {
+        basePreset?: T;
+        colors?:
+          | T
+          | {
+              wall?: T;
+              wallInk?: T;
+              wallInkMuted?: T;
+              wallAccent?: T;
+              wallLink?: T;
+              floor?: T;
+              frame?: T;
+              plaque?: T;
+              plaqueInk?: T;
+              plaqueInkMuted?: T;
+              plaqueAccent?: T;
+              spot?: T;
+            };
+        fontDisplay?: T;
+        fontText?: T;
       };
   updatedAt?: T;
   createdAt?: T;

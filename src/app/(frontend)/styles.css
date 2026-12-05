@@ -1,15 +1,33 @@
-:root {
-  font-family: system-ui, sans-serif;
-  color-scheme: light dark;
-}
+@import '../../styles/themes.css';
+@import '../../styles/tokens.css';
 
 body {
   margin: 0;
+  font-family: var(--font-text);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
 }
 
 .placeholder {
   min-height: 100vh;
   display: grid;
   place-content: center;
+  gap: var(--space-4);
   text-align: center;
+  border-bottom: var(--space-3) solid var(--color-floor);
+}
+
+.placeholder h1 {
+  color: var(--ctx-accent);
+  font-size: clamp(2rem, 6vw, 4rem);
+  margin: 0;
+}
+
+.placeholder-plaque {
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-5);
 }

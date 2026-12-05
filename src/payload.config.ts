@@ -25,6 +25,7 @@ import { Entrance } from './globals/Entrance'
 import { Hall } from './globals/Hall'
 import { Mascot } from './globals/Mascot'
 import { Storage } from './globals/Storage'
+import { Theme } from './globals/Theme'
 import { es } from '@payloadcms/translations/languages/es'
 import { parseEmailFrom, parseEnv, usesR2, usesSmtp } from './lib/env'
 
@@ -45,7 +46,7 @@ export default buildConfig({
     },
   },
   collections: [Areas, Works, Series, Shelves, VisualObjects, Media, Tags, Users],
-  globals: [Site, Entrance, Hall, Mascot, Storage],
+  globals: [Site, Entrance, Hall, Mascot, Storage, Theme],
   // Admin solo en español
   i18n: { supportedLanguages: { es }, fallbackLanguage: 'es' },
   editor: lexicalEditor(),

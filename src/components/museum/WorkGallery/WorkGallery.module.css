@@ -1,0 +1,91 @@
+/* Galería de la obra: imagen grande, miniaturas en fila y pantalla completa nativa. */
+.gallery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.main {
+  display: flex;
+  justify-content: center;
+}
+
+.main a {
+  display: block;
+  cursor: zoom-in;
+}
+
+.thumbs {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-2) 0;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.thumb {
+  display: block;
+  width: 5rem;
+  height: 5rem;
+  padding: var(--space-1);
+  border-radius: var(--radius-plaque);
+  background-color: var(--color-plaque);
+  cursor: pointer;
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumb[aria-current='true'] {
+  outline: var(--focus-width) solid var(--ctx-link);
+}
+
+.dialog {
+  max-width: 100vw;
+  max-height: 100dvh;
+  width: 100vw;
+  height: 100dvh;
+  padding: var(--space-4);
+  border: 0;
+  background-color: var(--color-wall);
+  color: var(--color-wall-ink);
+}
+
+.dialog::backdrop {
+  background-color: color-mix(in srgb, var(--color-floor) 85%, transparent);
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.dialog img {
+  flex: 1;
+  min-height: 0;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.dialogBar {
+  align-self: flex-end;
+}
+
+.close {
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-plaque);
+  background-color: var(--color-plaque);
+  color: var(--color-plaque-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

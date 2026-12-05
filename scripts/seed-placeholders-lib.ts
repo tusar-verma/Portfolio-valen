@@ -7,8 +7,10 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { CollectionSlug, Payload } from 'payload'
 
+import { HALL_STRIP_Y } from '../src/domain/hall'
 import { slugify } from '../src/domain/slug'
 import { writeOpts, findOne, newReport, type Report } from './seed-lib'
+import { repairLegacyLayout } from './seed-placeholders-repair'
 
 export const PLACEHOLDERS_DIR = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -80,14 +82,14 @@ export async function seedPlaceholders(payload: Payload, opts: SeedOptions = {})
 
   // --- medios -----------------------------------------------------------------
   const m = {
-    doorIdle: await up('door-idle.webp', 'Puerta provisoria'),
-    doorHover: await up('door-hover.webp', 'Puerta provisoria (resaltada)'),
+    doorIdle: await up('door-rect-idle.webp', 'Puerta provisoria'),
+    doorHover: await up('door-rect-hover.webp', 'Puerta provisoria (resaltada)'),
     shelfLeft: await up('shelf-left.webp', 'Estante provisorio, punta izquierda'),
     shelfMiddle: await up('shelf-middle.webp', 'Estante provisorio, tramo central'),
     shelfRight: await up('shelf-right.webp', 'Estante provisorio, punta derecha'),
     wall: await up('background-wall.webp', 'Pared provisoria'),
     hall: await up('hall-background.webp', 'Fondo provisorio de la sala principal'),
-    facade: await up('entrance-facade.webp', 'Fachada provisoria del museo'),
+    facade: await up('entrance-facade-rect.webp', 'Fachada provisoria del museo'),
     mascotIdle: await up('mascot-idle.webp', 'Bichito quieto'),
     mascotPeek: await up('mascot-peek.webp', 'Bichito asomándose'),
     mascotFlee: await up('mascot-flee.webp', 'Bichito escapando'),
@@ -155,20 +157,34 @@ export async function seedPlaceholders(payload: Payload, opts: SeedOptions = {})
     await payload.updateGlobal({ slug, data, ...writeOpts() } as never)
     ctx.report.created.push(`global:${slug}`)
   }
-  const sceneOf = (visualId: number, width = 100) => ({
-    aspect: '16/9',
-    layers: [{ depth: 0, objects: [{ visual: visualId, x: 0, y: 0, width, z: 0 }] }],
-  })
   await fillGlobal('hall', (g) => !g.background, {
     background: hallBg,
     scene: { aspect: '16/9', layers: [] },
   })
+  // Coordenadas en semántica "base" (ADR 0004): `y` es donde apoya el objeto, `x` su borde izquierdo.
+  // Fachada: base en el borde de abajo (y = 100). Puerta del museo: de pie sobre el suelo de la
+  // fachada (~90 % del alto, el arco del dibujo termina ahí).
+  // La fachada sola no tiene a dónde ir: se le suma la puerta del museo (link a /museo, D-01).
+  // Se completa si está vacía o si solo tiene la fachada provisoria sin links (no pisa lo que editó el artista).
+  const entranceScene = {
+    aspect: '16/9',
+    layers: [
+      { depth: 0, objects: [{ visual: facade, x: 0, y: 100, width: 100, z: 0 }] },
+      { depth: 1, objects: [{ visual: door, x: 42, y: 90, width: 16, z: 1, link: '/museo' }] },
+    ],
+  }
+  const onlyProvisionalFacade = (g: Record<string, unknown>) => {
+    const layers = (
+      g.scene as { layers?: Array<{ objects?: Array<Record<string, unknown>> }> } | undefined
+    )?.layers
+    const objects = (layers ?? []).flatMap((l) => l.objects ?? [])
+    return objects.length === 1 && objects[0].visual === facade && !objects[0].link
+  }
   await fillGlobal(
     'entrance',
-    (g) => !(g.scene as { layers?: unknown[] } | undefined)?.layers?.length,
-    {
-      scene: sceneOf(facade),
-    },
+    (g) =>
+      !(g.scene as { layers?: unknown[] } | undefined)?.layers?.length || onlyProvisionalFacade(g),
+    { scene: entranceScene },
   )
   await fillGlobal('mascot', (g) => !g.visual, {
     visual: mascot,
@@ -180,7 +196,8 @@ export async function seedPlaceholders(payload: Payload, opts: SeedOptions = {})
   })
   await fillGlobal('storage', (g) => !g.door, {
     door,
-    hallPlacement: { x: 84, y: 52, width: 10, z: 1, layer: 0 },
+    // misma base y mismo ancho que las puertas de las áreas: todas paradas sobre el piso
+    hallPlacement: { x: 84, y: HALL_STRIP_Y, width: 12, z: 1, layer: 0 },
   })
 
   // --- áreas ------------------------------------------------------------------
@@ -191,7 +208,7 @@ export async function seedPlaceholders(payload: Payload, opts: SeedOptions = {})
       door,
       background: wall,
       defaultShelfType: shelf,
-      hallPlacement: { x, y: 52, width: 12, z: 1, layer: 0 },
+      hallPlacement: { x, y: HALL_STRIP_Y, width: 12, z: 1, layer: 0 },
     }))
   const pintura = await area('Pintura', 18)
   const dibujo = await area('Dibujo', 56)
@@ -282,7 +299,7 @@ export async function seedPlaceholders(payload: Payload, opts: SeedOptions = {})
     'series',
     series,
     'Estudios de color (Pintura)',
-    { x: 0, y: 4, w: 24, h: 4 },
+    { x: 0, y: 6, w: 24, h: 4 },
     { items: seriesItems },
   )
   await shelfFor(dibujo, 'work', w3, 'Estudio de formas', { x: 0, y: 0, w: 12, h: 4 })
@@ -292,8 +309,15 @@ export async function seedPlaceholders(payload: Payload, opts: SeedOptions = {})
     'series',
     series,
     'Estudios de color (Dibujo)',
-    { x: 0, y: 4, w: 24, h: 4 },
+    { x: 0, y: 6, w: 24, h: 4 },
     { items: seriesItems },
+  )
+
+  // --- repara lo que escribió una versión vieja del seed (solo valores idénticos a los viejos) ---
+  await repairLegacyLayout(
+    payload,
+    { facade, door, series, doorIdle: m.doorIdle, doorHover: m.doorHover, facadeMedia: m.facade },
+    ctx.report,
   )
 
   return ctx.report

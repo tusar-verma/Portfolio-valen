@@ -53,7 +53,7 @@ pnpm seed:import ./mis-obras
 
 | Pieza                                                                      | Clave de idempotencia                                                   |
 | -------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| 15 medios                                                                  | `media.credit = "Provisorio V-09 · <archivo>"`                          |
+| 15 medios (la puerta: `door-rect-idle/hover.webp`)                         | `media.credit = "Provisorio V-09 · <archivo>"`                          |
 | Objetos visuales (puerta, estante en 3 partes, 2 fondos, fachada, bichito) | `name`                                                                  |
 | Globals `hall`, `entrance`, `mascot`, `storage`                            | solo se completan **si están vacíos** (no pisa lo que editó la artista) |
 | Áreas "Pintura" y "Dibujo" (`active`)                                      | `slug`                                                                  |
@@ -61,7 +61,33 @@ pnpm seed:import ./mis-obras
 | Serie "Estudios de color" (mezcla las dos áreas)                           | `slug`                                                                  |
 | 6 estantes (2 de obra + 1 de serie por área, en grilla de 24 sin pisarse)  | por `work`, o `area` + `series`                                         |
 
-Devuelve un `Report { created[], skipped[] }`; el CLI imprime `[seed] created=N skipped=M`. Correrlo dos veces no duplica nada (`AC-cm-09`). Los dibujos son WebP propios: **sin SVG**, porque `media` lo rechaza.
+Devuelve un `Report { created[], skipped[], repaired[] }`; el CLI imprime `[seed] created=N skipped=M` y, si reparó algo, `[seed] repaired: …`. Correrlo dos veces no duplica nada (`AC-cm-09`). Los dibujos son WebP propios: **sin SVG**, porque `media` lo rechaza.
+
+### Coordenadas en semántica de base y reparación (2026-12-05, [ADR 0004](../adr/0004-escena-anclada-por-la-base.md))
+
+El seed escribe `y` como la **base** del objeto: fachada `y = 100`, ancho 100; puerta del museo `x 42, y 90, ancho 16` (de pie sobre el suelo de la fachada, ~90 %); puertas de las áreas y del depósito `y = HALL_STRIP_Y (90)`, ancho 12 (todas en la misma línea de piso). Serie en `{ x 0, y 6, w 24, h 4 }` (debajo de la cartela de las obras).
+
+Después de crear, `repairLegacyLayout` (`scripts/seed-placeholders-repair.ts`) corrige lo que dejó una versión **vieja** del seed, **solo si el valor es exactamente el que ella escribía**; si el dueño lo tocó (aunque sea un decimal), no se toca. Idempotente: con los valores nuevos no hay nada que reparar.
+
+| Qué                                     | Valor viejo (exacto)                                    | Valor nuevo      |
+| --------------------------------------- | ------------------------------------------------------- | ---------------- |
+| Entrada: fachada                        | `x 0, y 0, ancho 100, z 0` sin link                     | `y 100`          |
+| Entrada: puerta del museo               | `x 42, y 38, ancho 16, z 1, link /museo`                | `y 90`           |
+| Áreas Pintura / Dibujo: `hallPlacement` | `x 18` / `x 56`, `y 52, ancho 12, z 1, layer 0`         | `y 90`           |
+| Depósito: `hallPlacement`               | `x 84, y 52, ancho 10, z 1, layer 0`                    | `y 90, ancho 12` |
+| Estante de la serie (Pintura y Dibujo)  | `grid { 0, 4, 24, 4 }` (pisaba la cartela de las obras) | `y 6`            |
+
+**Puerta rectangular (ADR 0005).** El dibujo provisorio de la puerta pasó de cápsula (`door-idle/hover.webp`) a una puerta recta (`door-rect-idle/hover.webp`), y la fachada de la entrada (`entrance-facade.webp`, con el hueco en arco) a `entrance-facade-rect.webp` con el hueco recto: archivos nuevos = marcas nuevas en `media.credit`, así que las bases existentes suben los medios nuevos sin tocar los viejos (quedan en la biblioteca; se pueden borrar a mano). `repairDoorArt` repunta cada estado de la "Puerta provisoria" y de la "Fachada provisoria" **solo si ese estado sigue apuntando al medio con la marca vieja**:
+
+| Estado                            | Medio viejo (marca `Provisorio V-09 · …`) | Medio nuevo                 |
+| --------------------------------- | ----------------------------------------- | --------------------------- |
+| Puerta, `idle`                    | `door-idle.webp`                          | `door-rect-idle.webp`       |
+| Puerta, `hover`                   | `door-hover.webp`                         | `door-rect-hover.webp`      |
+| `idle` de la "Fachada provisoria" | `entrance-facade.webp` (entrada en arco)  | `entrance-facade-rect.webp` |
+
+Si el dueño cambió el dibujo de un estado (otro medio), ese estado no se toca. Informa `visual:Puerta provisoria idle door-idle.webp -> door-rect-idle.webp` (y `hover`) en `[seed] repaired`. Test: `tests/int/seed.int.spec.ts` (AC-hall-15).
+
+Si la reparación del estante falla (algo ya ocupa esas celdas), queda en `skipped` como `repair-failed:shelf:…` y no se toca.
 
 ## `seed:import` y el formato `obra.yml`
 

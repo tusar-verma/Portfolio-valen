@@ -19,9 +19,11 @@ export function writeOpts() {
 export interface Report {
   created: string[]
   skipped: string[]
+  /** Layouts de una versión vieja del seed que se corrigieron (ver seed-placeholders-repair.ts). */
+  repaired: string[]
 }
 
-export const newReport = (): Report => ({ created: [], skipped: [] })
+export const newReport = (): Report => ({ created: [], skipped: [], repaired: [] })
 
 export const formatReport = (tag: string, r: Report): string =>
   `[${tag}] created=${r.created.length} skipped=${r.skipped.length}`

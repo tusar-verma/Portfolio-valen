@@ -170,3 +170,10 @@ pnpm trace --strict       # falla si una R-xx no tiene test o una F-xx no tiene 
 - **`next build` y `start` toman `.env` por su cuenta:** si algo falta en `test.env` (p. ej. una `S3_*`), el servidor de los e2e la tomaría del `.env`. Por eso las `S3_*`/`SMTP_*` están vacías en `test.env`.
 - **`vitest.setup.ts` solo aplica a `int`:** los unit no cargan `test.env`.
 - **Mockear `payload.delete` con `vi.spyOn`** (como `AC-dom-30`) funciona porque los hooks llaman a `req.payload.delete`; llamá `vi.restoreAllMocks()` en `afterEach`.
+
+## e2e de las páginas públicas (P2.T6)
+
+- Specs: `visitor`, `work`, `series`, `storage`, `visibility`, `hall`, `budget`, `og`, `a11y` (axe en 3 presets + sin JS), `theme` (AC-theme-11..13), `empty`, `live`; `desktop`/`mobile` son específicos por proyecto.
+- El "mundo" se siembra antes del build (`tests/helpers/seed-world-cli.ts` = `seedPlaceholders` + casos de visibilidad; `tests/helpers/world.ts`). La invalidación de caché no ocurre desde la Local API fuera de Next.
+- Los tests que mutan datos compartidos corren encadenados: `serial-a11y` -> `serial-theme` -> `serial-empty` -> `serial-live` (dependen de `desktop` y `mobile`) y usan la REST API autenticada (`tests/helpers/e2e-api.ts`; globals con `POST /api/globals/<slug>`), que dispara revalidación real; sondean con `eventually`.
+- Total: 97 tests (desktop + mobile + seriales).

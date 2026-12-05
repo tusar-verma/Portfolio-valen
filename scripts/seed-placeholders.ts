@@ -18,6 +18,7 @@ async function main() {
   try {
     const report = await seedPlaceholders(payload)
     console.log(formatReport('seed', report))
+    if (report.repaired.length > 0) console.log(`[seed] repaired: ${report.repaired.join(', ')}`)
     if (report.created.length > 0) console.log(`[seed] created: ${report.created.join(', ')}`)
   } finally {
     await payload.destroy()

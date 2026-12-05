@@ -165,6 +165,104 @@ describe('shelves hooks', () => {
     )
   })
 
+  describe('AC-dom-09: A-31 el texto del estante también ocupa lugar', () => {
+    /** El mensaje de dominio llega en `message` del APIError. */
+    const rejectsOverlap = async (p: Promise<unknown>, text: string) => {
+      await expect(p).rejects.toMatchObject({
+        status: 400,
+        data: { code: 'GRID_OVERLAP' },
+        message: expect.stringContaining(text),
+      })
+    }
+
+    it('a shelf cannot cover the text of another (below), naming it', async () => {
+      const a = await f.area()
+      const s1 = await f.series('Uno', { shortDescription: 'Texto de uno' })
+      const s2 = await f.series('Dos')
+      // texto de "Uno": por defecto abajo → filas 4 y 5
+      await f.seriesShelf(a.id, s1.id, { x: 0, y: 0, w: 6, h: 4 })
+      await rejectsOverlap(
+        f.seriesShelf(a.id, s2.id, { x: 0, y: 5, w: 6, h: 4 }),
+        'El estante pisa el texto del estante «Serie: Uno».',
+      )
+      // justo debajo del texto sí entra
+      await expect(f.seriesShelf(a.id, s2.id, { x: 0, y: 6, w: 6, h: 4 })).resolves.toBeDefined()
+    })
+
+    it('the own text cannot cover another shelf (right)', async () => {
+      const a = await f.area()
+      const s1 = await f.series('Uno', { shortDescription: 'Texto de uno' })
+      const s2 = await f.series('Dos')
+      await f.seriesShelf(a.id, s2.id, { x: 6, y: 0, w: 6, h: 4 })
+      await rejectsOverlap(
+        f.create('shelves', {
+          area: a.id,
+          kind: 'series',
+          series: s1.id,
+          grid: { x: 0, y: 0, w: 6, h: 4 },
+          text: { anchor: 'right' },
+        }),
+        'El texto de este estante pisa al estante «Serie: Dos».',
+      )
+    })
+
+    it('a shelf without a drawn text (no description) leaves its cells free', async () => {
+      const a = await f.area()
+      const s1 = await f.series('Uno') // sin descripción corta → sin cartela
+      const s2 = await f.series('Dos')
+      await f.seriesShelf(a.id, s1.id, { x: 0, y: 0, w: 6, h: 4 })
+      await expect(f.seriesShelf(a.id, s2.id, { x: 0, y: 4, w: 6, h: 4 })).resolves.toBeDefined()
+    })
+
+    it('a custom text counts when it has content; free anchor uses freeGrid', async () => {
+      const a = await f.area()
+      const s1 = await f.series('Uno')
+      const s2 = await f.series('Dos')
+      const custom = {
+        root: {
+          type: 'root',
+          version: 1,
+          direction: null,
+          format: '',
+          indent: 0,
+          children: [
+            {
+              type: 'paragraph',
+              version: 1,
+              direction: null,
+              format: '',
+              indent: 0,
+              children: [{ type: 'text', version: 1, text: 'Hola', format: 0, mode: 'normal' }],
+            },
+          ],
+        },
+      }
+      await f.create('shelves', {
+        area: a.id,
+        kind: 'series',
+        series: s1.id,
+        grid: { x: 0, y: 0, w: 4, h: 2 },
+        text: { mode: 'custom', custom, anchor: 'free', freeGrid: { x: 10, y: 0, w: 4, h: 2 } },
+      })
+      await rejectsOverlap(
+        f.seriesShelf(a.id, s2.id, { x: 12, y: 1, w: 4, h: 2 }),
+        'El estante pisa el texto del estante',
+      )
+    })
+
+    it('editing only the text anchor re-validates the overlap', async () => {
+      const a = await f.area()
+      const s1 = await f.series('Uno', { shortDescription: 'Texto de uno' })
+      const s2 = await f.series('Dos')
+      const one = await f.seriesShelf(a.id, s1.id, { x: 0, y: 0, w: 6, h: 4 })
+      await f.seriesShelf(a.id, s2.id, { x: 6, y: 0, w: 6, h: 4 })
+      await rejectsOverlap(
+        payload.update({ collection: 'shelves', id: one.id, data: { text: { anchor: 'right' } } }),
+        'El texto de este estante pisa al estante',
+      )
+    })
+  })
+
   it('AC-dom-01: the shelf label follows the work or series title', async () => {
     const a = await f.area()
     const work = await f.work('Vieja', a.id)
