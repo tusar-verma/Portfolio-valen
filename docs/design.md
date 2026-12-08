@@ -186,7 +186,8 @@ Work (Obra)
   status: 'draft'|'published'|'archived', showInStorage: bool
   images: [{ media → Media, role: 'principal'|'detalle'|'proceso'|'ambiente', caption? }]  (≥1 para publicar)
   date: { year, month?, circa: bool }, technique, materials?, dimensions?
-  shortDescription (texto por defecto del estante), description: richText
+  shortDescription (texto por defecto del estante; descriptor corto, D-16), description: richText
+  showAbstract: bool                                 // D-16: mostrar shortDescription como resumen en la ficha
   tags → Tag[]
   series: join(Series.works)                         // calculado, solo lectura (R-07)
 
@@ -217,7 +218,8 @@ Globals:
   hall      { background → VisualObject, layers…, mascotSpots…, aspect, layoutVersion: int }
   mascot    { visual → VisualObject(category=mascot), phrases[], minDelay, maxDelay, chance, enabled }
   storage   { enabled, door → VisualObject, hallPlacement }
-  site      { title, about richText, contact, social links, seo defaults }
+  site      { title, about richText, contact, social links, seo defaults,
+              limits { maxShelvesPerArea, maxItemsPerShelf, shelfMaxWorks } }   // Fase 3: límites configurables (D-17)
 
 Scene (tipo de campo compartido para entrance/hall)
   aspect: '16/9' | …, layers: [{ depth, objects: [{ visual → VisualObject, x%, y%, width%, z, link? }] }]
@@ -498,6 +500,9 @@ Un revisor independiente verificó la documentación actual (Context7 y npm) y e
 - D-15: edición solo en pantallas ≥1024 px.
 - A-05 confirmado: uso no comercial, Vercel Hobby.
 - Supuestos: medios en `r2.dev` hasta el lanzamiento (un subdominio propio de medios bloquea el lanzamiento); se guardan los originales, con aviso por encima de 25 MB.
+- **D-16 (usuario, 2026-12-08).** La cartela junto al estante es un **descriptor corto**: el detalle completo está en la ficha de la obra. Por eso la grilla de la sala tiene **filas de alto fijo** (también en público): si el texto no entra en su caja, se recorta con "…" y el modo edición avisa. Opcional: la ficha de la obra puede mostrar ese mismo descriptor como **resumen**, con la casilla `Work.showAbstract` (Fase 3, P3.T8). Specs: `edit-mode.md`, `page-work.md`.
+- **D-17 (usuario, 2026-12-08).** Un estante de serie muestra **como mucho K obras a la vez** (K configurable en el admin, `site.limits.shelfMaxWorks`, por defecto 6, rango 3–12); si tiene que mostrar más, pasa a **carrusel** (desplazamiento lateral nativo + flechas). `maxVisible` (D-14) sigue decidiendo qué obras van; K solo cuántas se ven a la vez. Spec: `shelf-carousel.md` (P3.T7).
+- Fase 3 (2026-12-08): los límites del editor y de las salas no se escriben en el código: viven en el global `site` (grupo `limits`), con valores por defecto y rangos en `src/lib/limits.ts` (`layout-save.md`). En un estante de serie, `Shelf.items` guarda el **orden del estante** (D-14); las obras nuevas de la serie se agregan al final (cambian AC-dom-13/16/18).
 
 **Decisiones técnicas** (cada una con su ADR en `docs/adr/`)
 

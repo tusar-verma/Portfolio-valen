@@ -1,7 +1,7 @@
 # Spec: detalle de obra (`/obra/[slug]` y `?serie=[slug]`)
 
-> Tarea(s): P2.T1, P2.T4 · Estado: **aprobada** (2026-12-04)
-> IDs cubiertos: D-12, D-13, D-04, D-05, A-22', A-25, R-07, R-12, R-16, R-17
+> Tarea(s): P2.T1, P2.T4, P3.T8 · Estado: **aprobada** (2026-12-04; resumen D-16 agregado el 2026-12-08)
+> IDs cubiertos: D-12, D-13, D-16, D-04, D-05, A-22', A-25, R-07, R-12, R-16, R-17
 > Compartido: `docs/specs/public-shared.md`
 
 ## Comportamiento
@@ -13,6 +13,8 @@ Al final: **"Parte de las series: …"** con links a `/serie/[slug]` (solo serie
 **Con `?serie=[slug]`** (se llegó desde una serie): flechas **anterior / siguiente** dentro de esa serie (D-12), como links reales que conservan `?serie=`. En los extremos, la flecha que no corresponde no aparece. `MuseumNav` muestra "← {título de la serie}".
 
 **Sin `?serie=`:** no hay flechas. `MuseumNav` muestra "← {nombre del área}" si el área está activa; si no, "← Museo".
+
+**Resumen (D-16, P3.T8).** Si la obra tiene marcada la casilla `showAbstract` ("Mostrar la descripción corta como resumen en la ficha", por defecto apagada) y una `shortDescription`, la cartela la muestra como **resumen** arriba de la descripción completa (texto de entrada, con `--font-text` en un cuerpo algo mayor). Es el mismo descriptor que la cartela del estante en la sala. La casilla es **por obra** (no por estante): la ficha es una sola por obra y un estante de serie tiene muchas. En el admin, la ayuda de `shortDescription` pasa a decir "Descriptor corto: es el texto de la cartela en la sala (si no entra, se recorta)".
 
 **Celular.** Una columna: imagen principal, cartela, galería en fila con scroll horizontal, series. Las flechas quedan fijas abajo, grandes para el dedo (≥ 44 px).
 
@@ -55,22 +57,23 @@ Al final: **"Parte de las series: …"** con links a `/serie/[slug]` (solo serie
 
 ## Criterios de aceptación
 
-| ID         | Criterio                                                                                                                     | Test                                               |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| AC-work-01 | R-16: `loadWork` de una obra en borrador, archivada, o publicada de área deshabilitada sin series publicadas devuelve `null` | `tests/int/queries-work.int.spec.ts`               |
-| AC-work-02 | R-17: la misma obra, dentro de una serie publicada, se devuelve con `linkToArea = false`                                     | `tests/int/queries-work.int.spec.ts`               |
-| AC-work-03 | R-07: una obra en 12 series publicadas lista las 12; las series en borrador no aparecen                                      | `tests/int/queries-work.int.spec.ts`               |
-| AC-work-04 | D-12: `getSeriesNav` devuelve anterior/siguiente saltando una obra archivada; en la primera no hay anterior                  | `tests/int/queries-work.int.spec.ts`               |
-| AC-work-05 | D-12: con `?serie=` inválido la página responde 200 sin flechas                                                              | `tests/e2e/work.e2e.spec.ts`                       |
-| AC-work-06 | D-13: la galería se ve en orden principal → detalle → proceso → ambiente                                                     | `tests/e2e/work.e2e.spec.ts`                       |
-| AC-work-07 | Las flechas son `<a href="/obra/{vecina}?serie={slug}">`; recorrer la serie con ellas llega de la primera a la última        | `tests/e2e/visitor.e2e.spec.ts`                    |
-| AC-work-08 | R-17: sin link "Ver su sala" cuando el área no está activa; con link cuando lo está                                          | `tests/e2e/visibility.e2e.spec.ts`                 |
-| AC-work-09 | A-25: una imagen sin `alt` usa el título de la obra                                                                          | `src/components/museum/ArtImage/ArtImage.test.tsx` |
-| AC-work-10 | Etiquetas de `getWork` y `getSeriesNav` según esta spec                                                                      | `src/lib/page-tags.test.ts`                        |
-| AC-work-11 | E2E: archivar la obra en el admin → su página da 404 en la visita siguiente; restaurarla → vuelve                            | `tests/e2e/visibility.e2e.spec.ts`                 |
-| AC-work-12 | Clic en una miniatura cambia la imagen grande sin recargar; sin JS, el link `#imagen-n` apunta a esa imagen                  | `tests/e2e/work.e2e.spec.ts`                       |
-| AC-work-13 | Clic en la imagen grande la abre a pantalla completa (imagen `detail`, contenida); Esc la cierra y devuelve el foco          | `tests/e2e/work.e2e.spec.ts`                       |
-| AC-work-14 | La ficha no muestra las etiquetas (`tags`) de la obra                                                                        | `src/components/museum/WorkPage/WorkPage.test.tsx` |
+| ID         | Criterio                                                                                                                                       | Test                                                                                     |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| AC-work-01 | R-16: `loadWork` de una obra en borrador, archivada, o publicada de área deshabilitada sin series publicadas devuelve `null`                   | `tests/int/queries-work.int.spec.ts`                                                     |
+| AC-work-02 | R-17: la misma obra, dentro de una serie publicada, se devuelve con `linkToArea = false`                                                       | `tests/int/queries-work.int.spec.ts`                                                     |
+| AC-work-03 | R-07: una obra en 12 series publicadas lista las 12; las series en borrador no aparecen                                                        | `tests/int/queries-work.int.spec.ts`                                                     |
+| AC-work-04 | D-12: `getSeriesNav` devuelve anterior/siguiente saltando una obra archivada; en la primera no hay anterior                                    | `tests/int/queries-work.int.spec.ts`                                                     |
+| AC-work-05 | D-12: con `?serie=` inválido la página responde 200 sin flechas                                                                                | `tests/e2e/work.e2e.spec.ts`                                                             |
+| AC-work-06 | D-13: la galería se ve en orden principal → detalle → proceso → ambiente                                                                       | `tests/e2e/work.e2e.spec.ts`                                                             |
+| AC-work-07 | Las flechas son `<a href="/obra/{vecina}?serie={slug}">`; recorrer la serie con ellas llega de la primera a la última                          | `tests/e2e/visitor.e2e.spec.ts`                                                          |
+| AC-work-08 | R-17: sin link "Ver su sala" cuando el área no está activa; con link cuando lo está                                                            | `tests/e2e/visibility.e2e.spec.ts`                                                       |
+| AC-work-09 | A-25: una imagen sin `alt` usa el título de la obra                                                                                            | `src/components/museum/ArtImage/ArtImage.test.tsx`                                       |
+| AC-work-10 | Etiquetas de `getWork` y `getSeriesNav` según esta spec                                                                                        | `src/lib/page-tags.test.ts`                                                              |
+| AC-work-11 | E2E: archivar la obra en el admin → su página da 404 en la visita siguiente; restaurarla → vuelve                                              | `tests/e2e/visibility.e2e.spec.ts`                                                       |
+| AC-work-12 | Clic en una miniatura cambia la imagen grande sin recargar; sin JS, el link `#imagen-n` apunta a esa imagen                                    | `tests/e2e/work.e2e.spec.ts`                                                             |
+| AC-work-13 | Clic en la imagen grande la abre a pantalla completa (imagen `detail`, contenida); Esc la cierra y devuelve el foco                            | `tests/e2e/work.e2e.spec.ts`                                                             |
+| AC-work-14 | La ficha no muestra las etiquetas (`tags`) de la obra                                                                                          | `src/components/museum/WorkPage/WorkPage.test.tsx`                                       |
+| AC-work-15 | D-16: con `showAbstract` y `shortDescription`, la cartela muestra el resumen arriba de la descripción; sin la casilla, o sin texto, no aparece | `src/components/museum/WorkPage/WorkPage.test.tsx`, `tests/int/queries-work.int.spec.ts` |
 
 ## Fuera de alcance
 
@@ -82,3 +85,4 @@ Al final: **"Parte de las series: …"** con links a `/serie/[slug]` (solo serie
 1. **Galería:** clic en una miniatura cambia la imagen grande; clic en la imagen grande la abre a pantalla completa.
 2. **Etiquetas (`tags`):** no se muestran en v1.
 3. **Caché:** Cache Components; `?serie=` queda fuera del cascarón cacheado (`public-shared.md`).
+4. **Resumen (D-16, 2026-12-08):** opcional por obra (`Work.showAbstract`), con la descripción corta. Entra en la Fase 3 (P3.T8): un campo, su migración y unas líneas en `loadWork`/`WorkPage`.

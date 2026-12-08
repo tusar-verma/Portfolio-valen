@@ -39,6 +39,9 @@
 - Tipo de estante: `shelf.shelfType` → `area.defaultShelfType` → tabla por código.
 - Texto: `mode = auto` → `shortDescription` (de la obra o la serie); `custom` → richText; vacío → sin cartela.
 - A-25: `alt` = `media.alt` → título de la obra.
+- D-14 (precisado 2026-12-08): las obras de un estante de serie van en el **orden del estante** (`items`); las nuevas de la serie, al final (AC-dom-13).
+- D-16 (2026-12-08): filas de alto fijo; la cartela es un descriptor corto y se recorta si no entra (`edit-mode.md`).
+- D-17 (2026-12-08): más de K obras a la vez en un estante de serie → carrusel (`shelf-carousel.md`).
 
 ## Caché
 
