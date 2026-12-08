@@ -21,6 +21,12 @@ export const Areas: CollectionConfig = {
     defaultColumns: ['name', 'status', 'slug', 'updatedAt'],
     // R-14: las archivadas no salen en el listado salvo que se filtre por Estado
     baseFilter: hideArchivedByDefault,
+    components: {
+      edit: {
+        // A-41': botón "Editar en el museo" en la ficha (solo con el área ya guardada).
+        beforeDocumentControls: ['/components/admin/EditInMuseum/EditInMuseum#EditAreaInMuseum'],
+      },
+    },
   },
   hooks: {
     afterChange: [revalidateAfterChange('areas')],

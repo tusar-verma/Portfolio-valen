@@ -44,6 +44,10 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
+    components: {
+      // A-41': link general "Editar en el museo" (entra al modo edición en la sala principal).
+      afterNavLinks: ['/components/admin/EditInMuseum/EditInMuseum#EditMuseumNavLink'],
+    },
   },
   collections: [Areas, Works, Series, Shelves, VisualObjects, Media, Tags, Users],
   globals: [Site, Entrance, Hall, Mascot, Storage, Theme],

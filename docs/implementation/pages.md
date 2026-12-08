@@ -44,6 +44,6 @@ Rutas del museo en `src/app/(frontend)/`. Spec: `docs/specs/` (AC-entrance, AC-p
 
 ## Pendiente
 
-- AC-pub-19 `draft.e2e`: sigue pendiente (la ruta de Fase 3 no existe).
+- AC-pub-19 `draft.e2e`: la ruta `/editar/entrar` ya existe (P3.T2, [`auth.md`](auth.md)); el e2e va en P3.T6 (AC-edit-08).
 - AC-pub-15/17: contra un preview de Vercel.
 - OG solo para `/obra`.

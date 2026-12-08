@@ -51,4 +51,31 @@ test.describe('Admin Panel', () => {
     await expect(page.getByText(e2eAreas.archived)).toBeVisible()
     await expect(page.getByText(e2eAreas.active)).toHaveCount(0)
   })
+
+  test("AC-edit-04: A-41' a saved area shows 'Editar en el museo' with its saved slug", async () => {
+    await page.goto('/admin/collections/areas')
+    await page.getByRole('link', { name: e2eAreas.active, exact: true }).click()
+    await expect(page).toHaveURL(/\/admin\/collections\/areas\/\d+/)
+
+    const button = page.getByRole('link', { name: 'Editar en el museo', exact: true }).last()
+    await expect(button).toBeVisible()
+    const href = await button.getAttribute('href')
+    const slug = await page.locator('#field-slug').inputValue()
+    expect(href).toBe(`/editar/entrar?a=${encodeURIComponent(`/area/${slug}`)}`)
+
+    // Tipear otro slug no cambia el link: usa el guardado.
+    await page.locator('#field-slug').fill(`${slug}-sin-guardar`)
+    expect(await button.getAttribute('href')).toBe(href)
+  })
+
+  test('AC-edit-04: a new (unsaved) area has no edit button; the nav has the general link', async () => {
+    await page.goto('/admin/collections/areas/create')
+    await expect(page.locator('#field-name')).toBeVisible()
+    // El único "Editar en el museo" de la pantalla es el de la navegación, a la sala principal.
+    const links = page.getByRole('link', { name: 'Editar en el museo', exact: true })
+    await expect(links).toHaveCount(1)
+    expect(await links.first().getAttribute('href')).toBe('/editar/entrar?a=%2Fmuseo')
+    // Es un <a> común: sin target (misma pestaña).
+    expect(await links.first().getAttribute('target')).toBeNull()
+  })
 })

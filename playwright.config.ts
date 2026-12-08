@@ -40,7 +40,7 @@ export default defineConfig({
     {
       name: 'mobile',
       use: { ...devices['Pixel 7'] },
-      testIgnore: [serialAny, /admin[.]e2e/, /desktop[.]e2e/],
+      testIgnore: [serialAny, /admin[.]e2e/, /desktop[.]e2e/, /edit-[a-z-]+[.]e2e/],
     },
     // En serie: a11y (cambia el tema), tema, vacíos (apaga contenido) y flujos en vivo.
     ...SERIAL.map((name, i) => ({

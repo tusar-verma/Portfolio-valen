@@ -1,4 +1,8 @@
-/** Helper de e2e: crea y borra el usuario de prueba del admin. */
+/**
+ * Helper de e2e: crea y borra usuarios del admin. Cada spec que corre en paralelo usa su propio
+ * usuario (`testUser`, `editUser`…): si compartieran uno, el `afterAll` de un spec lo borraría
+ * con la sesión del otro abierta.
+ */
 
 import { getPayload } from 'payload'
 import config from '../../src/payload.config.js'
@@ -17,10 +21,17 @@ export const testUser = {
   password: 'test',
 }
 
+/** Usuario propio de los e2e del modo edición (`edit-enter.e2e`). */
+export const editUser = {
+  name: 'Editora',
+  email: 'editora-e2e@test.dev',
+  password: 'test-editora',
+}
+
 /**
  * Seeds a test user for e2e admin tests.
  */
-export async function seedTestUser(): Promise<void> {
+export async function seedTestUser(user: typeof testUser = testUser): Promise<void> {
   assertTestDatabase()
   const payload = await getPayload({ config })
 
@@ -29,7 +40,7 @@ export async function seedTestUser(): Promise<void> {
     collection: 'users',
     where: {
       email: {
-        equals: testUser.email,
+        equals: user.email,
       },
     },
   })
@@ -37,14 +48,14 @@ export async function seedTestUser(): Promise<void> {
   // Create fresh test user
   await payload.create({
     collection: 'users',
-    data: testUser,
+    data: user,
   })
 }
 
 /**
  * Cleans up test user after tests
  */
-export async function cleanupTestUser(): Promise<void> {
+export async function cleanupTestUser(user: typeof testUser = testUser): Promise<void> {
   assertTestDatabase()
   const payload = await getPayload({ config })
 
@@ -52,7 +63,7 @@ export async function cleanupTestUser(): Promise<void> {
     collection: 'users',
     where: {
       email: {
-        equals: testUser.email,
+        equals: user.email,
       },
     },
   })
