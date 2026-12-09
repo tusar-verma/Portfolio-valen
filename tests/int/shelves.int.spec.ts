@@ -297,7 +297,7 @@ describe('shelves hooks', () => {
     expect(s.works).toEqual([work.id])
   })
 
-  it('AC-dom-16: A-11 a series shelf keeps one item per series member, in series order, keeping settings', async () => {
+  it('AC-dom-16: A-11 D-14 a series shelf keeps one item per series member, in shelf order, keeping settings', async () => {
     const a = await f.area()
     const [w1, w2, w3] = [
       await f.work('O1', a.id),
@@ -311,7 +311,8 @@ describe('shelves hooks', () => {
       [w1.id, 1, 0, 0],
       [w2.id, 1, 0, 0],
     ])
-    // items a mano: conserva escala/offset de los miembros, descarta los ajenos y reordena
+    // items a mano: conserva escala/offset y el orden del estante, descarta los ajenos y agrega al
+    // final (en el orden de la serie) los miembros que faltan
     const updated = await payload.update({
       collection: 'shelves',
       id: shelf.id,
@@ -323,9 +324,16 @@ describe('shelves hooks', () => {
       },
     })
     expect(updated.items?.map((i) => [rid(i.work), i.scale, i.offsetX, i.offsetY])).toEqual([
-      [w1.id, 1, 0, 0],
       [w2.id, 1.5, 10, -5],
+      [w1.id, 1, 0, 0],
     ])
+    // el orden elegido sobrevive a otro guardado
+    const again = await payload.update({
+      collection: 'shelves',
+      id: shelf.id,
+      data: { maxVisible: 1 },
+    })
+    expect(again.items?.map((i) => rid(i.work))).toEqual([w2.id, w1.id])
   })
 
   it('AC-dom-17: A-11 a work shelf has at most one item, for its own work', async () => {

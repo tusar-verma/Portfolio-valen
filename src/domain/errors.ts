@@ -13,6 +13,7 @@ export type DomainErrorCode =
   | 'R-18_VIOLATION'
   | 'GRID_OUT_OF_BOUNDS'
   | 'GRID_OVERLAP'
+  | 'SHELF_TOO_NARROW'
   | 'WORK_PUBLISH_NO_IMAGES'
   | 'SERIES_PUBLISH_EMPTY'
   | 'MEDIA_IN_USE'

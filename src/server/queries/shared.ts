@@ -160,9 +160,15 @@ const VISUAL_SELECT = {
   layers: true,
 } as const
 
-/** Se dibuja si está activo y tiene al menos un estado con medio (V-04). */
+/**
+ * Se dibuja si está activo y tiene al menos un estado con medio (V-04) o, si es un estante, alguna
+ * de sus partes (V-07: el estante dibujado no usa estados; mismo criterio que `ShelfFrame`).
+ */
 export function isDrawable(visual: VisualView | null | undefined): visual is VisualView {
-  return !!visual && visual.status === 'active' && visual.states.length > 0
+  if (!visual || visual.status !== 'active') return false
+  const parts = visual.shelfParts
+  const hasParts = !!parts && !!(parts.left || parts.middle || parts.right)
+  return visual.states.length > 0 || (visual.category === 'shelf' && hasParts)
 }
 
 /** Ids de todos los medios que un objeto visual dibuja (para etiquetar `media:{id}`). */

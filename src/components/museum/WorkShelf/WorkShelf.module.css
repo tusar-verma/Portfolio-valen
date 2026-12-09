@@ -9,6 +9,14 @@
   text-decoration: none;
 }
 
+/* D-18: la imagen llena el alto de la caja de la obra; el ancho sale de su proporción. */
+.link .art {
+  height: 100%;
+  width: auto;
+  max-width: none;
+  max-height: none;
+}
+
 .link:hover,
 .link:focus-visible {
   filter: drop-shadow(0 0 var(--space-3) color-mix(in srgb, var(--color-spot) 60%, transparent));

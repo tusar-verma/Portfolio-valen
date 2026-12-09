@@ -58,7 +58,7 @@ describe('SeriesShelf', () => {
     expect(container.querySelector('[data-mode="scroll"]')).not.toBeNull()
   })
 
-  it('A-11: per-work scale and offsets reach the shelf items', () => {
+  it('A-11 D-18: per-work scale (own height) and offsets reach the shelf items', () => {
     const { container } = render(
       <SeriesShelf
         shelf={seriesShelf(
@@ -69,9 +69,25 @@ describe('SeriesShelf', () => {
         areaSlug="s"
       />,
     )
-    expect(container.querySelector<HTMLElement>('[data-shelf-item]')!.style.transform).toBe(
-      'translate(5%, 0%) scale(2)',
+    const item = container.querySelector<HTMLElement>('[data-shelf-item]')!
+    expect(item.style.transform).toBe('translate(5%, 0%)')
+    expect(item.style.getPropertyValue('--work-rows')).toBe('6.5')
+  })
+
+  it('D-18: the image sizes follow the own width of each work, not a share of the shelf', () => {
+    const { container } = render(
+      <SeriesShelf
+        shelf={seriesShelf(
+          7,
+          { x: 0, y: 0, w: 24, h: 4 },
+          { works: [work(1), work(2, { scale: 2 })], total: 2 },
+        )}
+        areaSlug="s"
+      />,
     )
+    const sizes = [...container.querySelectorAll('img')].map((i) => i.getAttribute('sizes'))
+    // 4:3 (media de prueba 2400×1800): 3,25 filas → 14vw; 6,5 filas → 28vw
+    expect(sizes).toEqual(['(max-width: 767px) 44vw, 14vw', '(max-width: 767px) 87vw, 28vw'])
   })
 
   it('a work without an image is still a link, named by its title', () => {

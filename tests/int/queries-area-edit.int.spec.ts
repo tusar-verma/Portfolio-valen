@@ -141,7 +141,8 @@ describe('loadAreaEditState', () => {
       maxVisible: 2,
       text: { mode: 'auto', hasContent: true },
     })
-    expect(series.items.map((i) => i.work)).toEqual([w1.id, w2.id, w3.id])
+    // AC-dom-13: w3 ya estaba en items (va primero); w1 y w2 se agregan al final
+    expect(series.items.map((i) => i.work)).toEqual([w3.id, w1.id, w2.id])
     expect(series.items.find((i) => i.work === w3.id)).toEqual({
       work: w3.id,
       scale: 1.5,
@@ -160,9 +161,15 @@ describe('loadAreaEditState', () => {
     await payload.update({ collection: 'visual-objects', id: old.id, data: { status: 'archived' } })
     await f.create('visual-objects', { name: 'Puerta', category: 'door', states })
     await f.create('visual-objects', { name: 'Sin estados', category: 'shelf' })
+    // V-07: un estante dibujado con sus partes (sin estados, como el del seed) también se dibuja
+    const parts = await f.create('visual-objects', {
+      name: 'C Partes',
+      category: 'shelf',
+      shelfParts: { left: mediaId, middle: mediaId, right: mediaId, supportLineY: 40 },
+    })
 
     const state = await loadAreaEditState(payload, { slug: a.slug as string }, editor)
-    expect(state?.catalog.shelfTypes.map((t) => t.id)).toEqual([t2.id, t1.id])
+    expect(state?.catalog.shelfTypes.map((t) => t.id)).toEqual([t2.id, t1.id, parts.id])
   })
 
   it('AC-edit-09: is never cached: a change written by the Local API shows up on the next call', async () => {

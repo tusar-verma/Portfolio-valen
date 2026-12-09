@@ -15,6 +15,7 @@ import type { TextAnchor } from '@/domain/grid'
 import { applyMaxVisible, reconcileItems, visibleWorksOfSeries } from '@/domain/series'
 import type { AreaRef, ContentStatus, GridRect, ShelfItem } from '@/domain/types'
 import { isSeriesVisible, isWorkVisible } from '@/domain/visibility'
+import { assertShelfFits, minShelfColumns } from '@/domain/work-size'
 
 import type { VisualView, WorkCard } from './shared'
 
@@ -236,4 +237,29 @@ export function projectShelf(
     total,
     hasMore,
   }
+}
+
+/** Ancho / alto de la imagen principal de una obra (sin medidas: cuadrada, como `workSizes`). */
+export function workAspect(work: Pick<ShelfWork, 'image'>): number {
+  const m = work.image?.media
+  return m?.width && m.height ? m.width / m.height : 1
+}
+
+/**
+ * D-18 / AC-dom-68: columnas mínimas del estante proyectado: su obra más ancha (en una serie, de las
+ * que se ven), con su escala. Pura: la usan el reducer del editor y el `GridEditor` (`minW`).
+ */
+export function shelfMinColumns(view: ShelfView): number {
+  const works = view.kind === 'work' ? [view.work] : view.works
+  return minShelfColumns(works.map((w) => ({ scale: w.scale, aspect: workAspect(w) })))
+}
+
+/** Lo mismo como aserción (`SHELF_TOO_NARROW`), para validar un gesto del editor o el guardado. */
+export function assertViewFits(view: ShelfView, width: number, label: string): void {
+  const works = view.kind === 'work' ? [view.work] : view.works
+  assertShelfFits(
+    width,
+    works.map((w) => ({ scale: w.scale, aspect: workAspect(w) })),
+    label,
+  )
 }

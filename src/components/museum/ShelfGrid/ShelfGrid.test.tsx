@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { cellStyle, MOBILE_MAX_ASPECT, ShelfGrid } from './ShelfGrid'
+import { cellStyle, MOBILE_MAX_ASPECT, ShelfGrid, ShelfTextCell, textLines } from './ShelfGrid'
 import { seriesShelf, text, workShelf } from '../lib/test-fixtures'
 
 afterEach(cleanup)
@@ -92,5 +95,46 @@ describe('ShelfGrid', () => {
   it('an empty room renders an empty grid, not an error', () => {
     const { container } = render(<ShelfGrid shelves={[]} areaSlug="sala" />)
     expect(order(container)).toEqual([])
+  })
+
+  it('AC-edit-34 / D-16: the public grid has fixed rows and the text box clips what does not fit', () => {
+    const css = readFileSync(path.join(__dirname, 'ShelfGrid.module.css'), 'utf8')
+    expect(css).toMatch(/grid-auto-rows:\s*var\(--row-unit\);/)
+    expect(css).not.toMatch(/minmax\(var\(--row-unit\), auto\)/)
+    const text = /\.text \{[^}]*overflow:\s*hidden[^}]*\}/.exec(css)
+    expect(text).not.toBeNull()
+  })
+
+  it('AC-edit-34 D-16: a text that does not fit ends in "…" on its last whole line, padding intact (public and editor)', () => {
+    const css = readFileSync(path.join(__dirname, 'ShelfGrid.module.css'), 'utf8')
+    // renglón = media fila; relleno de la caja + de la cartela = un renglón → 2h − 1 renglones
+    expect(css).toMatch(/--text-line: calc\(var\(--row-unit\) \/ 2\);/)
+    expect(css).toMatch(/--text-pad: calc\(var\(--row-unit\) \/ 8\);/)
+    for (const selector of ['  .text > aside {', '.text[data-placed] > aside {']) {
+      const start = css.indexOf(selector)
+      expect(start, selector).toBeGreaterThan(-1)
+      const rule = css.slice(start, css.indexOf('}', start))
+      expect(rule).toMatch(/-webkit-line-clamp: var\(--text-lines\);/)
+      expect(rule).toMatch(/line-clamp: var\(--text-lines\);/)
+      expect(rule).toMatch(/display: -webkit-box;/)
+      expect(rule).toMatch(/padding-block: var\(--text-pad\);/)
+      expect(rule).toMatch(/line-height: var\(--text-line\);/)
+    }
+    expect(textLines(2)).toBe(3)
+    expect(textLines(4)).toBe(7)
+    expect(textLines(0)).toBe(1)
+    // la caja de 2 filas (debajo del estante) lleva 3 renglones; el editor, los mismos
+    const shelf = workShelf(
+      1,
+      { x: 0, y: 0, w: 4, h: 4 },
+      { text: text({ shortDescription: 'Una descripción larga' }) },
+    )
+    const { container } = render(<ShelfGrid shelves={[shelf]} areaSlug="pintura" />)
+    const cell = container.querySelector<HTMLElement>('[data-text-for="1"]')!
+    expect(cell.style.getPropertyValue('--text-lines')).toBe('3')
+    const placed = render(
+      <ShelfTextCell shelfId={1} text={shelf.text!} rows={4} placed style={{ top: 0 }} />,
+    ).container.querySelector<HTMLElement>('[data-text-for="1"]')!
+    expect(placed.style.getPropertyValue('--text-lines')).toBe('7')
   })
 })

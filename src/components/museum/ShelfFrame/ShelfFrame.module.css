@@ -2,13 +2,20 @@
  * Estante (V-07). `--support-y` (0-100) es la línea de apoyo dentro de la pieza del estante:
  * el borde inferior de las obras queda a (100 - --support-y)% de la altura de la pieza.
  * Las partes son decorativas; las obras (la lista) tienen el nombre accesible.
+ *
+ * D-18: el estante es un contenedor de tamaño (`container-type: size`) y la unidad de las obras es
+ * `100cqh / --shelf-rows` (alto del estante / sus filas). En escritorio eso es justo `--row-unit`
+ * (filas fijas, D-16), así que una obra mide lo mismo en cualquier estante; en celular sigue al
+ * estante ampliado (misma proporción obra/estante). Nada se recorta: una obra alta sobresale.
  */
 .root {
   --track-h: 30%;
+  --work-unit: calc(100cqh / var(--shelf-rows));
   position: relative;
   width: 100%;
   height: 100%;
   min-height: 0;
+  container-type: size;
 }
 
 /* Foco de luz cálido sobre la pared, detrás de las obras (luz fija arriba-izquierda, theme.md). */
@@ -31,11 +38,32 @@
   align-items: stretch;
 }
 
+/*
+ * AC-edit-38: el dibujo del estante mide exactamente su celda. Las puntas tienen su ancho natural
+ * pero pueden achicarse hasta la mitad del estante, recortándose hacia adentro (la punta se ve
+ * entera del lado de afuera); el centro llena lo que queda. Antes eran `flex: none` y en un estante
+ * angosto se salían de la caja.
+ */
 .cap {
   height: 100%;
   width: auto;
-  flex: none;
-  object-fit: fill;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
+  object-fit: cover;
+}
+
+.cap[data-part='left'] {
+  object-position: left center;
+}
+
+.cap[data-part='right'] {
+  object-position: right center;
+}
+
+/* Red de seguridad: nada del dibujo pasa del borde de la celda. */
+.root[data-shelf-source='drawn'] .track {
+  overflow: hidden;
 }
 
 .middle {
@@ -77,48 +105,52 @@
 }
 
 .items {
+  /* sin `top`: la fila mide lo que la obra más alta y crece hacia arriba desde la línea de apoyo */
   position: absolute;
   inset-inline: 0;
-  top: 0;
   bottom: calc(var(--track-h) * (100 - var(--support-y)) / 100);
   display: flex;
   align-items: flex-end;
-  justify-content: space-evenly;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/*
+ * Reparto parejo (como `space-evenly`) con márgenes automáticos: n + 1 huecos iguales. Si las obras
+ * no entran, los márgenes valen 0 y la fila arranca en el borde izquierdo (el carrusel de P3.T7
+ * puede desplazarla sin perder el principio, `shelf-carousel.md`).
+ */
 .item {
-  flex: 0 1 auto;
-  min-width: 0;
-  /* altura definida: sin ella los `max-height: 100%` de adentro no limitan la imagen y desborda */
-  height: 100%;
+  flex: none;
+  height: calc(var(--work-unit) * var(--work-rows));
+  margin-inline-start: auto;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   transform-origin: 50% 100%;
 }
 
+.item:last-child {
+  margin-inline-end: auto;
+}
+
 .item > * {
-  max-height: 100%;
-  min-width: 0;
+  height: 100%;
 }
 
 /* Celular: las obras de una serie se desplazan de costado dentro del estante (el estante no cambia). */
 @media (max-width: 767.98px) {
   .root[data-mode='scroll'] .items {
-    justify-content: flex-start;
     overflow-x: auto;
+    overflow-y: hidden;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
     padding-inline: var(--space-3);
   }
 
   .root[data-mode='scroll'] .item {
-    flex: 0 0 55%;
-    height: 100%;
     scroll-snap-align: center;
   }
 }

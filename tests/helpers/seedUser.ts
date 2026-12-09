@@ -42,6 +42,27 @@ export const editGuardUser = {
   password: 'test-editora-guarda',
 }
 
+/** Usuario de `edit-grid.e2e` (P3.T4). */
+export const editGridUser = {
+  name: 'Editora grilla',
+  email: 'editora-grilla-e2e@test.dev',
+  password: 'test-editora-grilla',
+}
+
+/** Usuario de `edit-item.e2e` (P3.T4). */
+export const editItemUser = {
+  name: 'Editora obra',
+  email: 'editora-obra-e2e@test.dev',
+  password: 'test-editora-obra',
+}
+
+/** Usuario de `edit-panel.e2e` (P3.T4). */
+export const editPanelUser = {
+  name: 'Editora panel',
+  email: 'editora-panel-e2e@test.dev',
+  password: 'test-editora-panel',
+}
+
 /**
  * Seeds a test user for e2e admin tests.
  */

@@ -27,6 +27,21 @@ Portfolio artístico con forma de museo interactivo. **Next.js 16 + Payload CMS 
 
 Requiere **Node ≥ 26.13.1** (`.nvmrc`; con fnm: `fnm use`) y Docker Desktop.
 
+### Correr tests mientras se trabaja (obligatorio para agentes)
+
+La suite completa (sobre todo E2E) tarda mucho. **Mientras se itera, correr solo lo afectado; la suite completa, una sola vez al final**, antes de reportar.
+
+| Comando                                     | Cuándo                                                                                                                     |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm test:unit <archivo o carpeta>`        | Un test puntual (también `test:comp` / `test:int`; filtro por nombre con `-t "AC-edit"`)                                   |
+| `pnpm test:related <src/...> --project <p>` | Los tests que importan los archivos tocados (`unit`, `comp` o `int`)                                                       |
+| `pnpm test:changed`                         | Vitest de todo lo afectado por los cambios sin commitear (todos los proyectos; int usa DB)                                 |
+| `pnpm test:e2e <spec> --project=desktop`    | Un spec E2E puntual, solo escritorio (los de `a11y`/`theme`/`empty`/`live` van en su proyecto `serial-*`, con `--no-deps`) |
+| `pnpm test:e2e:changed`                     | Solo los specs E2E modificados (no sigue dependencias del código de la app)                                                |
+| `pnpm test:e2e:failed`                      | Volver a correr solo los E2E que fallaron la última vez                                                                    |
+
+Al final: `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` (sanidad). Si algo falla, iterar con `test:e2e:failed` y repetir la suite completa una vez más.
+
 ## Mapa del repo
 
 ```

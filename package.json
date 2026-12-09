@@ -24,6 +24,10 @@
     "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --project int",
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test",
     "test": "pnpm test:unit && pnpm test:comp && pnpm test:int",
+    "test:related": "cross-env NODE_OPTIONS=--no-deprecation vitest related --run",
+    "test:changed": "cross-env NODE_OPTIONS=--no-deprecation vitest run --changed",
+    "test:e2e:changed": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --only-changed",
+    "test:e2e:failed": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --last-failed",
     "trace": "tsx scripts/trace.ts",
     "admin:reset-password": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/admin-reset-password.ts",
     "placeholders:generate": "tsx scripts/placeholders/generate.ts",
@@ -48,6 +52,7 @@
     "payload": "3.94.2",
     "react": "19.2.9",
     "react-dom": "19.2.9",
+    "react-grid-layout": "2.4.0",
     "sharp": "0.35.4",
     "yaml": "2.9.1",
     "zod": "^4.6.7"

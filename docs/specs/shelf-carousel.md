@@ -1,46 +1,58 @@
 # Spec: carrusel de estante de serie
 
-> Tarea(s): P3.T7 · Estado: **aprobada**
-> IDs cubiertos: D-03, D-05, D-14, D-17, A-43, A-45, V-01
-> Relacionadas: `page-area.md` (estante de serie), `public-shared.md` (`SeriesShelf`, `ShelfFrame`), `edit-mode.md` (editor y paridad), `layout-save.md` (dónde vive el límite)
+> Tarea(s): P3.T7 · Estado: **aprobada** (2026-12-08; reescrita el mismo día por D-18)
+> IDs cubiertos: D-03, D-05, D-14, D-17, D-18, A-43, A-45, V-01
+> Relacionadas: `page-area.md` (estante de serie), `public-shared.md` (`SeriesShelf`, `ShelfFrame`), `edit-mode.md` (editor y paridad)
 
 ## Comportamiento
 
-Un estante de serie muestra **como mucho K obras a la vez** (D-17, decisión del dueño 2026-12-08). K es `site.limits.shelfMaxWorks` (por defecto 6, rango 3–12, se cambia en el admin: "Sitio" → "Límites del editor y las salas"). Si el estante tiene que mostrar más de K obras, pasa a **carrusel**: se ven K, del mismo tamaño, y el resto se alcanza desplazando el estante de costado.
+Un estante de serie pasa a **carrusel cuando sus obras no entran a lo ancho del estante** (D-17, reescrita por D-18 el 2026-12-08). Cada obra tiene su propio tamaño en la sala (D-18: `scale × 3,25` filas de alto, con el ancho de su imagen), así que **no hay un número fijo** de obras por estante: tres obras grandes pueden desbordar un estante en el que entran ocho chicas.
 
-- **Escritorio (≥ 768 px):** las obras corren de costado dentro del estante, con encaje (`scroll-snap`). A los costados del estante, dos flechas ("Obras anteriores" / "Obras siguientes") avanzan una página (K obras). Una flecha se deshabilita en su extremo. El estante dibujado (V-07) no se mueve: solo corre la fila de obras.
+- **Escritorio (≥ 768 px):** si la fila de obras es más ancha que el estante, las obras corren de costado dentro del estante, con encaje (`scroll-snap`). A los costados, dos flechas ("Obras anteriores" / "Obras siguientes") avanzan **una página visible** (el ancho visible de la fila). Una flecha se deshabilita en su extremo. El estante dibujado (V-07) no se mueve: solo corre la fila de obras.
+- **Si entran:** igual que hoy, repartidas a lo ancho del estante con el mismo espacio entre ellas y a los costados (equivalente a `space-evenly`), sin flechas ni barra.
 - **Celular (< 768 px, D-03):** sigue como hoy: las obras de un estante de serie se desplazan de costado con el dedo (`page-area.md`); el carrusel no agrega nada. Sin flechas.
-- **Con K o menos obras:** igual que hoy (repartidas a lo ancho del estante, `space-evenly`).
 
-Los estantes de obra (una sola obra) nunca son carrusel.
+Los estantes de obra (una sola obra) nunca son carrusel. Una obra más ancha que su estante de obra lo desborda a los costados (D-18); el editor avisa si pisa algo.
+
+### Qué cambió respecto de la primera versión (D-17 original)
+
+La primera versión fijaba **K = 6** obras a la vez (`site.limits.shelfMaxWorks`, rango 3–12) y repartía el ancho del estante entre K. Con D-18 el ancho de cada obra ya no sale del estante, así que K no dice si las obras entran. Por eso:
+
+- **`site.limits.shelfMaxWorks` se elimina.** Nunca llegó al código (los límites son de P3.T5): no hay migración. Un tope por estante ya existe y lo elige la artista: `maxVisible` (D-14).
+- Las flechas avanzan una **página visible** (el `clientWidth` de la fila), no K obras.
+- La sala no lee `site` para el carrusel: `loadArea`/`projectShelf` no cambian y la página de la sala no suma la etiqueta `site` por esto.
 
 ### Relación con D-14 (`maxVisible`, obras elegidas, "ver toda la serie")
 
-Dos límites distintos, que se aplican en este orden:
+1. **Qué obras van en el estante (D-14):** las visibles de la serie en el **orden del estante**, recortadas a `maxVisible` si la artista lo puso (`applyMaxVisible`). Si quedan obras afuera, "ver toda la serie (N)" con N = total visible.
+2. **Si hace falta carrusel (D-17/D-18):** solo si esas obras, con su tamaño propio, no entran a lo ancho.
 
-1. **Qué obras van en el estante (D-14):** las visibles de la serie en el **orden del estante** (decisión 1 de `edit-mode.md`), recortadas a `maxVisible` si la artista lo puso (`applyMaxVisible`). Si quedan obras afuera, "ver toda la serie (N)" con N = total visible, como hoy.
-2. **Cuántas se ven a la vez (D-17):** de esas, K. Si son más de K, carrusel.
+### Cómo se detecta el desborde sin JS (solo CSS)
 
-Ejemplos con K = 6: serie de 12 obras visibles y `maxVisible` vacío → carrusel de 12, sin "ver toda la serie". Con `maxVisible = 4` → 4 obras repartidas, sin carrusel, con "ver toda la serie (12)". Con `maxVisible = 9` → carrusel de 9 y "ver toda la serie (12)".
+No se mide nada en el servidor (no conoce el ancho de la pantalla) ni hace falta JS para recorrer:
+
+- En escritorio, la fila de obras de un estante de serie es **siempre** un contenedor `overflow-x: auto` con `scroll-snap-type: x proximity` y `overscroll-behavior-x: contain`. Si las obras entran, no hay nada que desplazar: no aparece barra ni se nota el contenedor.
+- Reparto parejo **sin cortar el principio** cuando desborda: cada obra lleva `margin-inline-start: auto` y la última además `margin-inline-end: auto` (n + 1 márgenes automáticos = `space-evenly`); cuando no sobra espacio, los márgenes automáticos valen 0 y la fila empieza en el borde izquierdo (con `justify-content: space-evenly` el desborde se repartiría a los dos lados y las primeras obras quedarían fuera de alcance).
+- **Obras más altas que el estante (D-18) y el recorte del scroll:** un contenedor con `overflow-x: auto` recorta también en vertical. Para que una obra alta siga sobresaliendo hacia arriba, la caja de la fila se extiende hacia arriba (y hacia abajo) lo que necesitan sus obras: el servidor conoce el alto de cada obra en filas (`scale × 3,25`) y su corrimiento, así que `SeriesShelf` pasa `--row-headroom` (filas que sobresalen por encima del estante, máximo entre las obras mostradas) y la fila se dibuja con ese margen. Lo que la caja agranda es transparente y deja pasar el puntero (`pointer-events: none` en la caja vacía, `auto` en las obras y en la barra de desplazamiento).
+- Las flechas son una mejora: `ShelfCarouselControls` (cliente, chico) mira `scrollWidth > clientWidth` con un `ResizeObserver` y solo entonces las dibuja.
 
 ### Sin JavaScript, accesibilidad, movimiento reducido
 
-- **Sin JS (V-01):** la fila es un contenedor con `overflow-x: auto` y barra de desplazamiento visible; se recorre igual. Las flechas son una mejora: las agrega un componente cliente chico (`ShelfCarouselControls`) después de hidratar.
-- **Accesibilidad:** el contenedor es `role="region"`, `aria-roledescription="carrusel"`, `aria-label="Obras de «{serie}», {n} obras"` y `tabindex="0"` (axe pide que una región con scroll se alcance con el teclado). Cada obra sigue siendo un `<a href>` real; al recibir foco con Tab, el navegador la trae a la vista. Las flechas son `<button>` con nombre, `aria-controls` hacia la región, y se deshabilitan en los extremos. No hay avance automático.
+- **Sin JS (V-01):** la fila se recorre igual (barra visible, trackpad, Shift + rueda, Tab).
+- **Accesibilidad:** cuando desborda, el contenedor es `role="region"`, `aria-roledescription="carrusel"`, `aria-label="Obras de «{serie}», {n} obras"` y `tabindex="0"` (axe pide que una región con scroll se alcance con el teclado). Sin JS esos atributos van siempre (no se sabe si desborda); con JS se sacan si no desborda. Cada obra sigue siendo un `<a href>` real. Las flechas son `<button>` con nombre, `aria-controls` hacia la región, y se deshabilitan en los extremos. No hay avance automático.
 - **Movimiento reducido (D-05):** las flechas desplazan con `behavior: 'auto'` (salto) en vez de `smooth`; CSS `scroll-behavior: auto`.
-- La rueda vertical del mouse **no** se convierte en desplazamiento horizontal: sigue bajando la página (ver decisión abierta 1). El trackpad, Shift + rueda y el arrastre de la barra desplazan el carrusel de forma nativa.
+- La rueda vertical del mouse **no** se convierte en desplazamiento horizontal: sigue bajando la página (decisión 1).
 
 ### Datos y renderizador
 
-- `getLimits` (`layout-save.md`) da K. `loadArea` lo lee (global `site`) y lo agrega a `AreaData` como `shelfMaxWorks`; la página de la sala suma la etiqueta `site` (al cambiar K se regeneran las salas). `projectShelf` recibe K, así el editor dibuja igual.
-- `SeriesShelf` pasa a `ShelfFrame` `perView = K`. Si `works.length > K`, `ShelfFrame` entra en modo `carousel`: cada obra ocupa `1/K` del ancho útil (menos los espacios) y la fila hace `overflow-x: auto` con `scroll-snap-type: x mandatory`. El `sizes` de cada imagen se calcula con `min(n, K)` obras por estante (no con `n`), para no pedir imágenes chicas de más.
-- Los ajustes de `items` (escala y offset, A-11) se aplican dentro de cada celda del carrusel igual que ahora.
+- Sin datos nuevos: `SeriesShelfView.works` ya trae `scale` y `offsetX/Y` de cada obra.
+- `ShelfFrame` en modo `series` (escritorio): fila con `overflow-x: auto` + `scroll-snap` y `--row-headroom`. El `sizes` de cada imagen sale del ancho propio de la obra (D-18, `workImageSizes`), no del estante.
 
 ### En el modo edición
 
-- El `GridEditor` dibuja el mismo `SeriesShelf` (A-43), así que el carrusel aparece igual. Las flechas siguen andando con el estante seleccionado (no inician un arrastre de react-grid-layout: están en su `cancel`).
+- El `GridEditor` dibuja el mismo `SeriesShelf` (A-43), así que el carrusel aparece igual. Las flechas siguen andando con el estante seleccionado (están en el `cancel` del arrastre de react-grid-layout).
 - El `ItemAdjuster` ajusta las obras de la página visible; para ajustar otra, se avanza con las flechas.
-- El panel del estante avisa cuando hay carrusel: "Se ven K a la vez; el resto, con las flechas" (`edit-mode.md`).
+- El panel del estante avisa cuando las obras no entran: "Las obras no entran a lo ancho: se ven con las flechas del carrusel".
 
 ### Paridad visual (e2e)
 
@@ -48,8 +60,9 @@ La comparación de `edit-parity.e2e.spec.ts` (AC-edit-24) incluye un estante en 
 
 ## Reglas aplicadas
 
-- D-17: como mucho K obras a la vez; más, carrusel. K configurable en `site.limits.shelfMaxWorks`.
-- D-14: `maxVisible` y el orden del estante deciden **qué** obras; el carrusel solo decide **cuántas a la vez**. "Ver toda la serie (N)" no cambia.
+- D-17 (reescrita): carrusel solo si las obras no entran a lo ancho; flechas de a una página visible.
+- D-18: cada obra con su tamaño propio; las altas sobresalen hacia arriba también dentro del carrusel.
+- D-14: `maxVisible` y el orden del estante deciden **qué** obras; el carrusel solo cómo se recorren. "Ver toda la serie (N)" no cambia.
 - D-03: en celular, desplazamiento lateral como hoy.
 - D-05: sin animación de desplazamiento con movimiento reducido; sin avance automático.
 - V-01: se recorre sin JS (scroll nativo); las flechas son mejora.
@@ -57,26 +70,26 @@ La comparación de `edit-parity.e2e.spec.ts` (AC-edit-24) incluye un estante en 
 
 ## Criterios de aceptación
 
-| ID        | Criterio (verificable)                                                                                                                                                                                               | Test                                                                                                       |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| AC-car-01 | D-17: con K = 6 y 6 obras, sin carrusel; con 7, `ShelfFrame` en modo `carousel` y cada obra ocupa 1/6 del ancho útil                                                                                                 | `src/components/museum/ShelfFrame/ShelfFrame.test.tsx`                                                     |
-| AC-car-02 | D-14 + D-17: el carrusel recorre solo las obras que deja `maxVisible` (en el orden del estante); "ver toda la serie (N)" sigue con N = total visible; un estante de obra nunca es carrusel                           | `src/components/museum/SeriesShelf/SeriesShelf.test.tsx`                                                   |
-| AC-car-03 | K sale de `site.limits.shelfMaxWorks` (por defecto 6, recortado a 3–12); cambiarlo en el admin cambia la sala en la visita siguiente (etiqueta `site`)                                                               | `src/lib/limits.test.ts`, `tests/int/queries-area.int.spec.ts`, `src/lib/page-tags.test.ts`                |
-| AC-car-04 | Sin JS, la fila del carrusel se desplaza de costado y todas sus obras se alcanzan con Tab                                                                                                                            | `tests/e2e/area.e2e.spec.ts`                                                                               |
-| AC-car-05 | Con JS: las flechas avanzan y retroceden una página, se deshabilitan en los extremos y tienen nombre accesible; la región tiene `role="region"`, `aria-roledescription` y `tabindex="0"`; axe sin violaciones serias | `src/components/museum/ShelfCarouselControls/ShelfCarouselControls.test.tsx`, `tests/e2e/a11y.e2e.spec.ts` |
-| AC-car-06 | D-05: con `prefers-reduced-motion: reduce`, las flechas desplazan sin animación                                                                                                                                      | `ShelfCarouselControls.test.tsx`                                                                           |
-| AC-car-07 | D-03: a 390×844 el estante de serie se desplaza con el dedo como hoy, sin flechas, y la página no tiene scroll horizontal (AC-area-15 sigue valiendo)                                                                | `tests/e2e/mobile.e2e.spec.ts`                                                                             |
-| AC-car-08 | Paridad: un estante en carrusel coincide entre edición y público en la posición inicial y después de avanzar una página (±1 px por obra)                                                                             | `tests/e2e/edit-parity.e2e.spec.ts`                                                                        |
-| AC-car-09 | Presupuesto: el componente de las flechas no rompe AC-area-11 (< 1,5 MB) y las obras fuera de la página visible cargan en diferido (`lazy`)                                                                          | `tests/e2e/budget.e2e.spec.ts`                                                                             |
+| ID        | Criterio (verificable)                                                                                                                                                                                                                                                     | Test                                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| AC-car-01 | D-17/D-18: en escritorio la fila de un estante de serie es desplazable (`overflow-x: auto`) con márgenes automáticos; cada obra mide `scale × 3,25` filas de alto, sin importar el ancho del estante                                                                       | `src/components/museum/ShelfFrame/ShelfFrame.test.tsx`                                                     |
+| AC-car-02 | D-14 + D-17: el carrusel recorre solo las obras que deja `maxVisible` (en el orden del estante); "ver toda la serie (N)" sigue con N = total visible; un estante de obra nunca es carrusel                                                                                 | `src/components/museum/SeriesShelf/SeriesShelf.test.tsx`                                                   |
+| AC-car-03 | D-18: `--row-headroom` = lo que la obra más alta (con su corrimiento) sobresale por encima del estante, en filas; 0 si ninguna sobresale                                                                                                                                   | `src/domain/work-size.test.ts`, `SeriesShelf.test.tsx`                                                     |
+| AC-car-04 | Sin JS, la fila de un estante que desborda se desplaza de costado y todas sus obras se alcanzan con Tab; si no desborda, no hay barra                                                                                                                                      | `tests/e2e/area.e2e.spec.ts`                                                                               |
+| AC-car-05 | Con JS: las flechas aparecen solo si `scrollWidth > clientWidth`, avanzan y retroceden una página visible, se deshabilitan en los extremos y tienen nombre accesible; la región tiene `role="region"`, `aria-roledescription` y `tabindex="0"`; axe sin violaciones serias | `src/components/museum/ShelfCarouselControls/ShelfCarouselControls.test.tsx`, `tests/e2e/a11y.e2e.spec.ts` |
+| AC-car-06 | D-05: con `prefers-reduced-motion: reduce`, las flechas desplazan sin animación                                                                                                                                                                                            | `ShelfCarouselControls.test.tsx`                                                                           |
+| AC-car-07 | D-03: a 390×844 el estante de serie se desplaza con el dedo como hoy, sin flechas, y la página no tiene scroll horizontal (AC-area-15 sigue valiendo)                                                                                                                      | `tests/e2e/mobile.e2e.spec.ts`                                                                             |
+| AC-car-08 | Paridad: un estante en carrusel coincide entre edición y público en la posición inicial y después de avanzar una página (±1 px por obra)                                                                                                                                   | `tests/e2e/edit-parity.e2e.spec.ts`                                                                        |
+| AC-car-09 | Presupuesto: el componente de las flechas no rompe AC-area-11 (< 1,5 MB) y las obras fuera de la página visible cargan en diferido (`lazy`)                                                                                                                                | `tests/e2e/budget.e2e.spec.ts`                                                                             |
 
 ## Fuera de alcance
 
 - Avance automático, bucle infinito, indicadores de página (puntos).
 - Carrusel en la página de la serie (`/serie/[slug]`) o en el depósito.
-- Un K distinto por estante o por área (hoy es uno para todo el sitio; si hace falta, se agrega un `Shelf.perView` opcional después).
+- Un tope de obras a la vez por sitio (era `shelfMaxWorks`, eliminado por D-18). El tope por estante es `maxVisible`.
 
 ## Decisiones tomadas (2026-12-08)
 
 1. **La rueda vertical del mouse no mueve el carrusel.** Se usan las flechas y el desplazamiento lateral nativo (trackpad, Shift + rueda, barra). La rueda sigue bajando la página, para que el visitante no quede "atrapado" en cada estante.
-2. **Cada flecha avanza una página (K obras).** El desplazamiento nativo permite moverse de a poco.
-3. **K por defecto = 6** (`site.limits.shelfMaxWorks`), dentro del rango de 5 a 8 que pidió el dueño. Se cambia en el admin sin deploy.
+2. **Cada flecha avanza una página visible** (el ancho visible de la fila). El desplazamiento nativo permite moverse de a poco.
+3. **Carrusel por desborde, no por cantidad (D-18).** Se elimina `site.limits.shelfMaxWorks`; el desborde lo resuelve el CSS (sin medir en el servidor).

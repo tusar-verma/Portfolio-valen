@@ -1,0 +1,73 @@
+/* Controles de un estante de serie en el panel (D-14). Solo tokens del tema. */
+.root {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+}
+
+.number {
+  width: 5rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--ctx-muted);
+  border-radius: var(--radius-plaque);
+  background: none;
+  color: var(--ctx-ink);
+  font: inherit;
+}
+
+.help,
+.note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ctx-muted);
+}
+
+.note {
+  color: var(--ctx-accent);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--ctx-muted) 50%, transparent);
+  border-radius: var(--radius-plaque);
+  font-size: 0.875rem;
+  cursor: grab;
+}
+
+.row:not([data-shown]) {
+  opacity: 0.7;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.state {
+  font-size: 0.75rem;
+  color: var(--ctx-muted);
+}
+
+.moves {
+  display: inline-flex;
+  gap: var(--space-1);
+}

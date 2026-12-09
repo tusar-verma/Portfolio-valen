@@ -20,8 +20,26 @@ export interface EditRoom {
   titles: { draftWork: string; work: string; series: string; draftInSeries: string }
 }
 
+/** Descripción que no entra en una cartela angosta (prueba el recorte por renglones, D-16). */
+export const LONG_DESCRIPTION =
+  'Óleo sobre tela pintado durante un verano largo frente al mar, con capas finas de veladura que ' +
+  'dejan ver el dibujo de abajo, una paleta de azules y ocres, y un horizonte que se corre a ' +
+  'propósito para que la mirada se quede en la orilla y no en el cielo, como en los cuadernos.'
+
+export interface EditRoomOptions {
+  /**
+   * La obra en borrador lleva descripción corta y su estante la cartela a la derecha (`span`
+   * columnas): sirve para probar choques de cartela (AC-dom-09) y el panel (P3.T4).
+   */
+  textRight?: number
+}
+
 /** Crea la sala `slug` (borra antes una que haya quedado de otra corrida). */
-export async function seedEditRoom(slug: string, name: string): Promise<EditRoom> {
+export async function seedEditRoom(
+  slug: string,
+  name: string,
+  options: EditRoomOptions = {},
+): Promise<EditRoom> {
   assertTestDatabase()
   await cleanupEditRoom(slug)
   const payload = await getPayload({ config })
@@ -47,18 +65,24 @@ export async function seedEditRoom(slug: string, name: string): Promise<EditRoom
     series: `${name} · serie`,
     draftInSeries: `${name} · borrador en serie`,
   }
-  const work = (title: string, status: 'draft' | 'published') =>
+  const work = (title: string, status: 'draft' | 'published', shortDescription?: string) =>
     payload.create({
       collection: 'works',
       data: {
         title,
         area: area.id,
         status,
+        shortDescription,
         images: [{ media: image, role: 'principal' }],
       },
       ...opts,
     })
-  const draftWork = await work(titles.draftWork, 'draft')
+  const draftWork = await work(
+    titles.draftWork,
+    'draft',
+    // larga a propósito: en un estante angosto no entra y se corta con "…" (D-16)
+    options.textRight ? LONG_DESCRIPTION : undefined,
+  )
   const published = await work(titles.work, 'published')
   const inSeries = await work(`${name} · publicada en serie`, 'published')
   const draftInSeries = await work(titles.draftInSeries, 'draft')
@@ -73,6 +97,7 @@ export async function seedEditRoom(slug: string, name: string): Promise<EditRoom
     kind: 'work',
     work: draftWork.id,
     grid: { x: 0, y: 0, w: 6, h: 4 },
+    ...(options.textRight ? { text: { anchor: 'right', span: options.textRight } } : {}),
   })) as { id: number }
   const s2 = (await shelf({
     kind: 'work',

@@ -224,19 +224,73 @@ describe('editReducer: plaque, type, series and items', () => {
   })
 
   it('A-11: ADJUST_ITEM clamps scale to [0.2, 3] in 0.05 steps and offsets to [-100, 100] in 0.5', () => {
+    // en el estante de 12 columnas (una obra cuadrada a escala 3 pide 8)
     const s = run(init(), {
       type: 'ADJUST_ITEM',
-      id: 1,
-      work: 10,
+      id: 3,
+      work: 53,
       scale: 9,
       offsetX: -300,
       offsetY: 12.26,
     })
-    expect(shelf(s, 1).items).toEqual([{ work: 10, scale: 3, offsetX: -100, offsetY: 12.5 }])
+    expect(shelf(s, 3).items.find((i) => i.work === 53)).toEqual({
+      work: 53,
+      scale: 3,
+      offsetX: -100,
+      offsetY: 12.5,
+    })
     const small = run(init(), { type: 'ADJUST_ITEM', id: 1, work: 10, scale: 0.01 })
     expect(shelf(small, 1).items[0]!.scale).toBe(0.2)
-    const reset = run(s, { type: 'RESET_ITEM', id: 1, work: 10 })
-    expect(shelf(reset, 1).items).toEqual([{ work: 10, scale: 1, offsetX: 0, offsetY: 0 }])
+    const reset = run(s, { type: 'RESET_ITEM', id: 3, work: 53 })
+    expect(shelf(reset, 3).items.find((i) => i.work === 53)).toEqual({
+      work: 53,
+      scale: 1,
+      offsetX: 0,
+      offsetY: 0,
+    })
+  })
+
+  it('AC-edit-37 D-18: a work shelf cannot be resized narrower than its work (mouse and keyboard path)', () => {
+    // obra cuadrada a escala 1 → 3 columnas como mínimo
+    const ok = run(init(), move(1, 0, 0, 3, 4))
+    expect(shelf(ok, 1).grid.w).toBe(3)
+    const narrow = run(ok, move(1, 0, 0, 2, 4))
+    expect(shelf(narrow, 1).grid.w).toBe(3)
+    expect(narrow.history.past).toHaveLength(1)
+    expect(narrow.message).toMatchObject({
+      tone: 'error',
+      text: '«Paisaje» no entra en un estante de 2 columnas: necesita al menos 3.',
+    })
+  })
+
+  it('AC-edit-37 D-18: growing a work past its shelf width is rejected; growing it within is fine', () => {
+    const fits = run(init(), { type: 'ADJUST_ITEM', id: 1, work: 10, scale: 2 })
+    expect(shelf(fits, 1).items[0]!.scale).toBe(2)
+    // escala 3: 9,75 filas → 7,3 columnas → pide 8, el estante tiene 6
+    const big = run(fits, { type: 'ADJUST_ITEM', id: 1, work: 10, scale: 3 })
+    expect(shelf(big, 1).items[0]!.scale).toBe(2)
+    expect(big.message?.text).toBe(
+      '«Paisaje» no entra en un estante de 6 columnas: necesita al menos 8.',
+    )
+    // achicarla siempre se puede, y correrla no cuenta
+    const moved = run(fits, { type: 'ADJUST_ITEM', id: 1, work: 10, offsetX: 80, scale: 1 })
+    expect(shelf(moved, 1).items[0]).toMatchObject({ scale: 1, offsetX: 80 })
+  })
+
+  it('AC-edit-37 D-18: a series shelf only needs its widest single work (the rest is the carousel)', () => {
+    // 3 obras cuadradas a escala 1: 3 columnas alcanzan (no 3 × 3)
+    expect(shelf(run(init(), move(3, 0, 8, 3, 4)), 3).grid.w).toBe(3)
+    expect(run(init(), move(3, 0, 8, 2, 4)).message?.text).toBe(
+      '«Colores» no entra en un estante de 2 columnas: necesita al menos 3.',
+    )
+  })
+
+  it('AC-edit-37: a shelf saved narrower than its work does not block other gestures (only making it worse)', () => {
+    const state = editState()
+    state.shelves[0] = editShelf(1, { x: 0, y: 0, w: 2, h: 4 })
+    const s = run(initEditState(state), move(1, 0, 12, 2, 4))
+    expect(shelf(s, 1).grid).toEqual({ x: 0, y: 12, w: 2, h: 4 })
+    expect(shelf(run(s, move(1, 0, 12, 3, 4)), 1).grid.w).toBe(3)
   })
 
   it('F-06: REMOVE_SHELF takes it out of the grid, names it in the message and can be undone', () => {

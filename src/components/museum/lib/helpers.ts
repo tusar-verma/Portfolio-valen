@@ -89,9 +89,13 @@ export function sceneImageSizes(widthPercent: number, aspect: string | null | un
   return `(max-width: 767px) ${mobileVh}vh, ${Math.ceil(w)}vw`
 }
 
-/** A-11 / V-07: `scale` y `offsetX/Y` (% del propio objeto) de un item de estante. */
-export function itemTransform(item: { scale: number; offsetX: number; offsetY: number }): string {
-  return `translate(${item.offsetX}%, ${item.offsetY}%) scale(${item.scale})`
+/**
+ * A-11 / V-07: corrimiento `offsetX/Y` (% de la propia obra) de un item de estante. La escala ya no
+ * va en el `transform`: desde D-18 es el tamaño propio de la obra (alto real en filas, `workRows`),
+ * así ocupa su lugar en la fila y el desborde del estante se puede medir.
+ */
+export function itemTransform(item: { offsetX: number; offsetY: number }): string {
+  return `translate(${item.offsetX}%, ${item.offsetY}%)`
 }
 
 /** D-14: link a una obra; desde una serie lleva `?serie=` (flechas anterior/siguiente). */

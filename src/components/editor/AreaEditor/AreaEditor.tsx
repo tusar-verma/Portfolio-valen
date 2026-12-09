@@ -14,8 +14,14 @@
  *   una serie (en su lugar) y el aviso de la sala cerrada;
  * - atajos de teclado (mover, redimensionar, quitar, deshacer, rehacer, guardar, Esc).
  *
- * Con "Ver como visitante", debajo de 1024 px (D-15) o antes de hidratar, se dibuja la sala sin nada
- * de eso. Las manijas de arrastre (react-grid-layout) y el panel del estante llegan en P3.T4.
+ * P3.T4: la grilla editable es el `GridEditor` (react-grid-layout con los mismos renderizadores:
+ * arrastrar y redimensionar con el mouse), el estante seleccionado muestra el `ItemAdjuster` sobre
+ * sus obras y el `ShelfPanel` a un costado. Los avisos que salen de medir lo dibujado (obra que pisa
+ * otro estante o una cartela, D-18; cartela que no entra, D-16; obras que no entran a lo ancho,
+ * D-17) los da `useRoomWarnings` y no bloquean nada.
+ *
+ * Con "Ver como visitante", debajo de 1024 px (D-15) o antes de hidratar, se dibuja la sala pública
+ * (`ShelfGrid`) sin nada de eso.
  */
 
 import {
@@ -38,7 +44,11 @@ import { projectShelf, type EditShelf, type ShelfView } from '@/server/queries/p
 import { AREA_STATUS_LABEL } from '../EditBar'
 import { useEditMode } from '../EditModeProvider'
 import { describePosition, shelfLabel, type EditState } from '../EditModeProvider/reducer'
+import { GridEditor } from '../GridEditor'
+import { ItemAdjuster, withScalePreview, type ScalePreview } from '../ItemAdjuster'
 import { applyNudge, isTypingTarget, keyCommand } from '../lib/keyboard'
+import { useRoomWarnings, type RoomWarnings } from '../lib/useRoomWarnings'
+import { ShelfPanel } from '../ShelfPanel'
 import { contentStatusLabel, StatusBadge } from '../StatusBadge'
 import styles from './AreaEditor.module.css'
 
@@ -129,21 +139,31 @@ function SeriesWorkBadges({
   ))
 }
 
+/** Badges de los avisos medidos (D-16, D-18): no bloquean, el panel explica. */
+export const OVERLAP_BADGE = 'Obra encimada'
+export const TEXT_OVERFLOW_BADGE = 'Texto recortado'
+
 function EditableShelf({
   shelf,
   view,
   selected,
   catalog,
+  warnings,
+  dispatch,
   children,
 }: {
   shelf: EditShelf
   view: ShelfView
   selected: boolean
   catalog: EditState['catalog']
+  warnings: RoomWarnings
+  dispatch: ReturnType<typeof useEditMode>['dispatch']
   children: ReactNode
 }) {
   const boxRef = useRef<HTMLDivElement>(null)
   const own = shelfStatus(shelf, catalog)
+  const overlap = (warnings.overlaps[shelf.id]?.length ?? 0) > 0
+  const textOverflow = warnings.textOverflow.includes(shelf.id)
   return (
     <div
       ref={boxRef}
@@ -156,12 +176,20 @@ function EditableShelf({
       aria-current={selected ? 'true' : undefined}
       data-edit-shelf={shelf.id}
       data-selected={selected ? '' : undefined}
+      data-overhang={overlap ? '' : undefined}
     >
       <div className={styles.content} inert>
         {children}
       </div>
-      {own ? <StatusBadge label={own} className={styles.shelfBadge} /> : null}
+      <div className={styles.shelfBadges}>
+        {own ? <StatusBadge label={own} /> : null}
+        {overlap ? <StatusBadge label={OVERLAP_BADGE} /> : null}
+        {textOverflow ? <StatusBadge label={TEXT_OVERFLOW_BADGE} /> : null}
+      </div>
       <SeriesWorkBadges view={view} boxRef={boxRef} />
+      {selected ? (
+        <ItemAdjuster shelfId={shelf.id} view={view} boxRef={boxRef} dispatch={dispatch} />
+      ) : null}
     </div>
   )
 }
@@ -184,17 +212,24 @@ export function AreaEditor() {
   const { catalog, selection, viewAsVisitor, area } = state
   const editing = wide === true && !viewAsVisitor
   const roomRef = useRef<HTMLDivElement>(null)
+  // D-18: escala candidata mientras se mueve el deslizador del panel (no entra al historial)
+  const [scalePreview, setScalePreview] = useState<ScalePreview | null>(null)
+  const shown = useMemo(
+    () => (editing ? withScalePreview(layout, scalePreview) : layout),
+    [editing, layout, scalePreview],
+  )
 
   // A-43: lo que se dibuja sale de la misma proyección que el público (R-16: el visitante sin ocultos)
   const viewer = viewAsVisitor ? 'visitor' : 'editor'
   const projected = useMemo(
     () =>
-      layout.flatMap((shelf) => {
+      shown.flatMap((shelf) => {
         const view = projectShelf(shelf, catalog, viewer)
         return view ? [{ shelf, view }] : []
       }),
-    [layout, catalog, viewer],
+    [shown, catalog, viewer],
   )
+  const warnings = useRoomWarnings(roomRef, editing, projected)
   const byId = useMemo(() => new Map(projected.map((p) => [p.shelf.id, p.shelf])), [projected])
 
   const wrapShelf = useCallback(
@@ -207,12 +242,14 @@ export function AreaEditor() {
           view={view}
           selected={selection === shelf.id}
           catalog={catalog}
+          warnings={warnings}
+          dispatch={dispatch}
         >
           {node}
         </EditableShelf>
       )
     },
-    [byId, selection, catalog],
+    [byId, selection, catalog, warnings, dispatch],
   )
 
   // Selección: clic en un estante lo elige y no navega; clic en un hueco de la sala deselecciona
@@ -225,6 +262,14 @@ export function AreaEditor() {
       dispatch({ type: 'SELECT', id: Number(shelfEl.dataset.editShelf) })
       return
     }
+    // el clic con que termina un arrastre de react-grid-layout (manijas de tamaño, fuera del
+    // dibujo del estante) no deselecciona: el estante redimensionado sigue elegido
+    const item = target.closest<HTMLElement>('[data-grid-editor] [data-shelf-id]')
+    if (item) {
+      dispatch({ type: 'SELECT', id: Number(item.dataset.shelfId) })
+      return
+    }
+    if (target.closest('[data-free-text]')) return
     if (!target.closest('a[href], button, input, select, textarea')) {
       dispatch({ type: 'SELECT', id: null })
     }
@@ -313,23 +358,54 @@ export function AreaEditor() {
       </p>
     ) : null
 
+  const selectedItem =
+    editing && selection !== null ? projected.find((p) => p.shelf.id === selection) : undefined
+  const selectedShelf =
+    editing && selection !== null ? layout.find((s) => s.id === selection) : undefined
+
   return (
-    <div
-      ref={roomRef}
-      className={styles.room}
-      tabIndex={-1}
-      data-edit-room={area.id}
-      data-editing={editing ? '' : undefined}
-      onClickCapture={onClickCapture}
-    >
-      <AreaRoom
-        area={toAreaData(
-          state,
-          projected.map((p) => p.view),
-        )}
-        before={banner}
-        wrapShelf={editing ? wrapShelf : undefined}
-      />
-    </div>
+    <>
+      <div
+        ref={roomRef}
+        className={styles.room}
+        tabIndex={-1}
+        data-edit-room={area.id}
+        data-editing={editing ? '' : undefined}
+        onClickCapture={onClickCapture}
+      >
+        <AreaRoom
+          area={toAreaData(
+            state,
+            projected.map((p) => p.view),
+          )}
+          before={banner}
+          wrapShelf={editing ? wrapShelf : undefined}
+          grid={
+            editing ? (
+              <GridEditor
+                items={projected}
+                areaSlug={area.slug}
+                state={state}
+                dispatch={dispatch}
+                wrapShelf={wrapShelf}
+              />
+            ) : undefined
+          }
+        />
+      </div>
+      {selectedShelf ? (
+        <ShelfPanel
+          key={selectedShelf.id}
+          shelf={selectedShelf}
+          view={selectedItem?.view ?? null}
+          state={state}
+          dispatch={dispatch}
+          warnings={warnings}
+          onPreviewScale={(work, scale) =>
+            setScalePreview(scale === null ? null : { shelf: selectedShelf.id, work, scale })
+          }
+        />
+      ) : null}
+    </>
   )
 }

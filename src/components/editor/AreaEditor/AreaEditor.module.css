@@ -39,12 +39,25 @@
   height: 100%;
 }
 
-.shelfBadge {
+/* Badges del estante: estado (R-16) y avisos medidos (D-16, D-18). */
+.shelfBadges {
   position: absolute;
   top: var(--space-1);
   left: var(--space-1);
   z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
   pointer-events: none;
+}
+
+.shelfBadges:empty {
+  display: none;
+}
+
+/* D-18: una obra pisa otro estante o una cartela (aviso, no bloquea). */
+.shelf[data-overhang] {
+  outline-color: var(--ctx-accent);
 }
 
 .workBadge {

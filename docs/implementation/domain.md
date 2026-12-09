@@ -51,12 +51,12 @@ Decisión: `checkOverlap: false` existe para `saveAreaLayout` (Fase 3), que vali
 
 ## `series.ts`
 
-| Función                               | Qué hace                                                                                                                                                                                  |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `visibleWorksOfSeries(series, works)` | Ids de obras `published`, en el orden de la serie. Omite ids desconocidos. R-12: las archivadas/borrador se ocultan pero siguen en `series.works`. R-17: el estado del **área** no cuenta |
-| `reconcileItems(workIds, items)`      | A-11: un item por id recibido (las obras de la serie o la del estante, **no** decide visibilidad), en ese orden; conserva `scale`/`offset`; nuevas con escala 1 y offset 0                |
-| `applyMaxVisible(items, maxVisible?)` | D-14: las primeras N. Devuelve `{ shown, total, hasMore }`                                                                                                                                |
-| `assertCanPublishSeries({ works })`   | Publicar exige ≥1 obra (`SERIES_PUBLISH_EMPTY`)                                                                                                                                           |
+| Función                               | Qué hace                                                                                                                                                                                                                                                                                       |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `visibleWorksOfSeries(series, works)` | Ids de obras `published`, en el orden de la serie. Omite ids desconocidos. R-12: las archivadas/borrador se ocultan pero siguen en `series.works`. R-17: el estado del **área** no cuenta                                                                                                      |
+| `reconcileItems(workIds, items)`      | A-11: un item por id recibido (las obras de la serie o la del estante, **no** decide visibilidad); conserva `scale`/`offset`. **Orden (2026-12-08, AC-dom-13):** el del estante; las obras nuevas van al final en orden de serie (escala 1, offset 0); se descartan las ajenas y los repetidos |
+| `applyMaxVisible(items, maxVisible?)` | D-14: las primeras N. Devuelve `{ shown, total, hasMore }`                                                                                                                                                                                                                                     |
+| `assertCanPublishSeries({ works })`   | Publicar exige ≥1 obra (`SERIES_PUBLISH_EMPTY`)                                                                                                                                                                                                                                                |
 
 Decisión: **`maxVisible` `null`/`undefined`/`0`/negativo = sin límite**; un valor fraccionario se redondea hacia abajo. Por eso el campo del admin tiene `min: 0` y vacío o 0 significan "todas".
 
@@ -122,6 +122,21 @@ Grilla de **24 columnas** (`GRID_COLUMNS`).
 
 - `sortGallery(images)` (D-13): `principal → detalle → proceso → ambiente`; dentro de cada rol conserva el orden manual (sort estable).
 - `seriesNeighbors({ seriesWorks, current })` y `neighborsFromSeries(series, works, current)` (D-12): `{ prev, next }`, sin dar la vuelta; sin serie, serie no visible o obra fuera de la lista = sin flechas; salta obras no visibles.
+
+## `work-size.ts` (D-18, P3.T4)
+
+El tamaño de una obra no depende de su estante: alto = `scale × WORK_BASE_ROWS` (3,25) filas de `--row-unit` (ancho de la sala / 32, `ROW_UNIT_DIVISOR`, igual que `--row-unit-divisor` de `tokens.css`); el ancho sale de la proporción de la imagen. Escala por defecto 1 = 3,25 filas (lo que medía una obra en el estante dibujado del seed). Sin migración: `items.scale` conserva su rango 0,2–3.
+
+| Función                                     | Qué hace                                                                                                   |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `workRows(scale)`                           | Filas de alto de la obra                                                                                   |
+| `clampScale`, `stepScale`, `clampOffset`    | Límites 0,2–3 (paso 0,05) y ±100 % (paso 0,5); `NaN` → valor por defecto                                   |
+| `offsetFromDrag(current, deltaPx, boxPx)`   | Arrastre en píxeles → corrimiento en % de la caja de la obra (caja 0 = sin cambio)                         |
+| `overhangRows({ scale, offsetY }, rows)`    | Cuánto sobresale la obra por arriba del estante (el carrusel de P3.T7 lo usa para `--row-headroom`)        |
+| `workImageSizes(rows, aspect, grid)`        | Atributo `sizes` de la imagen según su alto en filas (escritorio y celular con el tope de 2,5)             |
+| `findOverlaps(box, others, tolerance)`      | Choques de cajas (aviso "obra encimada", AC-dom-67)                                                        |
+| `workColumns(scale, aspect)`                | Ancho de la obra en columnas (`filas × proporción × 24/32`)                                                |
+| `minShelfColumns(works)`, `assertShelfFits` | Ancho mínimo del estante: obra más ancha + 0,375 col de marco, para arriba (`SHELF_TOO_NARROW`, AC-dom-68) |
 
 ## `layout-diff.ts` y `history.ts` (Fase 3, escritos ahora porque son puros)
 

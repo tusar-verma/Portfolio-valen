@@ -1,0 +1,69 @@
+/* Manijas del ItemAdjuster y control de tamaño del panel (A-11, D-18). Solo tokens del tema. */
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.handle {
+  position: absolute;
+  pointer-events: auto;
+  border: 1px dashed var(--ctx-link);
+  border-radius: var(--radius-plaque);
+  cursor: move;
+  touch-action: none;
+}
+
+.handle:hover {
+  background-color: color-mix(in srgb, var(--ctx-link) 10%, transparent);
+}
+
+.handle:focus-visible {
+  outline: var(--focus-width) solid var(--ctx-link);
+  outline-offset: 2px;
+}
+
+.control {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.value {
+  font-weight: 400;
+  color: var(--ctx-muted);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.range {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--ctx-link);
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--ctx-muted);
+}
+
+.warning {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ctx-accent);
+}

@@ -139,7 +139,12 @@ describe('projectShelf (A-43: one projection for the public room and the editor)
       work: null,
       series: 5,
       maxVisible: 2,
-      items: [{ work: 23, scale: 2, offsetX: 1, offsetY: 1 }],
+      // como lo deja el hook: un item por obra, en el orden del estante (AC-dom-16)
+      items: [
+        { work: 21, scale: 1, offsetX: 0, offsetY: 0 },
+        { work: 22, scale: 1, offsetX: 0, offsetY: 0 },
+        { work: 23, scale: 2, offsetX: 1, offsetY: 1 },
+      ],
     })
     const visitor = projectShelf(s, catalog(), 'visitor')
     expect(visitor?.kind).toBe('series')
@@ -156,6 +161,25 @@ describe('projectShelf (A-43: one projection for the public room and the editor)
     // el editor ve también la archivada, en su lugar
     expect(editor.works.map((w) => w.id)).toEqual([21, 22])
     expect(editor.total).toBe(4)
+  })
+
+  it('AC-edit-09 D-14: a series shelf draws its works in the shelf order, new ones at the end', () => {
+    const s = shelf({
+      id: 2,
+      kind: 'series',
+      work: null,
+      series: 5,
+      items: [{ work: 23, scale: 2, offsetX: 0, offsetY: 0 }],
+    })
+    const visitor = projectShelf(s, catalog(), 'visitor')
+    if (visitor?.kind !== 'series') throw new Error('expected series')
+    expect(visitor.works[0]).toMatchObject({ id: 23, scale: 2 })
+    expect(visitor.works.map((w) => w.id).slice(1)).toEqual(
+      visitor.works
+        .map((w) => w.id)
+        .slice(1)
+        .sort((a, b) => a - b),
+    )
   })
 
   it('AC-edit-09 R-16: a draft series shelf is hidden for the visitor, drawn for the editor', () => {

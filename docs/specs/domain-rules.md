@@ -14,20 +14,21 @@ Un error de dominio llega al admin como un mensaje en español, no como un error
 
 ## Módulos de `src/domain/`
 
-| Archivo          | Qué resuelve                                                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `errors.ts`      | `DomainError` con `code` (`R-03_VIOLATION`…), `details` y mensaje en español para mostrar                                |
-| `shelves.ts`     | Validar un estante: kind↔contenido (R-02, R-05), área de la obra (R-03), unicidad (R-04, R-06)                           |
-| `series.ts`      | Obras visibles de una serie, `reconcileItems` (A-11), `maxVisible` (D-14), publicar exige ≥1 obra                        |
-| `visibility.ts`  | ¿Se ve esta obra, serie o área para un visitante? (R-12, R-16, R-17)                                                     |
-| `lifecycle.ts`   | Transiciones de estado: publicar (≥1 imagen), archivar y restaurar (R-12), cambio de área (A-14), borrados (R-13, R-15)  |
-| `usage.ts`       | Dónde se usa un medio u objeto visual; qué medios quedan huérfanos (R-13, R-18)                                          |
-| `gallery.ts`     | Orden de imágenes por rol y luego manual (D-13)                                                                          |
-| `navigation.ts`  | Anterior/siguiente dentro de una serie (D-12)                                                                            |
-| `slug.ts`        | Slug desde el título, en español (acentos, ñ) y único con sufijo (A-12)                                                  |
-| `grid.ts`        | Rectángulos en una grilla de 24 columnas: dentro de los límites, sin superposición, orden de lectura (D-03), hueco libre |
-| `layout-diff.ts` | Diferencia entre el layout guardado y el editado: crear, mover, borrar (la usa `saveAreaLayout`, Fase 3)                 |
-| `history.ts`     | Pila de deshacer/rehacer, pura (A-42, Fase 3)                                                                            |
+| Archivo          | Qué resuelve                                                                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `errors.ts`      | `DomainError` con `code` (`R-03_VIOLATION`…), `details` y mensaje en español para mostrar                                     |
+| `shelves.ts`     | Validar un estante: kind↔contenido (R-02, R-05), área de la obra (R-03), unicidad (R-04, R-06)                                |
+| `series.ts`      | Obras visibles de una serie, `reconcileItems` (A-11), `maxVisible` (D-14), publicar exige ≥1 obra                             |
+| `visibility.ts`  | ¿Se ve esta obra, serie o área para un visitante? (R-12, R-16, R-17)                                                          |
+| `lifecycle.ts`   | Transiciones de estado: publicar (≥1 imagen), archivar y restaurar (R-12), cambio de área (A-14), borrados (R-13, R-15)       |
+| `usage.ts`       | Dónde se usa un medio u objeto visual; qué medios quedan huérfanos (R-13, R-18)                                               |
+| `gallery.ts`     | Orden de imágenes por rol y luego manual (D-13)                                                                               |
+| `navigation.ts`  | Anterior/siguiente dentro de una serie (D-12)                                                                                 |
+| `slug.ts`        | Slug desde el título, en español (acentos, ñ) y único con sufijo (A-12)                                                       |
+| `grid.ts`        | Rectángulos en una grilla de 24 columnas: dentro de los límites, sin superposición, orden de lectura (D-03), hueco libre      |
+| `layout-diff.ts` | Diferencia entre el layout guardado y el editado: crear, mover, borrar (la usa `saveAreaLayout`, Fase 3)                      |
+| `history.ts`     | Pila de deshacer/rehacer, pura (A-42, Fase 3)                                                                                 |
+| `work-size.ts`   | Tamaño propio de una obra en la sala (D-18): filas de alto, escala y corrimiento válidos, `sizes`, choques de cajas dibujadas |
 
 `layout-diff` e `history` se escriben en la Fase 1 porque son puros y no dependen de nada; la UI que los usa llega en la Fase 3.
 
@@ -115,20 +116,23 @@ Tests de dominio en `src/domain/<módulo>.test.ts`; de integración en `tests/in
 
 ### Detalle y utilidades
 
-| ID        | Criterio                                                                                                   | Test                                     |
-| --------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| AC-dom-60 | D-13: galería ordenada `principal → detalle → proceso → ambiente`, y dentro de cada rol por orden manual   | `gallery.test.ts`                        |
-| AC-dom-61 | D-12: anterior/siguiente según la serie de `?serie=`, saltando obras no visibles; sin serie no hay flechas | `navigation.test.ts`                     |
-| AC-dom-62 | A-12: `slugify('Árbol de Ñandú')` = `arbol-de-nandu`; si existe, agrega `-2`, `-3`…                        | `slug.test.ts`                           |
-| AC-dom-63 | D-03: orden de lectura de los estantes: por `y`, luego por `x`                                             | `grid.test.ts`                           |
-| AC-dom-64 | A-30: `findFreeSpot` devuelve el primer hueco libre de un tamaño dado                                      | `grid.test.ts`                           |
-| AC-dom-65 | A-42: `layoutDiff` produce crear/mover/borrar; `history` deshace y rehace hasta el límite                  | `layout-diff.test.ts`, `history.test.ts` |
+| ID        | Criterio                                                                                                                                                                                                                 | Test                                     |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| AC-dom-60 | D-13: galería ordenada `principal → detalle → proceso → ambiente`, y dentro de cada rol por orden manual                                                                                                                 | `gallery.test.ts`                        |
+| AC-dom-61 | D-12: anterior/siguiente según la serie de `?serie=`, saltando obras no visibles; sin serie no hay flechas                                                                                                               | `navigation.test.ts`                     |
+| AC-dom-62 | A-12: `slugify('Árbol de Ñandú')` = `arbol-de-nandu`; si existe, agrega `-2`, `-3`…                                                                                                                                      | `slug.test.ts`                           |
+| AC-dom-63 | D-03: orden de lectura de los estantes: por `y`, luego por `x`                                                                                                                                                           | `grid.test.ts`                           |
+| AC-dom-64 | A-30: `findFreeSpot` devuelve el primer hueco libre de un tamaño dado                                                                                                                                                    | `grid.test.ts`                           |
+| AC-dom-65 | A-42: `layoutDiff` produce crear/mover/borrar; `history` deshace y rehace hasta el límite                                                                                                                                | `layout-diff.test.ts`, `history.test.ts` |
+| AC-dom-66 | D-18: alto de una obra = `escala × 3,25` filas, sin depender del estante; escala recortada a [0,2; 3] en pasos de 0,05 y corrimiento a [-100; 100] en pasos de 0,5; lo que sobresale por encima del estante (`headroom`) | `work-size.test.ts`                      |
+| AC-dom-68 | D-18: `workColumns(escala, proporción)` = filas × proporción × 24/32; `minShelfColumns(obras)` = la más ancha + el marco (0,375 col), redondeada para arriba, entre 1 y 24; `assertShelfFits` → `SHELF_TOO_NARROW`       | `work-size.test.ts`                      |
+| AC-dom-67 | D-18: `findOverlaps(caja, otras)` devuelve las cajas dibujadas que pisa una obra (tocarse en el borde no cuenta)                                                                                                         | `work-size.test.ts`                      |
 
 ### Cambio del 2026-12-08 (Fase 3, D-14)
 
 El dueño decidió (`edit-mode.md`, decisión tomada 1) que en un estante de serie la artista **elige y ordena** las obras (D-14): el orden lo guarda `Shelf.items`, no la serie. Antes, `reconcileItems` y el hook `reconcileShelfItems` reescribían `items` en el orden de la serie, y eso impedía cumplir D-14. Cambian AC-dom-13, AC-dom-16 y AC-dom-18 (arriba). El orden de la **serie** (R-07) sigue rigiendo en `/serie/[slug]` y en las flechas anterior/siguiente (D-12).
 
-Tests que cambian (en P3.T5, primero en rojo):
+Tests que cambian (adelantados a P3.T4 porque el panel del estante ya reordena; primero en rojo):
 
 - `src/domain/series.test.ts`: los casos de `reconcileItems` (orden del estante, nuevos al final, ajenos descartados).
 - `tests/int/shelves.int.spec.ts`: AC-dom-16 (guardar un estante de serie con `items` en otro orden lo conserva).

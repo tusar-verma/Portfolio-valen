@@ -74,10 +74,8 @@ describe('museum helpers', () => {
     expect(parseAspect(null)).toBeCloseTo(16 / 9)
   })
 
-  it('A-11: itemTransform', () => {
-    expect(itemTransform({ scale: 1.2, offsetX: -3, offsetY: 4 })).toBe(
-      'translate(-3%, 4%) scale(1.2)',
-    )
+  it('A-11 D-18: itemTransform only moves the work (its size is its own height, not a scale)', () => {
+    expect(itemTransform({ offsetX: -3, offsetY: 4 })).toBe('translate(-3%, 4%)')
   })
 
   it('D-14: hrefs carry ?serie= and ?desde= and escape slugs', () => {

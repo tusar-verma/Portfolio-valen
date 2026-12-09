@@ -203,7 +203,7 @@ Shelf (Estante)
   grid: { x, y, w, h }                               // unidades de grilla (A-31)
   maxVisible?: number                                // D-14: solo estantes de serie
   shelfType? → VisualObject (category=shelf; vacío = el defaultShelfType del área)
-  items: [{ work → Work, scale: 0.2–3, offsetX%, offsetY% }]   // ajuste fino de cada obra sobre el estante
+  items: [{ work → Work, scale: 0.2–3, offsetX%, offsetY% }]   // tamaño propio de cada obra (D-18) y corrimiento; orden del estante (D-14)
   text: { mode: 'auto'|'custom', custom?: richText, anchor: 'left'|'right'|'below'|'free', span?: number, freeGrid?: {x,y,w,h} }
   // índices únicos: (work) WHERE kind='work'  [R-04]  ·  (area, series) WHERE kind='series'  [R-06]
 
@@ -219,13 +219,15 @@ Globals:
   mascot    { visual → VisualObject(category=mascot), phrases[], minDelay, maxDelay, chance, enabled }
   storage   { enabled, door → VisualObject, hallPlacement }
   site      { title, about richText, contact, social links, seo defaults,
-              limits { maxShelvesPerArea, maxItemsPerShelf, shelfMaxWorks } }   // Fase 3: límites configurables (D-17)
+              limits { maxShelvesPerArea, maxItemsPerShelf } }   // Fase 3: límites configurables (layout-save.md)
 
 Scene (tipo de campo compartido para entrance/hall)
   aspect: '16/9' | …, layers: [{ depth, objects: [{ visual → VisualObject, x%, y%, width%, z, link? }] }]
 ```
 
 **A-11 (propuesta).** `Shelf.items` solo guarda el ajuste visual (escala/offset). **Qué** obras hay sale de `work` (estante de obra) o de `series.works` (estante de serie). Así R-10 se cumple solo: agregar una obra a la serie la hace aparecer en todos sus estantes con escala 1 y offset 0. Las entradas de `items` que ya no corresponden se ignoran al renderizar y se limpian al guardar.
+
+**A-11 precisado por D-18 (2026-12-08).** `scale` ya no es "cuánto se agranda la obra dentro de su estante": es el **tamaño propio de la obra en la sala**. Alto de la obra = `scale × 3,25 filas` de la sala (`WORK_BASE_ROWS`; la fila es `--row-unit` = ancho de la sala / 32, 40 px a 1280 px), con el ancho que dé la proporción de su imagen. Una obra sin item (o recién agregada a la serie) usa `scale = 1` (3,25 filas, 130 px a 1280 px). El tamaño **no depende del estante**: agrandar o achicar el estante no cambia sus obras. `offsetX/offsetY` siguen en % de la caja de la propia obra. En un estante de serie, el orden de `items` es el orden del estante (D-14).
 
 **A-12 (propuesta).** Los slugs se generan del título y son editables. Cambiar un slug no rompe links internos porque las relaciones usan IDs. Las URLs externas viejas no se redirigen en v1 (§11).
 
@@ -244,7 +246,7 @@ Scene (tipo de campo compartido para entrance/hall)
 - **A-31 (propuesta).** Grilla de **24 columnas** en escritorio, con filas de altura fija (`rowUnit`, por ejemplo 40 px a 1280 px de ancho; escala con el ancho). La sala crece hacia abajo sin límite.
 - Los estantes se arrastran y redimensionan con imán a la grilla (**react-grid-layout**). Los estantes de serie pueden ser tan grandes como haga falta.
 - El texto del estante con `anchor: left|right|below` ocupa celdas junto al estante y se mueve con él. Con `free`, tiene su propia caja en la grilla.
-- Dentro del estante, cada obra se apoya sobre la **línea de apoyo** del tipo de estante (V-07), escalada y desplazada según `items`.
+- Dentro del estante, cada obra se apoya sobre la **línea de apoyo** del tipo de estante (V-07), con su **tamaño propio** (D-18: `scale × 3,25` filas de alto, no depende del estante) y desplazada según `items`. Si es más alta que el estante, sobresale hacia arriba.
 - En el celular (`< 768px`) se usa una columna (D-03).
 
 ---
@@ -500,9 +502,11 @@ Un revisor independiente verificó la documentación actual (Context7 y npm) y e
 - D-15: edición solo en pantallas ≥1024 px.
 - A-05 confirmado: uso no comercial, Vercel Hobby.
 - Supuestos: medios en `r2.dev` hasta el lanzamiento (un subdominio propio de medios bloquea el lanzamiento); se guardan los originales, con aviso por encima de 25 MB.
-- **D-16 (usuario, 2026-12-08).** La cartela junto al estante es un **descriptor corto**: el detalle completo está en la ficha de la obra. Por eso la grilla de la sala tiene **filas de alto fijo** (también en público): si el texto no entra en su caja, se recorta con "…" y el modo edición avisa. Opcional: la ficha de la obra puede mostrar ese mismo descriptor como **resumen**, con la casilla `Work.showAbstract` (Fase 3, P3.T8). Specs: `edit-mode.md`, `page-work.md`.
-- **D-17 (usuario, 2026-12-08).** Un estante de serie muestra **como mucho K obras a la vez** (K configurable en el admin, `site.limits.shelfMaxWorks`, por defecto 6, rango 3–12); si tiene que mostrar más, pasa a **carrusel** (desplazamiento lateral nativo + flechas). `maxVisible` (D-14) sigue decidiendo qué obras van; K solo cuántas se ven a la vez. Spec: `shelf-carousel.md` (P3.T7).
-- Fase 3 (2026-12-08): los límites del editor y de las salas no se escriben en el código: viven en el global `site` (grupo `limits`), con valores por defecto y rangos en `src/lib/limits.ts` (`layout-save.md`). En un estante de serie, `Shelf.items` guarda el **orden del estante** (D-14); las obras nuevas de la serie se agregan al final (cambian AC-dom-13/16/18).
+- **D-16 (usuario, 2026-12-08).** La cartela junto al estante es un **descriptor corto**: el detalle completo está en la ficha de la obra. Por eso la grilla de la sala tiene **filas de alto fijo** (también en público): si el texto no entra en su caja, se corta con "…" en su último renglón entero (renglones de media fila: `2h − 1` en una caja de `h` filas; la caja no crece) y el modo edición avisa. Opcional: la ficha de la obra puede mostrar ese mismo descriptor como **resumen**, con la casilla `Work.showAbstract` (Fase 3, P3.T8). Specs: `edit-mode.md`, `page-work.md`.
+- **D-17 (usuario, 2026-12-08; reescrita el mismo día por D-18).** Un estante de serie pasa a **carrusel** cuando sus obras **no entran a lo ancho del estante** (desplazamiento lateral nativo + flechas que avanzan una página visible). `maxVisible` (D-14) sigue decidiendo qué obras van; el carrusel solo aparece si esas obras, con su tamaño propio (D-18), desbordan el estante. La rueda del mouse no lo mueve, funciona sin JS y en el celular no cambia nada. **Qué cambió y por qué:** la primera versión fijaba "como mucho K = 6 obras a la vez" (`site.limits.shelfMaxWorks`) y repartía el ancho del estante entre K; con D-18 cada obra tiene su propio tamaño, así que un número fijo ya no dice si entran o no (seis obras chicas entran en un estante angosto, tres grandes no). El campo `shelfMaxWorks` se elimina (nunca llegó a existir en el código); el tope por estante, si se quiere, es `maxVisible`. El desborde se resuelve **solo con CSS** (`overflow-x: auto` + `scroll-snap`), sin medir en el servidor; las flechas aparecen cuando `scrollWidth > clientWidth`. Spec: `shelf-carousel.md` (P3.T7).
+- **D-18 precisado (2026-12-08, tras probarlo):** un estante **no puede ser más angosto que su obra más ancha** (en una serie basta una obra; si no entran todas, es el carrusel). Achicarlo por debajo, o agrandar una obra que ya no entraría, se rechaza con el motivo (`SHELF_TOO_NARROW`); no cuenta el corrimiento horizontal. El dibujo del estante mide exactamente su celda.
+- **D-18 (usuario, 2026-12-08).** **El tamaño de una obra no depende de su estante.** Antes cada obra ocupaba una fracción del estante y crecía o se achicaba con él; ahora tiene su propio tamaño en la sala, que elige la artista (`items.scale`), y lo conserva en cualquier estante. Unidad: la **fila de la sala** (`--row-unit` = ancho de la sala / 32), así escala con la pantalla igual que la grilla: alto = `scale × 3,25` filas (`WORK_BASE_ROWS`), ancho según la proporción de la imagen; `scale` sigue en 0,2–3 (de 0,65 a 9,75 filas). Sin item: `scale = 1`. En el celular (D-03) la unidad es el alto de la celda del estante / sus filas, o sea la misma proporción obra/estante que en escritorio. **Una obra más alta que su estante se apoya en la línea del estante y sobresale hacia arriba**, como en un estante real; el modo edición avisa (sin bloquear) cuando pisa otro estante o una cartela. **Datos:** no hay migración; `scale` conserva su valor y su rango y 3,25 filas es lo que mide hoy una obra en un estante de 4 filas (el alto por defecto) con el estante provisorio, así que el seed se ve igual; en estantes de otro alto la obra cambia de tamaño y se ajusta con el `ItemAdjuster`. Specs: `edit-mode.md`, `page-area.md`, `shelf-carousel.md`.
+- Fase 3 (2026-12-08): los límites del editor no se escriben en el código: viven en el global `site` (grupo `limits`: estantes por sala e items por estante), con valores por defecto y rangos en `src/lib/limits.ts` (`layout-save.md`). En un estante de serie, `Shelf.items` guarda el **orden del estante** (D-14); las obras nuevas de la serie se agregan al final (cambian AC-dom-13/16/18).
 
 **Decisiones técnicas** (cada una con su ADR en `docs/adr/`)
 

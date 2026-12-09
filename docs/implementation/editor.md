@@ -1,8 +1,8 @@
 # Implementación: capa de edición de la sala
 
-> Spec: `docs/specs/edit-mode.md` · Tareas: **P3.T3** (esta). Siguen P3.T4 (`GridEditor`, `ItemAdjuster`, panel), P3.T5 (`saveAreaLayout`), P3.T7 (carrusel) y P3.T6 (E2E de punta a punta).
+> Spec: `docs/specs/edit-mode.md` · Tareas: **P3.T3** y **P3.T4** (sección [P3.T4](#p3t4-grilla-editable-ajuste-de-obras-y-panel)). Siguen P3.T5 (`saveAreaLayout`), P3.T7 (carrusel) y P3.T6 (E2E de punta a punta).
 
-Lo que hay: la rama de edición de `/area/[slug]`, la proyección compartida servidor/cliente (`projectShelf`), el estado del editor (reducer con historial), la barra, la guarda de cambios sin guardar, el borrador local, los badges "no publicado", "Ver como visitante", el bloqueo por debajo de 1024 px (D-15) y el teclado. Todavía **no** hay arrastre ni redimensión con el mouse (P3.T4) ni guardado (P3.T5): "Guardar" queda deshabilitado con el título "Guardar todavía no está disponible".
+Lo que hay: la rama de edición de `/area/[slug]`, la proyección compartida servidor/cliente (`projectShelf`), el estado del editor (reducer con historial), la barra, la guarda de cambios sin guardar, el borrador local, los badges "no publicado", "Ver como visitante", el bloqueo por debajo de 1024 px (D-15) y el teclado. Desde P3.T4 hay además arrastre y redimensión con el mouse (`GridEditor`), ajuste de cada obra (`ItemAdjuster`) y el panel del estante (`ShelfPanel`). Todavía **no** hay guardado (P3.T5): "Guardar" queda deshabilitado con el título "Guardar todavía no está disponible".
 
 ## Archivos
 
@@ -101,3 +101,71 @@ Conclusión: **inofensivo**. La página se ve bien, los visitantes no lo dispara
 - **Foco del diálogo.** `autoFocus` no sirve en un `<dialog>` montado cerrado y `showModal()` enfoca el primer botón; el foco a "Cancelar" se da a mano después de `showModal()`.
 - **Payload y los grupos.** `freeGrid` vuelve como `{ x: null, … }`; `toFreeGrid` lo pasa a `null`.
 - `no-literals` marca `background: transparent`: usar `background: none`.
+
+## P3.T4: grilla editable, ajuste de obras y panel
+
+Decisiones del 2026-12-08 que entran acá: **D-18** (el tamaño de una obra no depende del estante), **D-16** (filas fijas, cartela recortada) y **D-17** reescrita (carrusel por desborde, en P3.T7). Detalle en `docs/design.md` §13 y en las specs.
+
+### Archivos nuevos o cambiados
+
+| Archivo                                                                                 | Responsabilidad                                                                                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/domain/work-size.ts`                                                               | D-18, **pura**: `WORK_BASE_ROWS` (3,25), límites de escala/corrimiento, `workRows`, `clampScale`/`stepScale`/`clampOffset`, `offsetFromDrag`, `overhangRows`, `workImageSizes` (atributo `sizes`), `findOverlaps` (AC-dom-66/67)                                                                 |
+| `src/components/editor/GridEditor/`                                                     | react-grid-layout 2.4 (`useContainerWidth`, `noCompactor` + `preventCollision`, 24 columnas, fila = ancho/32, sin márgenes). `layout.ts` (puro): claves `shelf:{id}`/`text:{id}`, `toGridLayout`, `cellBox`, `drawnTextRect`. Cartelas ancladas en una capa encima; las libres son ítems propios |
+| `src/components/editor/ItemAdjuster/`                                                   | `ItemAdjuster`: manijas (Motion `drag`) sobre cada obra del estante seleccionado, flechas = 1 % (Shift 10 %), `+`/`-` = ±0,05. `ItemScaleControl` (panel): deslizador 0,2–3 con vista previa (`withScalePreview`, sin historial) y un paso al soltar; − / + / Restablecer                        |
+| `src/components/editor/ShelfPanel/`                                                     | Panel fijo a un costado (arranca del lado opuesto al estante): título + estado, "Ver en el museo", admin en pestaña nueva, tipo de estante, cartela (ubicación y ancho), tamaño de cada obra con avisos, controles del tipo (`editorRegistry`), "Quitar estante" (F-06)                          |
+| `src/components/editor/SeriesControls/`                                                 | Controles de un estante de serie: "Obras visibles" (`maxVisibleSchema`) y orden de las obras (↑/↓ y arrastre nativo); marca qué se ve y qué queda "en la serie, no en el estante"                                                                                                                |
+| `src/components/editor/lib/editorRegistry.tsx`                                          | A-45: por cada `kind` de `blockRegistry`, `label`, `EditorControls` (o `null`) y `schema` zod (AC-edit-44). Solo lo importan componentes del editor: no viaja al visitante                                                                                                                       |
+| `src/components/editor/lib/useRoomWarnings.ts`                                          | Avisos medidos (no bloquean): obra que pisa otro estante o una cartela (D-18), cartela que no entra (D-16), obras que no entran a lo ancho (D-17)                                                                                                                                                |
+| `src/components/editor/AreaEditor/`                                                     | Pasa el `GridEditor` por el slot `grid` de `AreaRoom`; `ItemAdjuster` en el estante seleccionado; `ShelfPanel` fuera de la sala (sus teclas no mueven estantes); badges "Obra encimada" / "Texto recortado"                                                                                      |
+| `src/components/editor/EditModeProvider/reducer.ts`                                     | Límites desde `@/domain/work-size`; `REORDER_ITEMS` ordena y después reconcilia; `rejection(state, action)` (el motivo de un gesto inválido, para marcar durante el arrastre)                                                                                                                    |
+| `src/domain/series.ts`, `src/hooks/shelves/reconcileItems.ts`                           | `reconcileItems` conserva el **orden del estante** y agrega al final (en orden de serie) las obras nuevas (AC-dom-13/16/18)                                                                                                                                                                      |
+| `src/components/museum/ShelfFrame`, `WorkShelf`, `SeriesShelf`, `ShelfGrid`, `AreaRoom` | D-18 en el público: alto de obra = `--work-rows` × `--work-unit` (`100cqh / --shelf-rows`); el `transform` solo traslada. `ShelfGrid`: filas fijas (`grid-auto-rows: var(--row-unit)`), cartela recortada, `ShelfTextCell` exportado. `AreaRoom` acepta `grid`                                   |
+| `src/server/queries/shared.ts`                                                          | `isDrawable`: un estante dibujado (V-07) se dibuja con sus partes aunque no tenga estados (antes se descartaba)                                                                                                                                                                                  |
+| `tests/helpers/edit-room.ts`, `seedUser.ts`                                             | `seedEditRoom(slug, name, { textRight })`: cartela a la derecha para probar choques; usuarios `editGridUser`, `editItemUser`, `editPanelUser`                                                                                                                                                    |
+
+### Dónde se aplica cada regla (P3.T4)
+
+| Criterio               | Dónde                                                                          | Test                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| AC-edit-20             | `GridEditor` (config RGL, mismos renderizadores, manijas e/w/s/se/sw)          | `GridEditor.test`, `GridEditor.drop.test`, `layout.test`, `edit-grid.e2e`                         |
+| AC-edit-21 / AC-dom-09 | `onDrag` (marca `data-invalid`) y `onDragStop` (despacha; si rechaza, remonta) | `GridEditor.drop.test`, `edit-grid.e2e`                                                           |
+| AC-edit-22             | capa de cartelas ancladas (`cellBox`), cartela libre = ítem `text:{id}`        | `GridEditor.test`, `GridEditor.drop.test`, `layout.test`, `edit-grid.e2e`                         |
+| AC-edit-23             | teclado de `AreaEditor` sobre la grilla                                        | `AreaEditor.test`, `GridEditor.test`                                                              |
+| AC-edit-30             | `ItemAdjuster`, `ItemScaleControl`, `preview.ts`                               | `ItemAdjuster.test`, `preview.test`, `edit-item.e2e`                                              |
+| AC-edit-31             | `ShelfPanel` (tipo de estante)                                                 | `ShelfPanel.test`, `edit-panel.e2e`, `queries-area-edit.int` (F-12)                               |
+| AC-edit-32 / D-14      | `SeriesControls`                                                               | `ShelfPanel.test`, `edit-panel.e2e`                                                               |
+| AC-edit-34 / D-16      | `ShelfGrid.module.css`, `ShelfTextCell`, `useRoomWarnings`                     | `ShelfGrid.test`, `GridEditor.test`, `useRoomWarnings.test`, `ShelfPanel.test`                    |
+| AC-edit-35 / D-18      | `ShelfFrame` (`--work-unit`), `workRows`                                       | `work-size.test`, `ShelfFrame.test`, `ItemAdjuster.test`, `GridEditor.drop.test`, `edit-grid.e2e` |
+| AC-edit-36 / D-18      | `findOverlaps`, `useRoomWarnings`, `ShelfPanel`                                | `work-size.test`, `useRoomWarnings.test`, `ShelfPanel.test`, `edit-item.e2e`                      |
+| AC-edit-37 / AC-dom-68 | `minShelfColumns`, `shelfMinColumns`, reducer (`tooNarrow`), `minW`, panel     | `work-size.test`, `reducer.test`, `layout.test`, `ShelfPanel.test`, `edit-grid.e2e`               |
+| AC-edit-38 / V-07      | `ShelfFrame.module.css` (puntas que se achican, pista recortada)               | `ShelfFrame.test`, `edit-grid.e2e`                                                                |
+| AC-edit-44 / A-45      | `editorRegistry`                                                               | `editorRegistry.test`                                                                             |
+| AC-dom-13/16/18        | `reconcileItems`                                                               | `series.test`, `shelves.int`, `series.int`, `queries-area.int`, `queries-area-edit.int`           |
+| F-06                   | "Quitar estante" del panel (`REMOVE_SHELF`)                                    | `ShelfPanel.test`, `edit-panel.e2e`                                                               |
+
+### Desvíos de la spec (P3.T4)
+
+- **Panel.** Fijo a un costado, arranca del lado opuesto al estante y se pasa al otro con un botón; no se arrastra libremente.
+- **Tipo de estante.** `<select>` con los nombres, sin miniaturas.
+- **Carrusel.** No entra en P3.T4 (no es chico: necesita `--row-headroom` calculado en el servidor). Queda para P3.T7; el editor ya avisa cuando las obras no entran a lo ancho.
+- **Escala en el arrastre de la manija.** El arrastre solo corre la obra; la escala se cambia con `+`/`-` o desde el panel.
+
+### Trampas encontradas (P3.T4)
+
+- **react-grid-layout guarda su layout interno** y solo lo reemplaza si cambian las props (`deepEqual`). Para volver atrás un suelto inválido se remonta con `key={epoch}`.
+- **`useContainerWidth` en jsdom da 0.** Los tests de componente fijan `clientWidth` a 1280 (o reemplazan la librería por una de mentira para llamar `onDragStop`).
+- **El CSS de react-grid-layout no se importa:** el módulo propio estiliza `.react-grid-placeholder` y `.react-resizable-handle-*` con `:global(...)` y solo tokens.
+- **La unidad de la obra:** `container-type: size` en el estante y `--work-unit: calc(100cqh / var(--shelf-rows))`; en escritorio es igual a `--row-unit`, en celular sigue a la celda con zoom.
+- **Manijas antes de cargar la imagen:** miden 0; se vuelven a medir con el evento `load` (captura) y `ResizeObserver`. Un arrastre sobre una caja de ancho 0 no corre nada.
+- **El panel tapaba las manijas** del estante seleccionado si estaba del mismo lado: arranca del lado opuesto.
+- **Estantes dibujados sin estados** (como el del seed) no se dibujaban: `isDrawable` pedía estados. Ahora alcanza con alguna parte (`shelfParts`).
+
+### Arreglos tras la prueba del dueño (2026-12-08): estante angosto y cartela debajo
+
+Con un estante de obra achicado a ~4 columnas y la cartela debajo:
+
+1. **El dibujo del estante era más ancho que su caja.** Causa: las puntas del estante dibujado (`.cap`) eran `flex: none` con su ancho natural; en un estante angosto las dos puntas juntas medían más que la celda y la pista se salía. Arreglo: las puntas se achican hasta la mitad (`flex: 0 1 auto; min-width: 0; max-width: 50%`, `object-fit: cover` recortando hacia adentro) y la pista del estante dibujado tiene `overflow: hidden` de red de seguridad (AC-edit-38).
+2. **La obra se salía de la caja.** Causa: nada impedía un estante más angosto que su obra (con D-18 la obra tiene tamaño propio). Arreglo (AC-edit-37, AC-dom-68): `minShelfColumns` (obra más ancha: `filas × proporción × 24/32` + 0,375 columnas del marco por código, que es `content-box` y suma 16 px) es el `minW` de react-grid-layout y lo valida el reducer en `MOVE_RESIZE` (mouse y teclado) y en `ADJUST_ITEM`/`RESET_ITEM`. Agrandar una obra que no entra se **rechaza** con el motivo (más limpio que agrandar el estante solo, que podría chocar con otro). Solo cuando el gesto empeora: un estante guardado angosto no bloquea los demás gestos; el panel muestra el mínimo y avisa. No cuenta `offsetX` (correr la obra es a propósito).
+3. **La cartela cortada a mitad de renglón y sin relleno abajo.** Causa: la caja de 2 filas (80 px a 1280) tenía 40 px de relleno fijo (8 + 8 de la caja, 12 + 12 de la cartela) y renglones de 22,5 px: el texto se cortaba donde caía. Arreglo (D-16): renglón = media fila, rellenos = un renglón en total, `-webkit-line-clamp: 2h − 1` (`textLines`) con "…"; la letra sigue a la fila (`clamp(0.75rem, 0.36 × fila, 1.125rem)`). La caja no crece (filas fijas). El alto no es configurable aparte: sale de la ubicación (debajo = 2 filas = 3 renglones). "Texto recortado" mide el alto natural sacando el recorte un instante (`textOverflows`).
+4. **Bugs que salieron al probarlo:** (a) soltar una manija de tamaño hacía un `click` fuera del dibujo del estante que lo deseleccionaba (y el teclado dejaba de andar); ahora un clic dentro de un ítem de la grilla lo selecciona. (b) Motion a veces no avisa `onDragEnd` si se suelta en el mismo cuadro del último movimiento y la obra quedaba corrida a medias; la manija confirma también en su `pointerup` (una sola vez) con los valores de Motion.

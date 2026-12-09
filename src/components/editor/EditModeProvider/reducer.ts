@@ -6,6 +6,9 @@
  * - Antes de empujar un estado, el estante que cambió se valida con el dominio (límites de la grilla
  *   y choques con estantes y cartelas). Si no vale, el estado no cambia y queda el mensaje del
  *   `DomainError`. El servidor vuelve a validar todo al guardar (P3.T5).
+ * - D-18 / AC-dom-68: un estante no puede quedar más angosto que su obra más ancha. Se mira solo
+ *   cuando el gesto lo empeora (achicar el estante o agrandar una obra): un estante guardado que ya
+ *   era angosto no bloquea los demás gestos.
  * - `dirty` no se guarda: se deriva de `layoutDiff(baseline, present)`.
  * - `SELECT` y `TOGGLE_VISITOR` no entran al historial.
  *
@@ -22,9 +25,15 @@ import {
   type SavedShelf,
 } from '@/domain/layout-diff'
 import { reconcileItems } from '@/domain/series'
+import { clampOffset, clampScale } from '@/domain/work-size'
 import type { GridRect, ShelfItem } from '@/domain/types'
 import type { AreaEditState } from '@/server/queries/area-edit'
-import type { EditShelf } from '@/server/queries/project-shelf'
+import {
+  assertViewFits,
+  projectShelf,
+  shelfMinColumns,
+  type EditShelf,
+} from '@/server/queries/project-shelf'
 
 export type EditLayout = EditShelf[]
 
@@ -84,13 +93,16 @@ export type EditAction =
 /** Límite del historial (decisión 3: 100 pasos, uno por gesto). */
 export const HISTORY_LIMIT = 100
 
-/** A-11: escala de una obra en su estante. */
-export const SCALE_MIN = 0.2
-export const SCALE_MAX = 3
-export const SCALE_STEP = 0.05
-/** A-11: corrimiento en % de la caja de la obra. */
-export const OFFSET_LIMIT = 100
-export const OFFSET_STEP = 0.5
+// A-11 / D-18: rangos y recortes de escala y corrimiento (viven en el dominio)
+export {
+  clampOffset,
+  clampScale,
+  OFFSET_LIMIT,
+  OFFSET_STEP,
+  SCALE_MAX,
+  SCALE_MIN,
+  SCALE_STEP,
+} from '@/domain/work-size'
 
 let messageSeq = 0
 
@@ -212,20 +224,53 @@ function assertShelfValid(layout: EditLayout, id: number, catalog: EditState['ca
 
 // ------------------------------------------------------------ helpers
 
+/**
+ * D-18 / AC-dom-68: el motivo por el que `next` (el estante después del gesto) es más angosto que su
+ * obra más ancha, o `null`. Solo si el gesto empeora las cosas respecto de `before`: achica el
+ * estante o agranda el mínimo (escala). `label` nombra lo que no entra.
+ */
+function tooNarrow(
+  before: EditShelf,
+  next: EditShelf,
+  catalog: EditState['catalog'],
+  label: string,
+): string | null {
+  const view = projectShelf(next, catalog, 'editor')
+  if (!view) return null
+  const prev = projectShelf(before, catalog, 'editor')
+  const worse =
+    next.grid.w < before.grid.w || (prev !== null && shelfMinColumns(view) > shelfMinColumns(prev))
+  if (!worse) return null
+  try {
+    assertViewFits(view, next.grid.w, label)
+    return null
+  } catch (error) {
+    if (!isDomainError(error)) throw error
+    return error.message
+  }
+}
+
+/** D-18: agrandar una obra que ya no entraría en su estante (escala o "Restablecer" a 1). */
+function itemTooNarrow(
+  state: EditState,
+  id: number,
+  work: number,
+  next: EditLayout,
+): string | null {
+  const before = findShelf(state, id)
+  const after = next.find((s) => s.id === id)
+  if (!before || !after) return null
+  const title = state.catalog.works[work]?.title
+  return tooNarrow(before, after, state.catalog, title ? `«${title}»` : 'La obra')
+}
+
+/** Rechazo de un gesto: el estado no cambia y queda el motivo. */
+const reject = (state: EditState, text: string): EditState => ({
+  ...state,
+  message: message('error', text),
+})
+
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
-
-const roundTo = (value: number, step: number) => Math.round(value / step) * step
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
-
-/** A-11: escala en [0,2; 3] en pasos de 0,05 (sin errores de coma flotante). */
-export function clampScale(value: number): number {
-  return Number(clamp(roundTo(value, SCALE_STEP), SCALE_MIN, SCALE_MAX).toFixed(2))
-}
-
-/** A-11: corrimiento en [-100; 100] % en pasos de 0,5. */
-export function clampOffset(value: number): number {
-  return clamp(roundTo(value, OFFSET_STEP), -OFFSET_LIMIT, OFFSET_LIMIT)
-}
 
 function updateShelf(
   layout: EditLayout,
@@ -290,6 +335,14 @@ export function editReducer(state: EditState, action: EditAction): EditState {
       const shelf = findShelf(state, action.id)
       if (!shelf) return state
       const next = updateShelf(present(state), action.id, (s) => ({ ...s, grid: action.grid }))
+      // D-18: el estante no se achica por debajo de su obra
+      const narrow = tooNarrow(
+        shelf,
+        { ...shelf, grid: action.grid },
+        state.catalog,
+        `«${shelfLabel(shelf, state.catalog)}»`,
+      )
+      if (narrow) return reject(state, narrow)
       return commit(state, next, {
         validate: action.id,
         ok: describePosition(shelfLabel(shelf, state.catalog), action.grid),
@@ -355,12 +408,17 @@ export function editReducer(state: EditState, action: EditAction): EditState {
         new Set(action.works).size === action.works.length &&
         action.works.every((w) => series.works.includes(w))
       if (!sameSet) return state
+      // el orden nuevo manda: se arman los items en ese orden (conservando su ajuste) y se
+      // reconcilian con la serie (AC-dom-13: orden del estante, nada ajeno)
       return commit(
         state,
-        updateShelf(present(state), action.id, (s) => ({
-          ...s,
-          items: reconcileItems(action.works, s.items),
-        })),
+        updateShelf(present(state), action.id, (s) => {
+          const byWork = new Map(s.items.map((i) => [i.work, i]))
+          const ordered = action.works.map(
+            (work) => byWork.get(work) ?? { work, scale: 1, offsetX: 0, offsetY: 0 },
+          )
+          return { ...s, items: reconcileItems(series.works, ordered) }
+        }),
       )
     }
 
@@ -375,6 +433,8 @@ export function editReducer(state: EditState, action: EditAction): EditState {
           offsetY: action.offsetY === undefined ? item.offsetY : clampOffset(action.offsetY),
         })),
       }))
+      const narrow = itemTooNarrow(state, action.id, action.work, next)
+      if (narrow) return reject(state, narrow)
       return commit(state, next)
     }
 
@@ -388,6 +448,8 @@ export function editReducer(state: EditState, action: EditAction): EditState {
           offsetY: 0,
         })),
       }))
+      const narrow = itemTooNarrow(state, action.id, action.work, next)
+      if (narrow) return reject(state, narrow)
       return commit(state, next)
     }
 
@@ -475,4 +537,17 @@ export function editReducer(state: EditState, action: EditAction): EditState {
       return exhaustive
     }
   }
+}
+
+/**
+ * Sin tocar el estado: el motivo por el que el dominio rechazaría `action`, o `null` si se acepta
+ * (o no cambia nada). Lo usa el `GridEditor` para marcar en vivo una posición inválida mientras se
+ * arrastra y para volver atrás react-grid-layout cuando se suelta en un lugar inválido (AC-edit-21).
+ */
+export function rejection(state: EditState, action: EditAction): string | null {
+  const next = editReducer(state, action)
+  if (next.history !== state.history) return null
+  return next.message && next.message !== state.message && next.message.tone === 'error'
+    ? next.message.text
+    : null
 }

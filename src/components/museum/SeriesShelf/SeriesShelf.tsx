@@ -1,4 +1,7 @@
-/** Estante de serie (D-14): primeras `maxVisible` obras, título y "ver toda la serie (N)". */
+/**
+ * Estante de serie (D-14): primeras `maxVisible` obras, título y "ver toda la serie (N)".
+ * D-18: cada obra con su tamaño propio (no se reparte el ancho del estante entre las obras).
+ */
 
 import Link from 'next/link'
 
@@ -32,6 +35,7 @@ export function SeriesShelf({ shelf, areaSlug, priority = false }: SeriesShelfPr
       </h3>
       <ShelfFrame
         shelfType={shelf.shelfType}
+        rows={shelf.grid.h}
         mode="scroll"
         entries={shelf.works.map((work, i) => ({
           key: work.id,
@@ -42,7 +46,7 @@ export function SeriesShelf({ shelf, areaSlug, priority = false }: SeriesShelfPr
             <WorkLink
               work={work}
               href={workHref(work.slug, series.slug)}
-              columns={Math.max(1, Math.round(shelf.grid.w / Math.max(1, shelf.works.length)))}
+              grid={shelf.grid}
               priority={priority && i === 0}
             />
           ),

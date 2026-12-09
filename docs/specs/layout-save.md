@@ -76,14 +76,15 @@ type SaveErrorCode =
 
 **Dónde viven:** en el global `site` ("Sitio", grupo de admin "Ajustes"), en un grupo nuevo **`limits`** ("Límites del editor y las salas"):
 
-| Campo               | Qué limita                                                             | Por defecto | Rango permitido |
-| ------------------- | ---------------------------------------------------------------------- | ----------- | --------------- |
-| `maxShelvesPerArea` | estantes por sala en un guardado                                       | 300         | 1–1000          |
-| `maxItemsPerShelf`  | items (obras ajustadas) por estante en un guardado                     | 500         | 1–1000          |
-| `shelfMaxWorks`     | obras a la vez en un estante de serie antes de pasar a carrusel (D-17) | 6           | 3–12            |
+| Campo               | Qué limita                                         | Por defecto | Rango permitido |
+| ------------------- | -------------------------------------------------- | ----------- | --------------- |
+| `maxShelvesPerArea` | estantes por sala en un guardado                   | 300         | 1–1000          |
+| `maxItemsPerShelf`  | items (obras ajustadas) por estante en un guardado | 500         | 1–1000          |
+
+_Cambio del 2026-12-08 (D-18):_ se quitó `shelfMaxWorks` (obras a la vez antes del carrusel). Con D-18 cada obra tiene su propio tamaño y el carrusel aparece por desborde, sin un número fijo (`shelf-carousel.md`). No llegó a existir en el código: no hay migración que deshacer.
 
 - `src/lib/limits.ts` (puro) tiene **solo** los valores por defecto y los rangos (`DEFAULT_LIMITS`, `LIMIT_BOUNDS`): los usan los campos del global (`defaultValue`, `min`, `max`) y `getLimits(payload, req?)`, que lee `site.limits` (depth 0), completa lo que falte con los valores por defecto y recorta al rango. Los valores en uso se cambian desde el admin; los rangos protegen el sistema y solo cambian con código.
-- **Por qué el global y no un módulo de configuración:** se ajustan sin deploy y desde el admin; `shelfMaxWorks` es una decisión visual de la artista y tiene que estar a su alcance; el global `site` ya existe y la sala ya lo lee para la metadata. Un módulo de configuración obligaría a un deploy para cada ajuste. El costo: una lectura de `site` por guardado y que la sala etiquete `site` (cambiar el sitio regenera las salas, algo raro).
+- **Por qué el global y no un módulo de configuración:** se ajustan sin deploy y desde el admin; el global `site` ya existe. Un módulo de configuración obligaría a un deploy para cada ajuste. El costo: una lectura de `site` por guardado (la sala ya no lee los límites: sin `shelfMaxWorks` no hace falta la etiqueta `site` por esto).
 - Con los rangos máximos (1000 estantes × pocos items, o pocos estantes × 1000 items) el pedido típico sigue lejos del 1 MB por defecto de las acciones del servidor (`serverActions.bodySizeLimit`), que no se toca. Si un pedido igual lo pasara, Next lo rechaza antes de la acción: el editor lo muestra como "La sala es demasiado grande para guardarla de una vez".
 - Cambiar `limits` es una migración (campos nuevos del global).
 

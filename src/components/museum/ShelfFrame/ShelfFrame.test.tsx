@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -55,7 +58,7 @@ describe('ShelfFrame', () => {
     )
   })
 
-  it('AC-pub-09 / A-11: scale and offset of each item are applied', () => {
+  it('AC-pub-09 AC-area-06 / A-11 D-18: scale sets the own height of each work (rows) and offsets move it', () => {
     const { container } = render(
       <ShelfFrame
         shelfType={shelfType()}
@@ -64,8 +67,39 @@ describe('ShelfFrame', () => {
     )
     const items = container.querySelectorAll<HTMLElement>('[data-shelf-item]')
     expect(items).toHaveLength(2)
-    expect(items[0].style.transform).toBe('translate(10%, -5%) scale(1.5)')
-    expect(items[1].style.transform).toBe('translate(0%, 0%) scale(1)')
+    expect(items[0].style.getPropertyValue('--work-rows')).toBe('4.875')
+    expect(items[0].style.transform).toBe('translate(10%, -5%)')
+    // una obra sin item: escala 1 = 3,25 filas, sin corrimiento
+    expect(items[1].style.getPropertyValue('--work-rows')).toBe('3.25')
+    expect(items[1].style.transform).toBe('translate(0%, 0%)')
+  })
+
+  it('AC-edit-35 AC-car-01 / D-18: the size of a work does not depend on its shelf', () => {
+    const sizes = [2, 4, 9].map((rows) => {
+      const { container } = render(
+        <ShelfFrame shelfType={null} rows={rows} entries={[entry(1, { scale: 2 })]} />,
+      )
+      const root = container.firstElementChild as HTMLElement
+      expect(root.style.getPropertyValue('--shelf-rows')).toBe(String(rows))
+      const size = container.querySelector<HTMLElement>('[data-shelf-item]')!.style
+      return size.getPropertyValue('--work-rows')
+    })
+    expect(sizes).toEqual(['6.5', '6.5', '6.5'])
+  })
+
+  it('AC-edit-36 AC-car-01 / D-18: the work unit is shelf height / rows (= --row-unit) and nothing clips a tall work', () => {
+    const css = readFileSync(path.join(__dirname, 'ShelfFrame.module.css'), 'utf8')
+    expect(css).toMatch(/container-type:\s*size/)
+    expect(css).toMatch(/--work-unit:\s*calc\(100cqh \/ var\(--shelf-rows\)\)/)
+    expect(css).toMatch(/height:\s*calc\(var\(--work-unit\) \* var\(--work-rows\)\)/)
+    // la fila de obras no tiene `top`: crece hacia arriba desde la línea de apoyo
+    const items = /\.items \{[^}]*\}/.exec(css)![0]
+    expect(items).not.toMatch(/\btop:/)
+    // reparto parejo con márgenes automáticos (sin cortar el principio si desborda)
+    expect(css).toMatch(/margin-inline-start:\s*auto/)
+    // solo el dibujo del estante se recorta a su celda (AC-edit-38), nunca las obras
+    const clipped = [...css.matchAll(/([^{}]+)\{[^}]*overflow:\s*hidden/g)].map((m) => m[1]!.trim())
+    expect(clipped).toEqual([expect.stringMatching(/\.root\[data-shelf-source='drawn'\] \.track$/)])
   })
 
   it('AC-pub-09 / V-07: without a shelf type the code plank (tokens) is drawn and works rest on its top edge', () => {
@@ -94,5 +128,32 @@ describe('ShelfFrame', () => {
     const { container } = render(<ShelfFrame shelfType={shelfType()} entries={[entry(1)]} />)
     expect(container.querySelector('[data-part="track"]')!.getAttribute('aria-hidden')).toBe('true')
     expect(container.querySelector('ul > li')).not.toBeNull()
+  })
+
+  it('AC-edit-38 V-07: the drawn shelf is exactly as wide as its cell (end caps shrink, never push it out)', () => {
+    const css = readFileSync(path.join(__dirname, 'ShelfFrame.module.css'), 'utf8')
+    const rule = (selector: string) =>
+      css.slice(css.indexOf(`${selector} {`), css.indexOf('}', css.indexOf(`${selector} {`)))
+    // la pista ocupa la celda y nada más
+    expect(rule('.track')).toMatch(/inset-inline: 0;/)
+    expect(css).toMatch(/\.root\[data-shelf-source='drawn'\] \.track \{\s*overflow: hidden;/)
+    // las puntas pueden achicarse (no `flex: none`) y como mucho miden la mitad
+    const cap = rule('.cap')
+    expect(cap).toMatch(/flex: 0 1 auto;/)
+    expect(cap).toMatch(/min-width: 0;/)
+    expect(cap).toMatch(/max-width: 50%;/)
+    expect(cap).not.toMatch(/flex: none/)
+    const { container } = render(
+      <ShelfFrame
+        shelfType={visual(9, [], {
+          category: 'shelf',
+          shelfParts: { left: media(1), middle: media(2), right: media(3), supportLineY: 40 },
+        })}
+        entries={[]}
+      />,
+    )
+    expect(
+      [...container.querySelectorAll('img[data-part]')].map((i) => i.getAttribute('data-part')),
+    ).toEqual(['left', 'right'])
   })
 })
