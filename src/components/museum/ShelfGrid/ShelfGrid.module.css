@@ -61,6 +61,8 @@
 
   /* D-16: la caja de la cartela es la de sus celdas; lo que no entra termina en "…" */
   .text {
+    /* AC-edit-24: el relleno cuenta dentro de la caja de las celdas (igual en público y en edición) */
+    box-sizing: border-box;
     padding: var(--text-pad) var(--space-2);
     overflow: hidden;
   }
@@ -86,6 +88,8 @@
 
 /* La caja de la cartela en el editor (posición absoluta, ≥ 1024 px): misma caja y mismos renglones. */
 .text[data-placed] {
+  /* AC-edit-24: con alto y ancho explícitos, sin esto el relleno agrandaba la caja respecto de la pública */
+  box-sizing: border-box;
   position: absolute;
   padding: var(--text-pad) var(--space-2);
   overflow: hidden;

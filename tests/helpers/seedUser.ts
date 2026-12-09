@@ -84,6 +84,20 @@ export const editConflictUser = {
   password: 'test-editora-conflicto',
 }
 
+/** Usuario de `edit-parity.e2e` (P3.T6: paridad edición/público, AC-edit-24). */
+export const editParityUser = {
+  name: 'Editora paridad',
+  email: 'editora-paridad-e2e@test.dev',
+  password: 'test-editora-paridad',
+}
+
+/** Usuario de `draft.e2e` (P3.T6: Draft Mode, AC-edit-08 y AC-pub-19). */
+export const editDraftUser = {
+  name: 'Editora borrador',
+  email: 'editora-borrador-e2e@test.dev',
+  password: 'test-editora-borrador',
+}
+
 /**
  * Seeds a test user for e2e admin tests.
  */

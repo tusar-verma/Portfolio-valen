@@ -233,3 +233,30 @@ Respuestas a las preguntas abiertas del arreglo anterior (`design.md` D-18, `edi
 
 - Una obra muy chica (escala 0,2 = 0,56 filas) es casi todo marco: 0,4 filas de marco y 0,16 de imagen.
 - `workImageSizes` sigue usando `filas × proporción` (incluye el marco): pide una imagen apenas más grande de lo necesario, sin efecto visible.
+
+## P3.T6: e2e de la fase 3
+
+### Mapa de cobertura e2e (modo edición)
+
+| Criterio                         | Spec e2e                                                                                                                                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-edit-01, 03                   | `edit-enter.e2e`                                                                                                                                                                            |
+| AC-edit-05, 06, 14, 15           | `edit-mode.e2e`                                                                                                                                                                             |
+| AC-edit-07                       | `budget.e2e` (el visitante no baja código del editor)                                                                                                                                       |
+| AC-edit-08, AC-pub-19            | `draft.e2e` (nuevo): `Cache-Control` sin caché; un cambio sin invalidar se ve solo en edición; obra en borrador con su badge solo para la editora; la cookie sin sesión no suma nada (A-50) |
+| AC-edit-13, 16                   | `edit-guard.e2e`                                                                                                                                                                            |
+| AC-edit-21, 23, 25, 35, 37, 38   | `edit-grid.e2e`                                                                                                                                                                             |
+| AC-edit-24, AC-edit-34 (paridad) | `edit-parity.e2e` (nuevo)                                                                                                                                                                   |
+| AC-edit-30, 36, 39               | `edit-item.e2e`, `edit-item-drag.e2e`                                                                                                                                                       |
+| AC-edit-31, 32, 34               | `edit-panel.e2e`                                                                                                                                                                            |
+| AC-edit-33 (F-06), AC-edit-40    | `edit-flow.e2e`                                                                                                                                                                             |
+| AC-edit-41                       | `edit-conflict.e2e`                                                                                                                                                                         |
+| AC-edit-43                       | `a11y.e2e`                                                                                                                                                                                  |
+
+### Paridad: cajas, no capturas
+
+`edit-parity.e2e` mide, a 1280 y 1440 px y sin selección, la caja (relativa a la grilla) de cada estante, cartela e imagen de obra en la sala pública y en modo edición, y exige ±1 px y las mismas cajas en los dos. No hay línea base de píxeles: dependería del antialiasing de fuentes de cada sistema operativo (la de Windows fallaría en el CI de Linux) y cualquier cosa que cambie píxeles mueve alguna de esas cajas. También compara el recorte de la cartela (`-webkit-line-clamp`). El avance del carrusel (`shelf-carousel.md`) queda para P3.T7: todavía no existe; el estante de serie se compara en su posición inicial.
+
+### Bug encontrado por la paridad
+
+La cartela (`.text`) tenía `box-sizing: content-box` con relleno. En edición (posición absoluta con alto y ancho explícitos) la caja medía el alto de sus celdas **más** el relleno vertical (165,75 px en vez de 156 a 1280 px); en público, `width: 100%` hacía lo mismo con el ancho (16 px de más, tapando parte de la columna vecina). Arreglo: `box-sizing: border-box` en `.text` y `.text[data-placed]` (`ShelfGrid.module.css`): la caja es la de sus celdas en los dos modos (D-16). `textLines` ya contaba el relleno dentro de la caja, así que los renglones no cambian.
