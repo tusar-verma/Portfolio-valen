@@ -152,7 +152,13 @@
 
 /* Celular: las obras de una serie se desplazan de costado dentro del estante (el estante no cambia). */
 @media (max-width: 767.98px) {
+  /*
+   * `overflow-x: auto` obliga a recortar también en vertical, así que la fila de desplazamiento
+   * ocupa toda la caja del estante (`top: 0`): una obra corrida hacia arriba dentro de su área
+   * (D-18) se ve entera en vez de cortarse a la altura de la obra más alta.
+   */
   .root[data-mode='scroll'] .items {
+    top: 0;
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-x: contain;
