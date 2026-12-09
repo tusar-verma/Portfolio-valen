@@ -1,6 +1,6 @@
 /** Grilla de la sala (A-07', A-31, D-03): CSS Grid de 24 columnas, DOM en orden de lectura. */
 
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import { getBlock, renderBlock } from '../lib/blockRegistry'
 import { ShelfText } from '../ShelfText'
@@ -14,6 +14,12 @@ export interface ShelfGridProps {
   areaSlug: string
   /** Cuántos estantes (los primeros en orden de lectura) llevan imagen `priority`. Por defecto 2. */
   priorityCount?: number
+  /**
+   * Envoltorio opcional del dibujo de cada estante, dentro de su celda (la celda y su posición no
+   * cambian). Lo usa el modo edición para el foco, la selección y los badges (A-43: mismo
+   * renderizador); el museo público no lo pasa.
+   */
+  wrapShelf?: (shelf: ShelfView, node: ReactNode) => ReactNode
 }
 
 /**
@@ -39,17 +45,18 @@ export function cellStyle(rect: GridRect): CSSProperties {
  * Con ≥ 768 px cada celda se ubica por `--grid-column` / `--grid-row`; con menos, una columna.
  * Un `kind` sin renderizador no se dibuja (A-45).
  */
-export function ShelfGrid({ shelves, areaSlug, priorityCount = 2 }: ShelfGridProps) {
+export function ShelfGrid({ shelves, areaSlug, priorityCount = 2, wrapShelf }: ShelfGridProps) {
   return (
     <div className={styles.wrap}>
       <div className={styles.grid} data-columns={24}>
         {readingOrder(shelves).map((shelf, index) => {
           if (!getBlock(shelf.kind)) return renderBlock({ shelf, areaSlug, priority: false })
           const text = shelf.text
+          const block = renderBlock({ shelf, areaSlug, priority: index < priorityCount })
           return (
             <div key={shelf.id} className={styles.group} data-shelf-id={shelf.id}>
               <div className={styles.shelf} data-kind={shelf.kind} style={cellStyle(shelf.grid)}>
-                {renderBlock({ shelf, areaSlug, priority: index < priorityCount })}
+                {wrapShelf ? wrapShelf(shelf, block) : block}
               </div>
               {text ? (
                 <div

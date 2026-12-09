@@ -423,16 +423,8 @@ export function toWorkCard(work: Row<Work>, media: Map<number, MediaView>): Work
 
 // ---------------------------------------------------------------- richText
 
-/** Un richText vacío: sin hijos, o solo párrafos sin contenido. */
-export function isRichTextEmpty(value: unknown): boolean {
-  const root = (value as { root?: { children?: unknown[] } } | null | undefined)?.root
-  const children = root?.children
-  if (!children || children.length === 0) return true
-  return children.every((c) => {
-    const node = c as { type?: string; children?: unknown[] }
-    return node.type === 'paragraph' && (node.children ?? []).length === 0
-  })
-}
+/** Un richText vacío (vive en `project-shelf.ts`, que el cliente también usa). */
+export { isRichTextEmpty } from './project-shelf'
 
 /** Filtro `id in [...]`. */
 export function idIn(values: number[]): Where {

@@ -6,6 +6,15 @@ body {
   font-family: var(--font-text);
 }
 
+/*
+ * Modo edición (edit-mode.md, Barra): la barra fija arriba mide --edit-bar-h; la navegación del
+ * museo y los saltos de ancla se corren debajo. Sin barra, la variable no existe (vale 0).
+ */
+html:has([data-edit-bar]) {
+  --edit-bar-h: 3rem;
+  scroll-padding-top: var(--edit-bar-h);
+}
+
 h1,
 h2,
 h3 {

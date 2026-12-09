@@ -4,11 +4,13 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * AC-theme-14: ningún archivo de `src/components/museum/**` escribe un color o una fuente a mano.
+ * AC-theme-14: ningún archivo de `src/components/museum/**` ni del modo edición
+ * (`src/components/editor/**`, que se dibuja sobre el museo) escribe un color o una fuente a mano.
  * Todo sale de los tokens (`var(--…)`, theme.md).
  */
-// Los archivos viven en museum/lib/: se escanea todo museum/ (css y tsx de cada componente).
-const root = path.join(__dirname, '..')
+// Este archivo vive en museum/lib/: se escanea todo museum/ y editor/ (css y tsx de cada componente).
+const root = path.join(__dirname, '..', '..')
+const roots = [path.join(root, 'museum'), path.join(root, 'editor')]
 
 function files(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -17,7 +19,9 @@ function files(dir: string): string[] {
   })
 }
 
-const scanned = files(root).filter((f) => /\.(tsx|css)$/.test(f) && !/\.test\.tsx$/.test(f))
+const scanned = roots
+  .flatMap(files)
+  .filter((f) => /\.(tsx|css)$/.test(f) && !/\.test\.tsx$/.test(f))
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/
 const FUNCTIONAL = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/i
@@ -35,6 +39,7 @@ describe('no color or font literals in the museum components', () => {
     expect(scanned.length).toBeGreaterThan(10)
     expect(scanned.some((f) => f.endsWith('.css'))).toBe(true)
     expect(scanned.some((f) => f.endsWith('.tsx'))).toBe(true)
+    expect(scanned.some((f) => f.includes(`${path.sep}editor${path.sep}`))).toBe(true)
   })
 
   it.each(scanned.map((f) => [path.relative(root, f), f]))(

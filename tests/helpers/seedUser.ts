@@ -28,6 +28,20 @@ export const editUser = {
   password: 'test-editora',
 }
 
+/** Usuario de `edit-mode.e2e` (cada spec en paralelo, el suyo). */
+export const editModeUser = {
+  name: 'Editora sala',
+  email: 'editora-sala-e2e@test.dev',
+  password: 'test-editora-sala',
+}
+
+/** Usuario de `edit-guard.e2e`. */
+export const editGuardUser = {
+  name: 'Editora guarda',
+  email: 'editora-guarda-e2e@test.dev',
+  password: 'test-editora-guarda',
+}
+
 /**
  * Seeds a test user for e2e admin tests.
  */

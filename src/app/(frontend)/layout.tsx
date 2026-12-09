@@ -4,6 +4,8 @@
  * - Fuentes de la lista cerrada con `next/font` (se sirven desde el propio sitio).
  * - `MotionProvider` respeta "reducir movimiento" (D-05); `ViewTransitionBoundary`, el giro de puertas (D-06).
  * - Metadata base: título `%s · {site.title}` y descripción del sitio.
+ * - Modo edición: `EditModeSlot` en su propio `<Suspense>` dibuja la barra "solo navegación" de las
+ *   páginas que no se editan (edit-mode.md, decisión 7). Sin Draft Mode no dibuja nada.
  */
 
 import type { Metadata, Viewport } from 'next'
@@ -15,8 +17,9 @@ import {
   Playfair_Display,
   Source_Sans_3,
 } from 'next/font/google'
-import React from 'react'
+import React, { Suspense } from 'react'
 
+import { EditModeSlot } from '@/components/editor/EditModeSlot'
 import { MotionProvider } from '@/components/museum/MotionProvider'
 import { TiltController } from '@/components/museum/TiltController'
 import { ViewTransitionBoundary } from '@/components/museum/ViewTransitionBoundary'
@@ -98,6 +101,9 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   return (
     <html lang="es" data-theme={theme.preset} className={fontClasses} style={style}>
       <body className="ctx-wall">
+        <Suspense fallback={null}>
+          <EditModeSlot />
+        </Suspense>
         <MotionProvider>
           <ViewTransitionBoundary>{props.children}</ViewTransitionBoundary>
           <TiltController />

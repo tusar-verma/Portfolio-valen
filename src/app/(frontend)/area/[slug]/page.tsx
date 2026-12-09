@@ -3,19 +3,31 @@
  * - `generateStaticParams` con los slugs de las áreas activas (`__vacio__` si no hay: 404).
  * - `await params` DENTRO de `<Suspense>`; el componente `'use cache'` etiqueta lo que lee.
  * - `notFound()` FUERA del componente cacheado; el 404 también lleva etiquetas (`areas`).
+ *
+ * Modo edición (spec `edit-mode.md`, "Cómo se renderiza en modo edición"; A-41', A-50, R-16):
+ * dentro del mismo `<Suspense>` se lee `draftMode()`. Durante el prerender vale `false` sin volver
+ * dinámica la ruta, así que el visitante sigue recibiendo la sala prerenderizada. Con Draft Mode:
+ * - se vuelve a validar la sesión (`getEditor()`, fuera de todo `'use cache'`);
+ * - sin sesión: la sala pública + la barra "Tu sesión venció";
+ * - con sesión: `loadAreaEditState` (sin caché, ve borradores) → `EditModeProvider` + `AreaEditor`.
  */
 
 import config from '@payload-config'
 import type { Metadata } from 'next'
 import { cacheLife, cacheTag } from 'next/cache'
+import { draftMode } from 'next/headers'
+import { connection } from 'next/server'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { Suspense } from 'react'
 
+import { LazyAreaEditor, LazyEditStatusBar } from '@/components/editor/EditorEntry'
 import { AreaRoom } from '@/components/museum/AreaRoom'
 import { MAIN_ID, MuseumNav } from '@/components/museum/MuseumNav'
 import { firstText, richTextToPlain, truncate } from '@/lib/plain-text'
+import { getEditor } from '@/server/auth'
 import { loadArea } from '@/server/queries/area'
+import { loadAreaEditState } from '@/server/queries/area-edit'
 import { getSiteMeta } from '@/server/site-meta'
 
 export async function generateStaticParams() {
@@ -67,6 +79,8 @@ export async function generateMetadata(props: PageProps<'/area/[slug]'>): Promis
   }
 }
 
+const BACK_TO_HALL = { href: '/museo', label: '← Sala principal' }
+
 async function CachedArea({ slug }: { slug: string }) {
   'use cache'
   cacheLife('max')
@@ -77,7 +91,7 @@ async function CachedArea({ slug }: { slug: string }) {
   if (!data) return null
   return (
     <>
-      <MuseumNav back={{ href: '/museo', label: '← Sala principal' }} />
+      <MuseumNav back={BACK_TO_HALL} />
       <main id={MAIN_ID}>
         <AreaRoom area={data} />
       </main>
@@ -85,8 +99,46 @@ async function CachedArea({ slug }: { slug: string }) {
   )
 }
 
+/**
+ * Rama de edición: nunca se cachea (lee la sesión). A-50: la cookie de Draft Mode no es una
+ * credencial; sin sesión de Payload se ve la sala pública con la barra "Tu sesión venció".
+ */
+async function EditableArea({ slug }: { slug: string }) {
+  // Nunca en el prefetch en tiempo de ejecución (`partialPrefetching`): la sesión y las consultas
+  // sin caché usan la hora actual y Next lo rechaza ("unstable value `new Date()`").
+  await connection()
+  const editor = await getEditor()
+  if (!editor) {
+    const out = await CachedArea({ slug })
+    if (!out) notFound()
+    return (
+      <>
+        <LazyEditStatusBar kind="expired" />
+        {out}
+      </>
+    )
+  }
+  const payload = await getPayload({ config })
+  // R-16: la editora ve la sala aunque esté cerrada, con borradores y su `status`
+  const state = await loadAreaEditState(
+    payload,
+    { slug },
+    { kind: 'editor', user: editor as unknown as Record<string, unknown> },
+  )
+  if (!state) notFound()
+  console.info(`[edit] render area=${state.area.id} user=${editor.id}`)
+  return (
+    <LazyAreaEditor initial={state}>
+      <MuseumNav back={BACK_TO_HALL} />
+    </LazyAreaEditor>
+  )
+}
+
 async function Area({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
+  // en el prerender vale `false` sin volver dinámica la ruta
+  const { isEnabled } = await draftMode()
+  if (isEnabled) return <EditableArea slug={slug} />
   const out = await CachedArea({ slug })
   if (!out) notFound()
   return out
