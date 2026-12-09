@@ -85,10 +85,37 @@ fnm use                 # Node 26
 pnpm install
 cp .env.example .env    # completar según §2 (o dejar S3_* vacías para usar disco)
 pnpm db:up              # Postgres en Docker
-pnpm dev
+pnpm dev                # la primera vez crea el esquema (schema push)
+pnpm seed               # en otra terminal: provisorios + sala "Pruebas"
 ```
 
-## 5. Verificación y problemas comunes
+## 5. Cargar datos de ejemplo en preview
+
+La base `preview` de Neon arranca vacía. Para cargarle los provisorios y la sala "Pruebas" desde tu PC:
+
+1. **Migrar primero.** El esquema de Neon se crea solo con migraciones, y las corre Vercel en cada deploy: hacé push de la rama y esperá a que el deploy de preview termine bien (Vercel → Deployments). El seed **no** crea tablas.
+2. **Armar `.env.preview.local`** en la raíz (el nombre importa: `.env*.local` está en `.gitignore`, así nunca se commitea). Copiá los valores de Vercel → Settings → Environment Variables → _Preview_ (o `vercel env pull .env.preview.local --environment=preview` si tenés el CLI de Vercel):
+   ```bash
+   DATABASE_URL=...         # la de Neon preview; conviene la directa (DATABASE_URL_UNPOOLED)
+   PAYLOAD_SECRET=...       # el de Preview
+   S3_BUCKET=museo-media-dev
+   S3_ENDPOINT=...
+   S3_ACCESS_KEY_ID=...
+   S3_SECRET_ACCESS_KEY=...
+   S3_REGION=auto
+   NEXT_PUBLIC_MEDIA_URL=... # URL pública de museo-media-dev
+   ```
+   Las `S3_*` son obligatorias acá: sin ellas las imágenes irían a tu disco y la preview no las vería.
+3. **Correr el seed** apuntando a ese archivo:
+   ```bash
+   pnpm seed --env .env.preview.local --remoto
+   ```
+   Imprime `[seed] base: <host>/<base> (remota)`: confirmá que es la de preview. Sin `--remoto` se niega a tocar una base que no es local. Con una base remota corre en modo producción, así Payload no hace _schema push_ sobre Neon.
+4. **Ver los cambios.** Los scripts no revalidan la caché de Next: si la preview ya estaba abierta, hacé un redeploy (o esperá la revalidación) para ver las salas nuevas.
+
+Para producción: lo mismo con las variables de _Production_ y `--sin-demo` (sin la sala "Pruebas"). Es idempotente: correrlo de nuevo no duplica nada.
+
+## 6. Verificación y problemas comunes
 
 | Síntoma                                                  | Causa probable                                                                                                                                                                                                                                                                                                        |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -99,7 +126,7 @@ pnpm dev
 | No llega el mail de recuperación de contraseña           | Revisar spam; en Vercel faltan las cuatro `SMTP_*`/`EMAIL_FROM` (los mails solo se loguean); `SMTP_PASS` es la contraseña de la cuenta en vez de la de aplicación (o la verificación en 2 pasos no está activa); `SMTP_USER` no coincide con la cuenta que generó la contraseña. Ver los logs de la función en Vercel |
 | Login de producción "se cae" tras rotar `PAYLOAD_SECRET` | Esperado: rotar el secreto invalida las sesiones                                                                                                                                                                                                                                                                      |
 
-## 6. Rotar un secreto
+## 7. Rotar un secreto
 
 1. Generar el nuevo valor (token R2 o `PAYLOAD_SECRET`).
 2. Actualizarlo en Vercel (entorno correspondiente) y en tu `.env` si aplica.

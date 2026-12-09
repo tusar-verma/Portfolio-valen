@@ -8,7 +8,7 @@
 import { getPayload } from 'payload'
 
 import config from '../../src/payload.config.js'
-import { writeOpts } from '../../scripts/seed-lib'
+import { writeOpts } from '../../scripts/seed/seed-lib'
 import { assertTestDatabase } from './world'
 
 export interface EditRoom {

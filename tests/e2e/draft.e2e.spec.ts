@@ -10,7 +10,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { getPayload } from 'payload'
 
 import config from '../../src/payload.config.js'
-import { writeOpts } from '../../scripts/seed-lib'
+import { writeOpts } from '../../scripts/seed/seed-lib'
 import { uid } from '../helpers/e2e-api'
 import { cleanupEditRoom, seedEditRoom, type EditRoom } from '../helpers/edit-room'
 import { login } from '../helpers/login'

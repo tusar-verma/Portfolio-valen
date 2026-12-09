@@ -13,6 +13,7 @@ Portfolio artístico con forma de museo interactivo. **Next.js 16 + Payload CMS 
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `pnpm db:up` / `pnpm db:test:up`              | Postgres local (:5434 dev, :5433 test, tmpfs)                                                    |
 | `pnpm dev`                                    | App en http://localhost:3000 (admin en `/admin`)                                                 |
+| `pnpm seed`                                   | Datos de ejemplo: provisorios + sala "Pruebas" (preview: `docs/setup/environment.md` §5)         |
 | `pnpm lint` · `pnpm typecheck`                | Calidad estática                                                                                 |
 | `pnpm test:unit`                              | Dominio y lib (`src/**/*.test.ts`), sin DB                                                       |
 | `pnpm test:comp`                              | Componentes (`src/**/*.test.tsx`, jsdom)                                                         |

@@ -8,8 +8,8 @@
  */
 import type { Payload } from 'payload'
 
-import { HALL_STRIP_Y } from '../src/domain/hall'
-import { slugify } from '../src/domain/slug'
+import { HALL_STRIP_Y } from '../../src/domain/hall'
+import { slugify } from '../../src/domain/slug'
 import { findOne, writeOpts, type Report } from './seed-lib'
 
 /** Lo que escribía el seed viejo (y su valor nuevo). Exportado para los tests. */

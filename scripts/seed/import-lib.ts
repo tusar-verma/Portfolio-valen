@@ -11,7 +11,7 @@ import type { Payload } from 'payload'
 import { parse as parseYaml } from 'yaml'
 import { z } from 'zod'
 
-import { slugify } from '../src/domain/slug'
+import { slugify } from '../../src/domain/slug'
 import { writeOpts, findOne, lexicalFromText } from './seed-lib'
 
 export const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif']

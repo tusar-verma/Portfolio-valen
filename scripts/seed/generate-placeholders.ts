@@ -2,7 +2,7 @@
  * pnpm placeholders:generate
  *
  * Dibuja los assets provisorios (V-09) como SVG en memoria y los rasteriza a WebP con sharp
- * en scripts/assets/placeholders/. El SVG nunca se sube (Media lo rechaza). Determinista:
+ * en scripts/seed/assets/placeholders/. El SVG nunca se sube (Media lo rechaza). Determinista:
  * correrlo de nuevo reescribe los mismos archivos. Dibujos propios: sin licencias de terceros.
  */
 import fs from 'node:fs'
@@ -12,7 +12,6 @@ import sharp from 'sharp'
 
 export const OUT_DIR = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
-  '..',
   'assets',
   'placeholders',
 )

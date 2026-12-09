@@ -100,7 +100,7 @@ El diferimiento tras el commit está probado con tests unitarios, con el spike e
 
 ## `disableRevalidate` para scripts
 
-Los scripts (`seed:placeholders`, `seed:import`) no corren dentro de Next. Toda escritura pasa `context: { disableRevalidate: true }` (`writeOpts()` en `scripts/seed-lib.ts`, ver [`scripts.md`](scripts.md)) y `revalidateTags` sale al principio. Después de correr un script contra producción, las páginas cacheadas se actualizan por su revalidación normal o con un deploy.
+Los scripts (`seed`, `seed:import`) no corren dentro de Next. Toda escritura pasa `context: { disableRevalidate: true }` (`writeOpts()` en `scripts/seed/seed-lib.ts`, ver [`scripts.md`](scripts.md)) y `revalidateTags` sale al principio. Después de correr un script contra producción, las páginas cacheadas se actualizan por su revalidación normal o con un deploy.
 
 ## Guardar el layout: `updateTag` en la acción (P3.T5)
 

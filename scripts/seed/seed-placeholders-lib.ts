@@ -7,8 +7,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { CollectionSlug, Payload } from 'payload'
 
-import { HALL_STRIP_Y } from '../src/domain/hall'
-import { slugify } from '../src/domain/slug'
+import { HALL_STRIP_Y } from '../../src/domain/hall'
+import { slugify } from '../../src/domain/slug'
 import { writeOpts, findOne, newReport, type Report } from './seed-lib'
 import { repairLegacyLayout } from './seed-placeholders-repair'
 
@@ -18,7 +18,7 @@ export const PLACEHOLDERS_DIR = path.join(
   'placeholders',
 )
 
-/** Debe coincidir con `SHELF_SUPPORT_LINE_Y` de scripts/placeholders/generate.ts. */
+/** Debe coincidir con `SHELF_SUPPORT_LINE_Y` de scripts/seed/generate-placeholders.ts. */
 const SUPPORT_LINE_Y = 40
 
 const mediaMark = (file: string) => `Provisorio V-09 · ${file}`
@@ -72,7 +72,7 @@ const visual = (ctx: Ctx, name: string, data: Record<string, unknown>) =>
   }))
 
 export interface SeedOptions {
-  /** Carpeta con los WebP (por defecto scripts/assets/placeholders). */
+  /** Carpeta con los WebP (por defecto scripts/seed/assets/placeholders). */
   dir?: string
 }
 

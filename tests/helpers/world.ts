@@ -7,8 +7,8 @@
 
 import type { CollectionSlug, Payload } from 'payload'
 
-import { seedPlaceholders } from '../../scripts/seed-placeholders-lib'
-import { findOne, writeOpts } from '../../scripts/seed-lib'
+import { seedPlaceholders } from '../../scripts/seed/seed-placeholders-lib'
+import { findOne, writeOpts } from '../../scripts/seed/seed-lib'
 import { WORLD } from './world-slugs'
 
 export function assertTestDatabase(): void {

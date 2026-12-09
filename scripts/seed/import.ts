@@ -1,7 +1,7 @@
 /**
  * pnpm seed:import <carpeta> [--dry-run]
  *
- * Carga masiva (A-24): `<carpeta>/<area>/<obra>/*.jpg` + `obra.yml`. Ver scripts/import-lib.ts.
+ * Carga masiva (A-24): `<carpeta>/<area>/<obra>/*.jpg` + `obra.yml`. Ver scripts/seed/import-lib.ts.
  * Un yml inválido se informa (archivo + campo) y se sigue con el resto; al final sale con código 1.
  * Apunta a la base y al bucket que digan .env.
  */
@@ -21,7 +21,7 @@ async function main(): Promise<number> {
     return 1
   }
 
-  const { default: config } = await import('../src/payload.config')
+  const { default: config } = await import('../../src/payload.config')
   const payload = await getPayload({ config })
   try {
     const r = await importDir(payload, dirs[0]!, { dryRun, log: console.log })

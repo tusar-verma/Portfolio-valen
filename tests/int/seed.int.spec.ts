@@ -1,9 +1,10 @@
 import path from 'node:path'
 import { getPayload, type Payload } from 'payload'
 import config from '@/payload.config'
-import { seedPlaceholders } from '../../scripts/seed-placeholders-lib'
-import { OLD, OLD_DOOR_FILES, OLD_FACADE_FILE } from '../../scripts/seed-placeholders-repair'
-import { writeOpts } from '../../scripts/seed-lib'
+import { seedDemo } from '../../scripts/seed/seed-demo-lib'
+import { seedPlaceholders } from '../../scripts/seed/seed-placeholders-lib'
+import { OLD, OLD_DOOR_FILES, OLD_FACADE_FILE } from '../../scripts/seed/seed-placeholders-repair'
+import { writeOpts } from '../../scripts/seed/seed-lib'
 import { resetContent } from '../helpers/reset'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -17,7 +18,7 @@ const counts = async () =>
     ),
   )
 
-describe('seed:placeholders', () => {
+describe('seed', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
     await resetContent(payload)
@@ -37,6 +38,27 @@ describe('seed:placeholders', () => {
     expect(second.created).toEqual([])
     expect(second.skipped.length).toBeGreaterThan(0)
     expect(await counts()).toEqual(after1)
+  })
+
+  it('AC-cm-09: the demo room is added after the placeholders and is idempotent too', async () => {
+    await seedPlaceholders(payload)
+    const base = await counts()
+    const first = await seedDemo(payload)
+    expect(first.created).toContain('areas:pruebas')
+    expect(await counts()).toMatchObject({
+      areas: base.areas + 1,
+      works: base.works + 10,
+      series: base.series + 2,
+      shelves: base.shelves + 4,
+      media: base.media,
+    })
+    const after = await counts()
+    const second = await seedDemo(payload)
+    expect(second.created).toEqual([])
+    expect(await counts()).toEqual(after)
+    // los tests siguientes miden solo lo de seedPlaceholders
+    await resetContent(payload)
+    await seedPlaceholders(payload)
   })
 
   it('wires globals, areas and a series that mixes both areas', async () => {
@@ -247,7 +269,7 @@ describe('seed:placeholders', () => {
     payload.create({
       collection: 'media',
       data: { alt: 'Puerta vieja', credit: `Provisorio V-09 · ${file}` },
-      filePath: path.join(process.cwd(), 'scripts/assets/placeholders/door-rect-idle.webp'),
+      filePath: path.join(process.cwd(), 'scripts/seed/assets/placeholders/door-rect-idle.webp'),
       ...writeOpts(),
     } as never) as unknown as Promise<{ id: number }>
 

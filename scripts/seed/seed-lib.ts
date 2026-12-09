@@ -1,4 +1,4 @@
-/** Utilidades compartidas por los scripts de carga (seed:placeholders, seed:import). */
+/** Utilidades compartidas por los scripts de carga (seed, seed:import). */
 import type { CollectionSlug, Payload } from 'payload'
 
 /**
@@ -71,5 +71,28 @@ export function lexicalFromText(text: string) {
         ],
       })),
     },
+  }
+}
+
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
+
+/** true si `DATABASE_URL` apunta a una base local (Docker), false si es remota (Neon). */
+export function isLocalDatabase(url: string | undefined): boolean {
+  if (!url) return true
+  try {
+    return LOCAL_HOSTS.has(new URL(url).hostname)
+  } catch {
+    return false
+  }
+}
+
+/** Host de `DATABASE_URL` para mostrar (sin usuario ni contraseña). */
+export function databaseHost(url: string | undefined): string {
+  if (!url) return '(sin DATABASE_URL)'
+  try {
+    const u = new URL(url)
+    return `${u.hostname}${u.pathname}`
+  } catch {
+    return '(DATABASE_URL inválida)'
   }
 }

@@ -4,53 +4,57 @@
 
 ## Archivos
 
-| Archivo                                                    | Responsabilidad                                                                   |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `scripts/trace.ts`, `trace-lib.ts`                         | `pnpm trace`: de cada ID del diseño a las specs y tests que lo mencionan          |
-| `scripts/seed-placeholders.ts`, `seed-placeholders-lib.ts` | `pnpm seed:placeholders`                                                          |
-| `scripts/seed-demo.ts`                                     | `pnpm seed:demo`                                                                  |
-| `scripts/import.ts`, `import-lib.ts`                       | `pnpm seed:import`                                                                |
-| `scripts/seed-lib.ts`                                      | Compartido por los dos seeds: `writeOpts`, `findOne`, `Report`, `lexicalFromText` |
-| `scripts/admin-reset-password.ts`, `-lib.ts`               | `pnpm admin:reset-password` (ver [`accounts.md`](accounts.md))                    |
-| `scripts/placeholders/generate.ts`                         | `pnpm placeholders:generate`                                                      |
-| `scripts/assets/placeholders/*.webp`                       | Los 15 dibujos provisorios que sube el seed                                       |
+| Archivo                                               | Responsabilidad                                                                    |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `scripts/trace.ts`, `trace-lib.ts`                    | `pnpm trace`: de cada ID del diseño a las specs y tests que lo mencionan           |
+| `scripts/seed/seed.ts`                                | `pnpm seed`: CLI único (provisorios + sala de demostración)                        |
+| `scripts/seed/seed-placeholders-lib.ts`, `-repair.ts` | `seedPlaceholders`: dibujos provisorios y contenido de ejemplo                     |
+| `scripts/seed/seed-demo-lib.ts`                       | `seedDemo`: sala "Pruebas" (carrusel, obra encimada, resumen)                      |
+| `scripts/seed/import.ts`, `import-lib.ts`             | `pnpm seed:import`                                                                 |
+| `scripts/seed/seed-lib.ts`                            | Compartido: `writeOpts`, `findOne`, `Report`, `lexicalFromText`, `isLocalDatabase` |
+| `scripts/admin-reset-password.ts`, `-lib.ts`          | `pnpm admin:reset-password` (ver [`accounts.md`](accounts.md))                     |
+| `scripts/seed/generate-placeholders.ts`               | `pnpm placeholders:generate`                                                       |
+| `scripts/seed/assets/placeholders/*.webp`             | Los 15 dibujos provisorios que sube el seed                                        |
+
+Todo lo de carga de datos vive en `scripts/seed/` (2026-12-09).
 
 ## El patrón CLI / lib
 
 Cada script se parte en dos:
 
-- `<nombre>.ts` es el **CLI**: lee argumentos, carga `.env` (`dotenv.config()`), hace `import('../src/payload.config')` **dinámico** (después de cargar el entorno, porque `payload.config.ts` valida las variables al importarse), `getPayload`, llama a la lib y hace `payload.destroy()` + `process.exit`.
+- `<nombre>.ts` es el **CLI**: lee argumentos, carga `.env` (`dotenv.config()`), hace `import('../../src/payload.config')` **dinámico** (después de cargar el entorno, porque `payload.config.ts` valida las variables al importarse), `getPayload`, llama a la lib y hace `payload.destroy()` + `process.exit`.
 - `<nombre>-lib.ts` es la **lógica**: recibe `payload` como parámetro y no sabe de argumentos ni de `process`. Por eso los tests de integración la llaman directo (`seedPlaceholders(payload)`, `importDir(payload, dir)`, `resetPassword(payload, …)`).
 
 ## Qué base y qué bucket usan
 
-Los scripts de Payload (`seed:*`, `admin:reset-password`) leen el **`.env` local**: base `pg-dev` (:5434) y, si las `S3_*` están cargadas, **el bucket de desarrollo de R2** (`museo-media-dev`). Con las `S3_*` vacías, suben a `./media`. Para apuntarlos a otra base, pasá `DATABASE_URL` en la línea (ver `docs/setup/admin-accounts.md`). Los tests **no** los usan sobre `.env`: `vitest.setup.ts` carga `test.env`.
+Los scripts de Payload (`seed`, `seed:import`, `admin:reset-password`) leen el **`.env` local**: base `pg-dev` (:5434) y, si las `S3_*` están cargadas, **el bucket de desarrollo de R2** (`museo-media-dev`). Con las `S3_*` vacías, suben a `./media`. Para apuntarlos a otra base, pasá `DATABASE_URL` en la línea (ver `docs/setup/admin-accounts.md`). Los tests **no** los usan sobre `.env`: `vitest.setup.ts` carga `test.env`.
+
+`pnpm seed` además acepta `--env <archivo>` para usar otras variables (p. ej. la base `preview`, ver [`docs/setup/environment.md`](../setup/environment.md#5-cargar-datos-de-ejemplo-en-preview)). Si `DATABASE_URL` no es local (`isLocalDatabase`), exige `--remoto` y corre con `NODE_ENV=production`: `@payloadcms/db-postgres` solo saltea el _schema push_ en producción, y en Neon el esquema es solo de migraciones.
 
 ## Comandos
 
-| Comando                                         | Qué hace                                                                                                                                                                                    | Idempotente                                            |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `pnpm trace [--strict] [--id R-03]`             | Lista, por ID, specs y tests. `--strict` sale con 1 si una `R-xx` no tiene test o una `F-xx` no tiene spec                                                                                  | sí (solo lee)                                          |
-| `pnpm seed:placeholders`                        | Carga los dibujos provisorios (V-09) y contenido de ejemplo                                                                                                                                 | **sí**                                                 |
-| `pnpm seed:demo`                                | Área "Pruebas" para revisar el editor: series de 8 obras en carrusel (una a escala 2, D-17/D-18) y obras con y sin resumen (D-16). Necesita `seed:placeholders` antes. Solo para desarrollo | **sí**, por slug; no crea estantes si el área ya tiene |
-| `pnpm seed:import <carpeta> [--dry-run]`        | Carga masiva `area/obra/*.jpg` + `obra.yml` (A-24)                                                                                                                                          | **sí**, por slug                                       |
-| `pnpm placeholders:generate`                    | Redibuja los WebP de `scripts/assets/placeholders/` (SVG en memoria → sharp)                                                                                                                | sí (determinista)                                      |
-| `pnpm admin:reset-password <email>`             | Fija contraseña y desbloquea (A-51)                                                                                                                                                         | sí                                                     |
-| `pnpm migrate:create <nombre>` / `pnpm migrate` | Crear / aplicar migraciones (ver [`content-model.md`](content-model.md#migraciones))                                                                                                        | `migrate` aplica solo las pendientes                   |
-| `pnpm migrate:prod`                             | `payload migrate` con `DATABASE_URL = DATABASE_URL_UNPOOLED`                                                                                                                                | ídem                                                   |
-| `pnpm vercel-build`                             | Lo que corre Vercel: `migrate:prod` y después `build`                                                                                                                                       | —                                                      |
+| Comando                                               | Qué hace                                                                                                                                                                                                                                          | Idempotente                                                                 |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `pnpm trace [--strict] [--id R-03]`                   | Lista, por ID, specs y tests. `--strict` sale con 1 si una `R-xx` no tiene test o una `F-xx` no tiene spec                                                                                                                                        | sí (solo lee)                                                               |
+| `pnpm seed [--env <archivo>] [--sin-demo] [--remoto]` | Todo en un comando: dibujos provisorios (V-09) y contenido de ejemplo, y después el área "Pruebas" para revisar el editor (series de 8 obras en carrusel, una a escala 2, D-17/D-18; obras con y sin resumen, D-16). `--sin-demo` omite "Pruebas" | **sí**; los estantes de "Pruebas" solo se crean si el área no tiene ninguno |
+| `pnpm seed:import <carpeta> [--dry-run]`              | Carga masiva `area/obra/*.jpg` + `obra.yml` (A-24)                                                                                                                                                                                                | **sí**, por slug                                                            |
+| `pnpm placeholders:generate`                          | Redibuja los WebP de `scripts/seed/assets/placeholders/` (SVG en memoria → sharp)                                                                                                                                                                 | sí (determinista)                                                           |
+| `pnpm admin:reset-password <email>`                   | Fija contraseña y desbloquea (A-51)                                                                                                                                                                                                               | sí                                                                          |
+| `pnpm migrate:create <nombre>` / `pnpm migrate`       | Crear / aplicar migraciones (ver [`content-model.md`](content-model.md#migraciones))                                                                                                                                                              | `migrate` aplica solo las pendientes                                        |
+| `pnpm migrate:prod`                                   | `payload migrate` con `DATABASE_URL = DATABASE_URL_UNPOOLED`                                                                                                                                                                                      | ídem                                                                        |
+| `pnpm vercel-build`                                   | Lo que corre Vercel: `migrate:prod` y después `build`                                                                                                                                                                                             | —                                                                           |
 
 Los ejemplos:
 
 ```bash
 pnpm trace --id R-12
-pnpm seed:placeholders
-pnpm seed:demo
+pnpm seed
+pnpm seed --env .env.preview.local --remoto
 pnpm seed:import ./mis-obras --dry-run
 pnpm seed:import ./mis-obras
 ```
 
-## `seed:placeholders`
+## `pnpm seed`: provisorios (`seedPlaceholders`)
 
 `seedPlaceholders(payload, { dir? })` en `seed-placeholders-lib.ts`. Crea, en este orden, siempre **buscando antes por una clave estable**:
 
@@ -66,11 +70,17 @@ pnpm seed:import ./mis-obras
 
 Devuelve un `Report { created[], skipped[], repaired[] }`; el CLI imprime `[seed] created=N skipped=M` y, si reparó algo, `[seed] repaired: …`. Correrlo dos veces no duplica nada (`AC-cm-09`). Los dibujos son WebP propios: **sin SVG**, porque `media` lo rechaza.
 
+Ojo: un estante de ejemplo que se quitó en el editor **vuelve a crearse** al correr el seed (la clave es la obra o la serie, no un registro de "ya sembrado").
+
+### Sala de demostración (`seedDemo`, 2026-12-09)
+
+`seedDemo(payload, report)` en `seed-demo-lib.ts`, después de `seedPlaceholders` (usa sus medios, puerta, pared y estante; si faltan, error). Crea el área "Pruebas" (puerta en `x 37`, entre Pintura y Dibujo), 8 obras "Prueba 1…8", las series "Carrusel de prueba" y "Serie con obra grande" (las mismas 8 obras) y las obras "Obra con resumen" (`showAbstract`) y "Obra sin descriptor" (casilla marcada, descripción corta vacía). Idempotente por `slug`. Los 4 estantes (serie de 12 columnas → carrusel; dos de obra; serie de 16 columnas con la tercera obra a escala 2) se crean **solo si el área no tiene estantes**: así no pisa lo que se acomodó en el editor. Test: `seed.int.spec.ts` (AC-cm-09).
+
 ### Coordenadas en semántica de base y reparación (2026-12-05, [ADR 0004](../adr/0004-escena-anclada-por-la-base.md))
 
 El seed escribe `y` como la **base** del objeto: fachada `y = 100`, ancho 100; puerta del museo `x 42, y 90, ancho 16` (de pie sobre el suelo de la fachada, ~90 %); puertas de las áreas y del depósito `y = HALL_STRIP_Y (90)`, ancho 12 (todas en la misma línea de piso). Serie en `{ x 0, y 6, w 24, h 4 }` (debajo de la cartela de las obras).
 
-Después de crear, `repairLegacyLayout` (`scripts/seed-placeholders-repair.ts`) corrige lo que dejó una versión **vieja** del seed, **solo si el valor es exactamente el que ella escribía**; si el dueño lo tocó (aunque sea un decimal), no se toca. Idempotente: con los valores nuevos no hay nada que reparar.
+Después de crear, `repairLegacyLayout` (`scripts/seed/seed-placeholders-repair.ts`) corrige lo que dejó una versión **vieja** del seed, **solo si el valor es exactamente el que ella escribía**; si el dueño lo tocó (aunque sea un decimal), no se toca. Idempotente: con los valores nuevos no hay nada que reparar.
 
 | Qué                                     | Valor viejo (exacto)                                    | Valor nuevo      |
 | --------------------------------------- | ------------------------------------------------------- | ---------------- |
@@ -153,7 +163,7 @@ Qué hace `importDir(payload, dir, { dryRun, log })`:
 
 ## Trampas encontradas
 
-- **Nunca compartas un objeto `context` entre llamadas a la Local API.** Payload usa `context` **por referencia** como `req.context`, y los plugins guardan estado del pedido ahí: `storage-s3` guarda el archivo en `_payloadCloudStorage` y **no lo pisa si ya existe**. Con un objeto compartido solo la primera imagen del seed llegaba a R2. Por eso `writeOpts()` (`scripts/seed-lib.ts`) es una **función** que devuelve un objeto nuevo en cada llamada, y `scripts/seed-lib.test.ts` lo fija con un test de regresión.
+- **Nunca compartas un objeto `context` entre llamadas a la Local API.** Payload usa `context` **por referencia** como `req.context`, y los plugins guardan estado del pedido ahí: `storage-s3` guarda el archivo en `_payloadCloudStorage` y **no lo pisa si ya existe**. Con un objeto compartido solo la primera imagen del seed llegaba a R2. Por eso `writeOpts()` (`scripts/seed/seed-lib.ts`) es una **función** que devuelve un objeto nuevo en cada llamada, y `scripts/seed/seed-lib.test.ts` lo fija con un test de regresión.
 - **`context.disableRevalidate`** va en `writeOpts()`: los scripts no corren en Next (ver [`cache.md`](cache.md)).
 - **`filePath` para subir:** `payload.create({ collection: 'media', filePath })` necesita la ruta del archivo; usá `path.join` (Windows).
 - **Import dinámico de `payload.config`:** si lo importás arriba del archivo, valida el entorno antes de que `dotenv` cargue `.env`.
