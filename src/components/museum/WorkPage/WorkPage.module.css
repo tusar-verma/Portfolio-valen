@@ -78,6 +78,13 @@
   margin: 0;
 }
 
+.abstract {
+  margin: var(--space-3) 0;
+  font-family: var(--font-text);
+  font-size: 1.125em;
+  line-height: 1.5;
+}
+
 .description {
   margin: var(--space-3) 0;
 }

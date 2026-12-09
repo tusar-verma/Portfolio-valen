@@ -331,9 +331,13 @@ export interface Work {
   materials?: string | null;
   dimensions?: string | null;
   /**
-   * Texto por defecto del estante.
+   * Descriptor corto: es el texto de la cartela en la sala (si no entra, se recorta).
    */
   shortDescription?: string | null;
+  /**
+   * Si está marcada, la página de la obra muestra la descripción corta (el texto de la cartela en la sala) como resumen, arriba de la descripción completa.
+   */
+  showAbstract?: boolean | null;
   description?: {
     root: {
       type: string;
@@ -660,6 +664,7 @@ export interface WorksSelect<T extends boolean = true> {
   materials?: T;
   dimensions?: T;
   shortDescription?: T;
+  showAbstract?: T;
   description?: T;
   tags?: T;
   series?: T;

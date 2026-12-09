@@ -71,8 +71,11 @@ Acceso: V lee solo `active` (`readAreas`); A todo; crear/editar A; **borrar: nad
 | `showInStorage`                                                                                            | checkbox, default `false`                                                             |
 | `images[]`                                                                                                 | `{ media (obligatorio), role (default principal), caption }`; ≥1 para publicar (hook) |
 | `date` `{ year, month, circa }`, `technique`, `materials`, `dimensions`, `shortDescription`, `description` | datos de la ficha                                                                     |
+| `showAbstract`                                                                                             | checkbox, default `false` (D-16): la ficha muestra `shortDescription` como resumen    |
 | `tags`                                                                                                     | → `tags`, hasMany                                                                     |
 | `series`                                                                                                   | `join` a `series.works`, **`defaultLimit: 0`**                                        |
+
+> **P3.T8 (2026-12-09), `showAbstract`.** Casilla de `Work` (default `false`, migración aditiva `work_show_abstract`: `ALTER TABLE "works" ADD COLUMN "show_abstract" boolean DEFAULT false`). El resumen es la `shortDescription` **de la propia obra** (no el texto de un estante), así que la caché ya lo cubre con `work:{id}`. `shortDescription` ahora dice en el admin "Descriptor corto: es el texto de la cartela en la sala (si no entra, se recorta)".
 
 Acceso: V lee según R-16/R-17 (`readWorks`, ver [`hooks-and-access.md`](hooks-and-access.md#acceso)); A todo; **borrar: nadie**.
 

@@ -47,6 +47,8 @@ export interface WorkData {
   materials: string | null
   dimensions: string | null
   shortDescription: string | null
+  /** D-16: la ficha muestra `shortDescription` como resumen (solo si hay texto). */
+  showAbstract: boolean
   description: RichText | null
   /** R-07: todas sus series publicadas (el editor ve también el resto, con su `status`). */
   series: WorkSeriesLink[]
@@ -63,6 +65,7 @@ const WORK_SELECT = {
   materials: true,
   dimensions: true,
   shortDescription: true,
+  showAbstract: true,
   description: true,
 } as const
 
@@ -171,6 +174,7 @@ export async function loadWork(
       materials: work.materials ?? null,
       dimensions: work.dimensions ?? null,
       shortDescription: work.shortDescription ?? null,
+      showAbstract: work.showAbstract ?? false,
       description: (work.description as RichText | null | undefined) ?? null,
       series,
     },

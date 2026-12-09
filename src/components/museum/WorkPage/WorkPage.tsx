@@ -59,6 +59,8 @@ function Figure({ work, index, priority }: { work: WorkData; index: number; prio
 
 export function WorkPage({ work }: { work: WorkData }) {
   const date = formatWorkDate(work.date)
+  // D-16: solo con la casilla y con texto
+  const abstract = work.showAbstract ? (work.shortDescription?.trim() ?? '') : ''
   const items: GalleryItem[] = work.images.map((image, i) => ({
     figure: <Figure work={work} index={i} priority={i === 0} />,
     thumb: (
@@ -118,11 +120,17 @@ export function WorkPage({ work }: { work: WorkData }) {
             ))}
           </dl>
         ) : null}
+        {/* D-16: resumen opcional (la descripción corta), arriba de la descripción completa */}
+        {abstract ? (
+          <p className={styles.abstract} data-work-abstract>
+            {abstract}
+          </p>
+        ) : null}
         {work.description ? (
           <div className={styles.description}>
             <RichText data={work.description as unknown as SerializedEditorState} />
           </div>
-        ) : work.shortDescription ? (
+        ) : work.shortDescription && !abstract ? (
           <p className={styles.description}>{work.shortDescription}</p>
         ) : null}
 

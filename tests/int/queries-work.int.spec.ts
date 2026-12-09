@@ -82,6 +82,23 @@ describe('loadWork', () => {
     )
   })
 
+  it('AC-work-15 D-16: loadWork returns showAbstract (default false) with the work shortDescription', async () => {
+    const on = await f.area('Sala')
+    const plain = await publishedWork(f, mediaId, 'Sin resumen', on.id, {
+      shortDescription: 'Corta',
+    })
+    const withAbs = await publishedWork(f, mediaId, 'Con resumen', on.id, {
+      shortDescription: 'Corta',
+      showAbstract: true,
+    })
+    const a = await loadWork(payload, { slug: plain.slug as string })
+    expect(a.data).toMatchObject({ showAbstract: false, shortDescription: 'Corta' })
+    const b = await loadWork(payload, { slug: withAbs.slug as string })
+    expect(b.data).toMatchObject({ showAbstract: true, shortDescription: 'Corta' })
+    // el texto es de la propia obra: editarlo se refleja bajo la misma etiqueta `work:{id}`
+    expect(b.tags).toContain(`work:${withAbs.id}`)
+  })
+
   it('AC-work-03 R-07: a work in 12 published series lists all 12; draft series do not appear', async () => {
     const on = await f.area('Sala')
     const w = await publishedWork(f, mediaId, 'Muchas', on.id)
