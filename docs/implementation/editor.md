@@ -126,30 +126,31 @@ Decisiones del 2026-12-08 que entran acá: **D-18** (el tamaño de una obra no d
 
 ### Dónde se aplica cada regla (P3.T4)
 
-| Criterio               | Dónde                                                                          | Test                                                                                              |
-| ---------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| AC-edit-20             | `GridEditor` (config RGL, mismos renderizadores, manijas e/w/s/se/sw)          | `GridEditor.test`, `GridEditor.drop.test`, `layout.test`, `edit-grid.e2e`                         |
-| AC-edit-21 / AC-dom-09 | `onDrag` (marca `data-invalid`) y `onDragStop` (despacha; si rechaza, remonta) | `GridEditor.drop.test`, `edit-grid.e2e`                                                           |
-| AC-edit-22             | capa de cartelas ancladas (`cellBox`), cartela libre = ítem `text:{id}`        | `GridEditor.test`, `GridEditor.drop.test`, `layout.test`, `edit-grid.e2e`                         |
-| AC-edit-23             | teclado de `AreaEditor` sobre la grilla                                        | `AreaEditor.test`, `GridEditor.test`                                                              |
-| AC-edit-30             | `ItemAdjuster`, `ItemScaleControl`, `preview.ts`                               | `ItemAdjuster.test`, `preview.test`, `edit-item.e2e`                                              |
-| AC-edit-31             | `ShelfPanel` (tipo de estante)                                                 | `ShelfPanel.test`, `edit-panel.e2e`, `queries-area-edit.int` (F-12)                               |
-| AC-edit-32 / D-14      | `SeriesControls`                                                               | `ShelfPanel.test`, `edit-panel.e2e`                                                               |
-| AC-edit-34 / D-16      | `ShelfGrid.module.css`, `ShelfTextCell`, `useRoomWarnings`                     | `ShelfGrid.test`, `GridEditor.test`, `useRoomWarnings.test`, `ShelfPanel.test`                    |
-| AC-edit-35 / D-18      | `ShelfFrame` (`--work-unit`), `workRows`                                       | `work-size.test`, `ShelfFrame.test`, `ItemAdjuster.test`, `GridEditor.drop.test`, `edit-grid.e2e` |
-| AC-edit-36 / D-18      | `findOverlaps`, `useRoomWarnings`, `ShelfPanel`                                | `work-size.test`, `useRoomWarnings.test`, `ShelfPanel.test`, `edit-item.e2e`                      |
-| AC-edit-37 / AC-dom-68 | `minShelfColumns`, `shelfMinColumns`, reducer (`tooNarrow`), `minW`, panel     | `work-size.test`, `reducer.test`, `layout.test`, `ShelfPanel.test`, `edit-grid.e2e`               |
-| AC-edit-38 / V-07      | `ShelfFrame.module.css` (puntas que se achican, pista recortada)               | `ShelfFrame.test`, `edit-grid.e2e`                                                                |
-| AC-edit-39 / AC-dom-69 | `work-placement.ts`, `ItemAdjuster` (`dragConstraints`, `FIT_ITEMS`), reducer  | `work-placement.test`, `reducer.test`, `ItemAdjuster.test`, `edit-item-drag.e2e`                  |
-| AC-edit-44 / A-45      | `editorRegistry`                                                               | `editorRegistry.test`                                                                             |
-| AC-dom-13/16/18        | `reconcileItems`                                                               | `series.test`, `shelves.int`, `series.int`, `queries-area.int`, `queries-area-edit.int`           |
-| F-06                   | "Quitar estante" del panel (`REMOVE_SHELF`)                                    | `ShelfPanel.test`, `edit-panel.e2e`                                                               |
+| Criterio               | Dónde                                                                                                            | Test                                                                                                                |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| AC-edit-20             | `GridEditor` (config RGL, mismos renderizadores, manijas e/w/s/se/sw)                                            | `GridEditor.test`, `GridEditor.drop.test`, `layout.test`, `edit-grid.e2e`                                           |
+| AC-edit-21 / AC-dom-09 | `onDrag` (marca `data-invalid`) y `onDragStop` (despacha; si rechaza, remonta)                                   | `GridEditor.drop.test`, `edit-grid.e2e`                                                                             |
+| AC-edit-22             | capa de cartelas ancladas (`cellBox`), cartela libre = ítem `text:{id}`                                          | `GridEditor.test`, `GridEditor.drop.test`, `layout.test`, `edit-grid.e2e`                                           |
+| AC-edit-23             | teclado de `AreaEditor` sobre la grilla                                                                          | `AreaEditor.test`, `GridEditor.test`                                                                                |
+| AC-edit-30             | `ItemAdjuster`, `ItemScaleControl`, `preview.ts`                                                                 | `ItemAdjuster.test`, `preview.test`, `edit-item.e2e`                                                                |
+| AC-edit-31             | `ShelfPanel` (tipo de estante)                                                                                   | `ShelfPanel.test`, `edit-panel.e2e`, `queries-area-edit.int` (F-12)                                                 |
+| AC-edit-32 / D-14      | `SeriesControls`                                                                                                 | `ShelfPanel.test`, `edit-panel.e2e`                                                                                 |
+| AC-edit-34 / D-16      | `ShelfGrid.module.css`, `ShelfTextCell`, `useRoomWarnings`                                                       | `ShelfGrid.test`, `GridEditor.test`, `useRoomWarnings.test`, `ShelfPanel.test`                                      |
+| AC-edit-35 / D-18      | `ShelfFrame` (`--work-unit`), `workRows`                                                                         | `work-size.test`, `ShelfFrame.test`, `ItemAdjuster.test`, `GridEditor.drop.test`, `edit-grid.e2e`                   |
+| AC-edit-36 / D-18      | `findOverlaps`, `useRoomWarnings`, `ShelfPanel`                                                                  | `work-size.test`, `useRoomWarnings.test`, `ShelfPanel.test`, `edit-item.e2e`                                        |
+| AC-edit-37 / AC-dom-68 | `minShelfColumns`, `shelfMinColumns`, reducer (`tooNarrow`), `minW`, panel                                       | `work-size.test`, `reducer.test`, `layout.test`, `ShelfPanel.test`, `edit-grid.e2e`                                 |
+| AC-edit-38 / V-07      | `ShelfFrame.module.css` (puntas que se achican, pista recortada)                                                 | `ShelfFrame.test`, `edit-grid.e2e`                                                                                  |
+| AC-edit-39 / AC-dom-69 | `work-placement.ts`, `ItemAdjuster` (`dragConstraints`, `FIT_ITEMS`), reducer                                    | `work-placement.test`, `reducer.test`, `ItemAdjuster.test`, `edit-item-drag.e2e`                                    |
+| AC-car-10…13           | `work-placement.ts` (pista), `ItemAdjuster` (desplazamiento automático), `useRoomWarnings`, `ShelfCarouselLayer` | `work-placement.test`, `useRoomWarnings.test`, `ShelfCarouselControls.test`, `ShelfFrame.test`, `edit-carousel.e2e` |
+| AC-edit-44 / A-45      | `editorRegistry`                                                                                                 | `editorRegistry.test`                                                                                               |
+| AC-dom-13/16/18        | `reconcileItems`                                                                                                 | `series.test`, `shelves.int`, `series.int`, `queries-area.int`, `queries-area-edit.int`                             |
+| F-06                   | "Quitar estante" del panel (`REMOVE_SHELF`)                                                                      | `ShelfPanel.test`, `edit-panel.e2e`                                                                                 |
 
 ### Desvíos de la spec (P3.T4)
 
 - **Panel.** Fijo a un costado, arranca del lado opuesto al estante y se pasa al otro con un botón; no se arrastra libremente.
 - **Tipo de estante.** `<select>` con los nombres, sin miniaturas.
-- **Carrusel.** No entra en P3.T4 (no es chico: necesita `--row-headroom` calculado en el servidor). Queda para P3.T7; el editor ya avisa cuando las obras no entran a lo ancho.
+- **Carrusel.** No entró en P3.T4; llegó en P3.T7 (ver [Carrusel en el editor](#carrusel-en-el-editor-p3t7)). El editor ya avisa cuando las obras no entran a lo ancho.
 - **Escala en el arrastre de la manija.** El arrastre solo corre la obra; la escala se cambia con `+`/`-` o desde el panel.
 
 ### Trampas encontradas (P3.T4)
@@ -185,7 +186,7 @@ Con un estante dibujado de 24 columnas y una obra chica:
 
 **Arreglo (sin librería nueva: Motion alcanzaba, faltaba el área):**
 
-- `src/domain/work-placement.ts` (puro, AC-dom-69): `placementArea` (caja del estante hasta la línea de apoyo), `restBox`, `offsetRange` (% hacia adentro; más alta → apoyada, más ancha → centrada), `dropOffset`, `nudgeOffset`, `dragBounds` (px para Motion), `clampToRange`, `isWithinRange`. `OFFSET_STEP` = 0,01 (0,5 % de una obra de 800 px eran 4 px) y `OFFSET_LIMIT` = 10 000 (red de seguridad).
+- `src/domain/work-placement.ts` (puro, AC-dom-69): `placementArea` (caja del estante hasta la línea de apoyo), `restBox`, `offsetRange` (% hacia adentro; más alta → apoyada, más ancha → centrada), `dropOffset`, `nudgeOffset`, `dragBounds` (px para Motion), `clampToRange`, `isWithinRange`; para el carrusel (largo automático, AC-car-10/11) `trackOverflows`, `carouselAreas`, `autoScrollStep` y `revealScroll`. `OFFSET_STEP` = 0,01 (0,5 % de una obra de 800 px eran 4 px) y `OFFSET_LIMIT` = 10 000 (red de seguridad).
 - `ItemAdjuster`: mide el área (la línea de apoyo es el borde de abajo de la lista de obras) y, por obra, su caja y su rango; dibuja el área (`[data-placement-area]`); `dragConstraints` = `dragBounds(...)` con `dragElastic={0}`; al soltar, `dropOffset`. La manija y la obra vuelven a 0 en un efecto de layout cuando llega el corrimiento nuevo (sin un cuadro en el lugar viejo). Mientras se arrastra no se vuelve a medir (el `translate` correría la medida).
 - **Reacomodo:** después de un cambio de las obras o la grilla del estante elegido (no al elegirlo), si una obra quedó afuera se despacha `FIT_ITEMS`, que corrige el presente **sin** sumar un paso. No corre durante la vista previa de escala del panel (`canFit`).
 - **Obra elegida:** borde transparente por defecto; `:focus` o `[data-dragging]` → punteado `--ctx-link`. `pointerdown` enfoca la manija. `AreaEditor` ya no le saca el foco a algo que esté adentro del estante elegido.
@@ -255,8 +256,29 @@ Respuestas a las preguntas abiertas del arreglo anterior (`design.md` D-18, `edi
 
 ### Paridad: cajas, no capturas
 
-`edit-parity.e2e` mide, a 1280 y 1440 px y sin selección, la caja (relativa a la grilla) de cada estante, cartela e imagen de obra en la sala pública y en modo edición, y exige ±1 px y las mismas cajas en los dos. No hay línea base de píxeles: dependería del antialiasing de fuentes de cada sistema operativo (la de Windows fallaría en el CI de Linux) y cualquier cosa que cambie píxeles mueve alguna de esas cajas. También compara el recorte de la cartela (`-webkit-line-clamp`). El avance del carrusel (`shelf-carousel.md`) queda para P3.T7: todavía no existe; el estante de serie se compara en su posición inicial.
+`edit-parity.e2e` mide, a 1280 y 1440 px y sin selección, la caja (relativa a la grilla) de cada estante, cartela e imagen de obra en la sala pública y en modo edición, y exige ±1 px y las mismas cajas en los dos. No hay línea base de píxeles: dependería del antialiasing de fuentes de cada sistema operativo (la de Windows fallaría en el CI de Linux) y cualquier cosa que cambie píxeles mueve alguna de esas cajas. También compara el recorte de la cartela (`-webkit-line-clamp`). Con P3.T7 el estante de serie es un carrusel y la sala de prueba trae 8 obras de más (`seriesExtraWorks`) para que desborde: se compara en su posición inicial (con "Obras anteriores" deshabilitada en los dos) y después de avanzar una página en cada lado, con movimiento reducido y esperando a que el scroll se quede quieto (AC-car-08).
 
 ### Bug encontrado por la paridad
 
 La cartela (`.text`) tenía `box-sizing: content-box` con relleno. En edición (posición absoluta con alto y ancho explícitos) la caja medía el alto de sus celdas **más** el relleno vertical (165,75 px en vez de 156 a 1280 px); en público, `width: 100%` hacía lo mismo con el ancho (16 px de más, tapando parte de la columna vecina). Arreglo: `box-sizing: border-box` en `.text` y `.text[data-placed]` (`ShelfGrid.module.css`): la caja es la de sus celdas en los dos modos (D-16). `textLines` ya contaba el relleno dentro de la caja, así que los renglones no cambian.
+
+### Carrusel en el editor (P3.T7)
+
+El `GridEditor` dibuja el mismo `SeriesShelf` (A-43), así que el carrusel aparece igual que en público (detalle del CSS, las flechas y los atributos en [`components.md`](components.md)). Dos cosas son propias del editor:
+
+- **Las flechas viven fuera del contenido `inert`.** El contenido del estante es `inert` (sus links no navegan), y por eso los botones de adentro no se pueden tocar. `AreaEditor` dibuja una `ShelfCarouselLayer` aparte, hermana del contenido y con `z-index: 4` (las manijas del `ItemAdjuster` son `z-index: 3`), y oculta la de adentro con CSS. `data-carousel-control` está en el `cancel` del arrastre de react-grid-layout (`DRAG_CANCEL`), así que apretar una flecha no arrastra el estante.
+- **El `ItemAdjuster` ajusta la página visible.** Las manijas se miden sobre cada obra dibujada (y otra vez con cada `scroll` de la fila); las de las obras fuera de la vista se recortan a lo ancho de la fila (`.layer[data-carousel]`, `clip-path`). Para ajustar otra, se avanza con las flechas. El aviso "las obras no entran a lo ancho" (`useRoomWarnings`) mide `scrollWidth > clientWidth` de la fila.
+
+#### Largo automático (2026-12-09, AC-car-10…13)
+
+**Bug del dueño** (sala `pruebas`, serie de 8 obras en un estante de 12 columnas): mover una obra del carrusel traía todas las obras de la serie a la página visible; avanzar y mover otra, lo mismo. **Causa raíz:** `measure()` del `ItemAdjuster` calculaba el área de las obras con la **caja visible** del estante (`placementArea(caja, línea)`) para todas las obras. Una obra desplazada fuera de la vista tenía su caja en reposo fuera de esa área, así que `offsetRange` le daba un rango que no incluía su corrimiento guardado; cualquier cambio cambia la huella (`signature`) y el reacomodo (`FIT_ITEMS`, AC-edit-39) "arreglaba" todas las obras que no estaban en su rango: las corría al borde visible. Reproducido primero con `tests/e2e/edit-carousel.e2e.spec.ts` (fallaba).
+
+**Arreglo** (decisión del dueño, `design.md` §13, "largo automático"):
+
+- `work-placement.ts` (puro, TDD): `trackOverflows(reposos, principioDeLaPista, anchoVisible)` dice si es carrusel según el lugar **natural** de las obras (sin corrimientos); `carouselAreas(filaVisible, principioDeLaPista)` da `range` (desde el principio de la pista, sin final: `right = Infinity`; el alto de siempre) y `drag` (la fila visible); `autoScrollStep(punteroX, visible)` (48 px de borde, hasta 20 px por cuadro) y `revealScroll(caja, visible)`.
+- `measure()`: principio de la pista = borde de la fila − `scrollLeft`. Si la fila es desplazable (`overflow-x` ≠ `visible`, `scrollWidth > clientWidth`) y `trackOverflows`, cada obra lleva `range` de la pista y `dragRange` de la fila visible. Sin carrusel, igual que antes. El reacomodo ya no toca obras fuera de la vista (están en su rango).
+- **Arrastre:** Motion limita la obra a la fila visible (`dragRange`). Al arrancar se guarda `scrollLeft`; un `requestAnimationFrame` mira el puntero (`pointermove` de `window`) y, cerca de un borde, desplaza la fila. Primero pinta la obra con el desplazamiento nuevo (al final de la pista, su `translate` estira lo desplazable) y después mueve la fila, si no el navegador frena el desplazamiento en el final viejo. La obra se pinta con `translate = x + (scrollLeft − inicial)`; al soltar, el corrimiento es `dropOffset(x + desplazado)` contra `range`.
+- **Teclado:** las flechas usan `range` (la pista); si la obra sale de la vista, en el siguiente dibujado la fila la sigue (`revealScroll`).
+- **Sin encaje:** el `scroll-snap` de la fila se sacó (en edición y en público, para que sigan iguales): volvía a enganchar el desplazamiento cuando cambiaba una obra.
+- **Avisos:** `measureRoom` recorta cada obra a lo ancho de la fila si la fila desborda (fuera de la vista no pisa el estante de al lado, AC-car-13); `SeriesWorkBadges` no dibuja el badge de una obra fuera de la vista y se vuelve a medir con el `scroll`.
+- **Flechas sobre la tabla (AC-car-12):** ver `components.md`; no pisan las obras ni sus manijas.

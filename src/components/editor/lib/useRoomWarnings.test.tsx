@@ -67,4 +67,30 @@ describe('measureRoom (D-16, D-17, D-18)', () => {
     Object.defineProperty(ul, 'clientWidth', { value: 600 })
     expect(measureRoom(root).overflowing).toEqual([3])
   })
+
+  it('AC-car-13: in a carousel, a work scrolled out of view does not "overlap" the shelf next to it', () => {
+    const root = boxed(
+      `<div data-shelf-id="1"><div data-shelf-source><ul>
+         <li data-shelf-item="10"></li><li data-shelf-item="11"></li><li data-shelf-item="12"></li>
+       </ul></div></div>
+       <div data-shelf-id="2"><div data-shelf-source><ul><li data-shelf-item="20"></li></ul></div></div>`,
+      {
+        '[data-shelf-id="1"]': [0, 0, 600, 100],
+        '[data-shelf-source] > ul': [0, 0, 600, 100],
+        '[data-shelf-id="2"]': [600, 0, 900, 100],
+        '[data-shelf-item="10"]': [10, 20, 110, 90],
+        // fuera de la vista, en la pista (detrás del estante 2)
+        '[data-shelf-item="11"]': [650, 20, 750, 90],
+        // a medias: lo que se ve no pisa nada
+        '[data-shelf-item="12"]': [550, 20, 650, 90],
+        '[data-shelf-item="20"]': [650, 20, 750, 90],
+      },
+    )
+    const ul = root.querySelector('ul')!
+    Object.defineProperty(ul, 'scrollWidth', { value: 1200 })
+    Object.defineProperty(ul, 'clientWidth', { value: 600 })
+    const warnings = measureRoom(root)
+    expect(warnings.overflowing).toEqual([1])
+    expect(warnings.overlaps).toEqual({})
+  })
 })

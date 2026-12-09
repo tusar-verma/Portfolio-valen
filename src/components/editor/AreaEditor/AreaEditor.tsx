@@ -38,6 +38,8 @@ import {
 } from 'react'
 
 import { AreaRoom } from '@/components/museum/AreaRoom'
+import { ShelfCarouselLayer } from '@/components/museum/ShelfCarouselControls'
+import { shelfSupportY } from '@/components/museum/ShelfFrame'
 import type { AreaData } from '@/server/queries/area'
 import { projectShelf, type EditShelf, type ShelfView } from '@/server/queries/project-shelf'
 
@@ -105,38 +107,56 @@ function SeriesWorkBadges({
         : [],
     [view],
   )
-  const [positions, setPositions] = useState<Record<number, { left: number; top: number }>>({})
+  const [positions, setPositions] = useState<Record<number, { left: number; top: number } | null>>(
+    {},
+  )
 
   useLayoutEffect(() => {
     const box = boxRef.current
     if (!box || unpublished.length === 0) return
     const measure = () => {
       const origin = box.getBoundingClientRect()
-      const next: Record<number, { left: number; top: number }> = {}
+      const next: Record<number, { left: number; top: number } | null> = {}
       for (const { id } of unpublished) {
-        const item = box.querySelector(`[data-shelf-item="${id}"]`)
+        const item = box.querySelector<HTMLElement>(`[data-shelf-item="${id}"]`)
         if (!item) continue
         const r = item.getBoundingClientRect()
+        // D-17: una obra fuera de la página visible del carrusel no muestra su badge afuera
+        const list = item.parentElement
+        if (list && list.scrollWidth > list.clientWidth + 1) {
+          const v = list.getBoundingClientRect()
+          if (r.right <= v.left || r.left >= v.left + list.clientWidth) {
+            next[id] = null
+            continue
+          }
+        }
         next[id] = { left: r.left - origin.left, top: r.top - origin.top }
       }
       setPositions(next)
     }
     measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
-    observer.observe(box)
-    return () => observer.disconnect()
+    // D-17: en un carrusel, el badge sigue a su obra al desplazar la fila
+    const row = box.querySelector('[data-shelf-item]')?.parentElement
+    row?.addEventListener('scroll', measure, { passive: true })
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    observer?.observe(box)
+    return () => {
+      row?.removeEventListener('scroll', measure)
+      observer?.disconnect()
+    }
   }, [boxRef, unpublished])
 
-  return unpublished.map(({ id, label }) => (
-    <StatusBadge
-      key={id}
-      label={label}
-      className={styles.workBadge}
-      // la posición sale de medir la obra; sin medir, arriba a la izquierda
-      style={positions[id] ?? { left: 0, top: 0 }}
-    />
-  ))
+  return unpublished.map(({ id, label }) =>
+    positions[id] === null ? null : (
+      <StatusBadge
+        key={id}
+        label={label}
+        className={styles.workBadge}
+        // la posición sale de medir la obra; sin medir, arriba a la izquierda
+        style={positions[id] ?? { left: 0, top: 0 }}
+      />
+    ),
+  )
 }
 
 /** Badges de los avisos medidos (D-16, D-18): no bloquean, el panel explica. */
@@ -184,6 +204,18 @@ function EditableShelf({
       <div className={styles.content} inert>
         {children}
       </div>
+      {view.kind === 'series' ? (
+        // D-17: el contenido es `inert`, así que las flechas del carrusel se dibujan acá (la capa de
+        // dentro se oculta) y quedan por encima de las manijas del ItemAdjuster
+        <ShelfCarouselLayer
+          shelfId={view.id}
+          rows={view.grid.h}
+          supportY={shelfSupportY(view.shelfType)}
+          title={view.series.title}
+          count={view.works.length}
+          hasMore={view.hasMore}
+        />
+      ) : null}
       <div className={styles.shelfBadges}>
         {own ? <StatusBadge label={own} /> : null}
         {overlap ? <StatusBadge label={OVERLAP_BADGE} /> : null}

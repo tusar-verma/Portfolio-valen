@@ -1,6 +1,6 @@
 # Implementación: mapa de lectura
 
-> Estado: **Fase 1** (dominio, modelo de contenido, acceso, hooks, caché, cuentas, scripts) y **Fase 2** (museo público: tema, consultas, componentes, páginas) **hechas**. De la Fase 3 están hechas la **entrada y salida del modo edición** (P3.T2), la **capa de edición** (P3.T3), la **grilla editable, el ajuste de obras y el panel** (P3.T4) y el **guardado atómico** (P3.T5: `saveAreaLayout`, conflicto, límites); faltan el carrusel (P3.T7), la ficha con resumen (P3.T8) y el E2E de paridad (P3.T6).
+> Estado: **Fase 1** (dominio, modelo de contenido, acceso, hooks, caché, cuentas, scripts) y **Fase 2** (museo público: tema, consultas, componentes, páginas) **hechas**. De la Fase 3 están hechas la **entrada y salida del modo edición** (P3.T2), la **capa de edición** (P3.T3), la **grilla editable, el ajuste de obras y el panel** (P3.T4) y el **guardado atómico** (P3.T5: `saveAreaLayout`, conflicto, límites); el **carrusel de estante por desborde** (P3.T7) y el E2E de paridad (P3.T6); falta la ficha con resumen (P3.T8).
 
 ## Qué es esto, en 3 líneas
 
@@ -103,7 +103,7 @@ Otros: `docs/setup/environment.md` (variables), `docs/setup/admin-accounts.md` (
 
 ## Lo que **todavía no** existe (para que no lo busques)
 
-- Carrusel por desborde del estante de serie (P3.T7), resumen en la ficha de la obra (P3.T8) y el E2E de paridad de capturas (P3.T6). El editor y el guardado ya están ([`editor.md`](editor.md), [`layout-save.md`](layout-save.md)).
+- El editor y el guardado ya están ([`editor.md`](editor.md), [`layout-save.md`](layout-save.md)).
 - Formularios de creación con estante (R-01, A-13): **Fase 4**.
 - Editor de escenas y bichito (solo está reservada su capa `data-layer="mascot"`): **Fase 5**.
 - Zona de peligro (`hardDeleteWork`, `hardDeleteArea`, R-13/R-15), vistas "sin ubicar"/"sin usar", botón "refrescar sitio": **Fase 6**.

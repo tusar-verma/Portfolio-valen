@@ -80,7 +80,7 @@ test.describe('mobile', () => {
     expect(tops).toEqual([...tops].sort((a, b) => a - b))
   })
 
-  test('AC-area-15: the works of a series shelf scroll sideways inside it and the page has no horizontal scroll', async ({
+  test('AC-area-15 AC-car-07: the works of a series shelf scroll sideways inside it and the page has no horizontal scroll', async ({
     page,
   }) => {
     await page.goto(`/area/${areas.pintura}`)
@@ -102,6 +102,11 @@ test.describe('mobile', () => {
       return row.scrollWidth > row.clientWidth + 1 ? 'desborda' : 'no desborda'
     })
     expect(scrolls).toBe('desborda')
+    // AC-car-07 (D-03): en celular no hay flechas del carrusel (se desliza con el dedo)
+    await page.waitForTimeout(300)
+    for (const arrow of await page.locator('[data-carousel-control]').all()) {
+      await expect(arrow).toBeHidden()
+    }
     const after = await page.evaluate(() => ({
       sw: document.documentElement.scrollWidth,
       cw: document.documentElement.clientWidth,

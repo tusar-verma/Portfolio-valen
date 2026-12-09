@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import {
   OFFSET_KEY_STEP_ROWS,
+  autoScrollStep,
+  carouselAreas,
+  revealScroll,
+  trackOverflows,
   clampToRange,
   dragBounds,
   dropOffset,
@@ -130,5 +134,79 @@ describe('work placement (A-11, D-18)', () => {
     expect(down.offsetY).toBe(0)
     const up = nudgeOffset({ offsetX: 0, offsetY: 0 }, 'y', -1, 1, 40, size, r)
     expect((up.offsetY / 100) * 52).toBeCloseTo(-40, 1)
+  })
+})
+
+// D-17/D-18 (2026-12-09, "largo automático"): estante de serie en carrusel. Fila visible 0..640,
+// desplazada 700 px: la pista arranca en −700. Obras de 100 px una al lado de la otra.
+describe('carousel track (D-17/D-18 largo automático)', () => {
+  const visible = { left: 0, top: 0, right: 640, bottom: 160 }
+  const row = placementArea(visible, 136)
+  const trackLeft = -700
+  // una obra fuera de la vista, a la derecha (en la pista, 1400..1500 desde su principio)
+  const offscreen = { left: 700, top: 36, right: 800, bottom: 136 }
+  // una obra que hoy se ve (en la pista, 800..900)
+  const shown = { left: 100, top: 36, right: 200, bottom: 136 }
+
+  it('AC-car-10: the works overflow only when their natural layout is longer than the visible row', () => {
+    expect(trackOverflows([shown, offscreen], trackLeft, 640)).toBe(true)
+    expect(trackOverflows([{ left: 10, top: 0, right: 600, bottom: 1 }], 0, 640)).toBe(false)
+    // un píxel de redondeo no cuenta
+    expect(trackOverflows([{ left: 0, top: 0, right: 640.5, bottom: 1 }], 0, 640)).toBe(false)
+    expect(trackOverflows([], 0, 640)).toBe(false)
+  })
+
+  it('AC-car-10: a work outside the visible page is inside the track: offset 0 is in range (no refit)', () => {
+    const { range } = carouselAreas(row, trackLeft)
+    expect(isWithinRange({ offsetX: 0, offsetY: 0 }, offsetRange(offscreen, range))).toBe(true)
+    // con el área vieja (la caja visible) la misma obra "estaba afuera" y el reacomodo la traía
+    expect(isWithinRange({ offsetX: 0, offsetY: 0 }, offsetRange(offscreen, row))).toBe(false)
+  })
+
+  it('AC-car-11: the track starts at its left edge (clamped) and has no end (dragging past it extends it)', () => {
+    const { range } = carouselAreas(row, trackLeft)
+    const r = offsetRange(shown, range)
+    // hasta el principio de la pista: 800 px a la izquierda = −800 % de 100 px
+    expect(r.minX).toBe(-800)
+    expect(r.maxX).toBe(Infinity)
+    expect(clampToRange({ offsetX: -5000, offsetY: 0 }, r).offsetX).toBe(-800)
+    expect(clampToRange({ offsetX: 1234.5, offsetY: 0 }, r).offsetX).toBe(1234.5)
+    // el alto sigue siendo el del estante hasta la línea de apoyo
+    expect(range.top).toBe(0)
+    expect(range.bottom).toBe(136)
+  })
+
+  it('AC-car-11: while dragging, the work stays inside the visible row (the carousel scrolls to go further)', () => {
+    const { drag } = carouselAreas(row, trackLeft)
+    expect(drag).toEqual(row)
+    const r = offsetRange(shown, drag)
+    expect(r.minX).toBe(-100)
+    expect(r.maxX).toBe(440)
+    // dragBounds con un rango infinito no se rompe
+    const b = dragBounds(
+      { offsetX: 0, offsetY: 0 },
+      offsetRange(shown, carouselAreas(row, 0).range),
+      size,
+    )
+    expect(b.right).toBe(Infinity)
+  })
+
+  it('AC-car-11: auto-scroll speeds up near the edges of the visible row, and stops elsewhere', () => {
+    const v = { left: 100, right: 740 }
+    expect(autoScrollStep(400, v)).toBe(0)
+    expect(autoScrollStep(740 - 10, v)).toBeGreaterThan(0)
+    expect(autoScrollStep(740 + 200, v)).toBe(autoScrollStep(740 + 40, v))
+    expect(autoScrollStep(740 + 200, v)).toBeGreaterThan(autoScrollStep(740 - 30, v))
+    expect(autoScrollStep(100 + 5, v)).toBeLessThan(0)
+    expect(autoScrollStep(0, v)).toBe(-autoScrollStep(840, v))
+  })
+
+  it('AC-car-11: revealScroll brings a nudged work back into view (0 when it is already seen)', () => {
+    const v = { left: 0, right: 640 }
+    expect(revealScroll({ left: 100, right: 200 }, v)).toBe(0)
+    expect(revealScroll({ left: 600, right: 700 }, v)).toBe(60)
+    expect(revealScroll({ left: -30, right: 70 }, v)).toBe(-30)
+    // más ancha que la vista: se alinea por su principio
+    expect(revealScroll({ left: 50, right: 800 }, v)).toBe(50)
   })
 })

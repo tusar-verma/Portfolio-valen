@@ -1,0 +1,47 @@
+/*
+ * Flechas del carrusel (D-17). Van en la capa `ShelfCarouselLayer`, que da `--arrow-top` y
+ * `--arrow-size`: a la altura de la tabla del estante, en sus puntas, fuera del área de las obras
+ * (AC-car-12). En celular no hay flechas: se desliza con el dedo (D-03).
+ */
+.button {
+  position: absolute;
+  z-index: 3;
+  top: var(--arrow-top);
+  display: grid;
+  place-items: center;
+  width: var(--arrow-size);
+  height: var(--arrow-size);
+  padding: 0;
+  border: 1px solid var(--bevel-lo);
+  border-radius: 50%;
+  background-color: var(--color-plaque);
+  color: var(--color-plaque-ink);
+  box-shadow: var(--shadow-plaque);
+  font-size: calc(var(--arrow-size) * 0.66);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.button[data-carousel-control='prev'] {
+  left: var(--space-2);
+}
+
+.button[data-carousel-control='next'] {
+  right: var(--space-2);
+}
+
+.button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.button:focus-visible {
+  outline: var(--focus-width) solid var(--ctx-accent, currentColor);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767.98px) {
+  .button {
+    display: none;
+  }
+}

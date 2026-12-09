@@ -7,6 +7,15 @@
 }
 
 /*
+ * D-17/D-18 (largo automático): en un carrusel las obras fuera de la página visible tienen su
+ * manija afuera de la caja del estante; se recortan a lo ancho de la fila (no tapan ni toman clics
+ * de lo de al lado). Hacia arriba y abajo no se recorta: una obra alta sobresale.
+ */
+.layer[data-carousel] {
+  clip-path: inset(-100vh 0 -100vh 0);
+}
+
+/*
  * AC-edit-39: el área de las obras (de la caja del estante a la línea de apoyo), distinta del
  * contorno del estante elegido: relleno suave y línea de puntos fina. No recibe clics.
  */

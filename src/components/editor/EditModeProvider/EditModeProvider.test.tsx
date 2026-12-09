@@ -51,6 +51,23 @@ describe('EditModeProvider · local draft (decision 5, AC-edit-16)', () => {
     expect(draft.layout.find((s: { id: number }) => s.id === 1).grid.y).toBe(1)
   })
 
+  it('AC-edit-41 AC-edit-16: dropping the draft to reload ("Recargar la sala") is not undone by the pending delayed write', async () => {
+    function Drop() {
+      const { dropLocalDraft } = useEditMode()
+      return (
+        <button type="button" onClick={dropLocalDraft}>
+          soltar borrador
+        </button>
+      )
+    }
+    const { container } = renderEditor(editState(), { extra: <Drop /> })
+    moveFirstShelf(container)
+    // antes de que venza el retardo del último cambio
+    fireEvent.click(screen.getByRole('button', { name: 'soltar borrador' }))
+    await new Promise((r) => setTimeout(r, DRAFT_DELAY_MS * 2))
+    expect(storage.getItem(KEY)).toBeNull()
+  })
+
   it('AC-edit-16: discarding back to clean removes the draft', async () => {
     const { container } = renderEditor()
     moveFirstShelf(container)

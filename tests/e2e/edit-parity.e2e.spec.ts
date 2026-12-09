@@ -9,8 +9,8 @@
  * píxeles" del criterio se cubre con la comparación de cajas de las OBRAS y de las cartelas (lo
  * que cambia píxeles es que algo se mueva) más la clase de recorte de la cartela (AC-edit-34).
  *
- * El carrusel de serie (P3.T7, `shelf-carousel.md`) todavía no existe: el estante de serie se
- * compara en su posición inicial; cuando llegue P3.T7 se agrega el avance de una página.
+ * El estante de serie es un carrusel (P3.T7, `shelf-carousel.md`, AC-car-08): se compara en su
+ * posición inicial y después de avanzar una página en los dos lados.
  */
 
 import { expect, test, type Browser, type Page } from '@playwright/test'
@@ -72,6 +72,40 @@ async function publicBoxes(browser: Browser, width: number): Promise<Record<stri
   }
 }
 
+/** Espera a que el desplazamiento del carrusel deje de cambiar. */
+async function settleScroll(page: Page) {
+  let last = -1
+  await expect
+    .poll(async () => {
+      const now = await page.evaluate(
+        () => document.querySelector<HTMLElement>('[aria-roledescription="carrusel"]')!.scrollLeft,
+      )
+      const settled = now === last
+      last = now
+      return settled
+    })
+    .toBe(true)
+}
+
+/** Cajas de la sala pública después de avanzar una página en el carrusel (movimiento reducido). */
+async function publicAfterNext(browser: Browser, width: number): Promise<Record<string, Box>> {
+  const context = await browser.newContext({
+    viewport: { width, height: 900 },
+    reducedMotion: 'reduce',
+  })
+  try {
+    const page = await context.newPage()
+    await page.goto(roomPath())
+    await imagesLoaded(page)
+    await page.getByRole('button', { name: 'Obras siguientes' }).click()
+    await expect(page.getByRole('button', { name: 'Obras anteriores' })).toBeEnabled()
+    await settleScroll(page)
+    return await measure(page)
+  } finally {
+    await context.close()
+  }
+}
+
 test.describe('edit mode · paridad con la sala pública', () => {
   test.beforeAll(async () => {
     await seedTestUser(editParityUser)
@@ -81,6 +115,8 @@ test.describe('edit mode · paridad con la sala pública', () => {
     room = await seedEditRoom(`e2e-edicion-paridad-${uid()}`, 'E2E Sala paridad', {
       status: 'active',
       textRight: 3,
+      // más obras de las que entran a lo ancho: el estante de serie es un carrusel (AC-car-08)
+      seriesExtraWorks: 8,
     })
     // todo publicado: el visitante ve lo mismo que la editora (si no, faltarían estantes)
     const payload = await getPayload({ config })
@@ -134,6 +170,27 @@ test.describe('edit mode · paridad con la sala pública', () => {
           expect(
             Math.abs(edit[key]![side] - pub[key]![side]),
             `${key}.${side} edit=${edit[key]![side]} public=${pub[key]![side]}`,
+          ).toBeLessThanOrEqual(1)
+        }
+      }
+
+      // AC-car-08: los dos arrancan sin desplazar, con "anteriores" deshabilitada
+      const prevArrow = (p: Page) => p.getByRole('button', { name: 'Obras anteriores' })
+      const nextArrow = (p: Page) => p.getByRole('button', { name: 'Obras siguientes' })
+      await expect(prevArrow(page)).toBeDisabled()
+
+      // AC-car-08: avanzar una página en edición y en público deja las obras en las mismas cajas
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await nextArrow(page).click()
+      const pubAfter = await publicAfterNext(browser, width)
+      await expect(prevArrow(page)).toBeEnabled()
+      await settleScroll(page)
+      const editAfter = await measure(page)
+      for (const key of Object.keys(pubAfter)) {
+        for (const side of ['x', 'y', 'w', 'h'] as const) {
+          expect(
+            Math.abs(editAfter[key]![side] - pubAfter[key]![side]),
+            `tras avanzar: ${key}.${side} edit=${editAfter[key]![side]} public=${pubAfter[key]![side]}`,
           ).toBeLessThanOrEqual(1)
         }
       }

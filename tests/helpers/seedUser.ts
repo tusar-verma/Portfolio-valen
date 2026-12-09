@@ -98,6 +98,13 @@ export const editDraftUser = {
   password: 'test-editora-borrador',
 }
 
+/** Usuario de `edit-carousel.e2e` (P3.T7: obras de un carrusel en el modo edición, AC-car-10..13). */
+export const editCarouselUser = {
+  name: 'Editora carrusel',
+  email: 'editora-carrusel-e2e@test.dev',
+  password: 'test-editora-carrusel',
+}
+
 /**
  * Seeds a test user for e2e admin tests.
  */

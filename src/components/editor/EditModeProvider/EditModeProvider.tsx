@@ -23,6 +23,7 @@ import {
   useEffect,
   useMemo,
   useReducer,
+  useRef,
   useState,
   useSyncExternalStore,
   type Dispatch,
@@ -162,6 +163,10 @@ export function EditModeProvider({ initial, onSave, children }: EditModeProvider
   // solo depende de lo guardado y lo presente (no de la selección ni del mensaje)
   const dirty = useMemo(() => isLayoutDirty(areaId, baseline, layout), [areaId, baseline, layout])
   const storage = boot.storage
+  // Bug 2026-12-09 (AC-edit-41): "Recargar la sala" borraba el borrador y recargaba, pero el retardo
+  // de ~500 ms del último cambio seguía pendiente y lo volvía a escribir antes de que la página se
+  // fuera: al volver aparecía "Había cambios sin guardar sobre una versión vieja".
+  const dropped = useRef(false)
 
   // Al abrir: los borradores de otras versiones se borran (ya se avisó) y uno igual a lo guardado
   // no sirve.
@@ -176,6 +181,8 @@ export function EditModeProvider({ initial, onSave, children }: EditModeProvider
   useEffect(() => {
     if (!storage || draftOffer) return
     const timer = setTimeout(() => {
+      // ya se descartó para irse ("Recargar la sala"): un retardo pendiente no lo vuelve a escribir
+      if (dropped.current) return
       if (dirty) writeDraft(storage, areaId, version, layout)
       else clearDraft(storage, areaId, version)
     }, DRAFT_DELAY_MS)
@@ -235,6 +242,7 @@ export function EditModeProvider({ initial, onSave, children }: EditModeProvider
   }, [onSave, canSave, area, layout, storage])
 
   const dropLocalDraft = useCallback(() => {
+    dropped.current = true
     if (storage) clearDraft(storage, areaId, version)
   }, [storage, areaId, version])
 

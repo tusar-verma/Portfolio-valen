@@ -39,6 +39,11 @@
   height: 100%;
 }
 
+/* D-17: las flechas del carrusel de adentro serían inertes; el estante dibuja las suyas afuera. */
+.content :global([data-carousel-layer]) {
+  display: none;
+}
+
 /* Badges del estante: estado (R-16) y avisos medidos (D-16, D-18). */
 .shelfBadges {
   position: absolute;

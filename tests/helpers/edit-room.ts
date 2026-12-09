@@ -42,6 +42,11 @@ export interface EditRoomOptions {
    * que lo guardado llega a la sala pública (P3.T5, AC-edit-40).
    */
   status?: 'active' | 'disabled'
+  /**
+   * Obras publicadas de más en la serie (además de la publicada y la en borrador): sirven para que
+   * las obras no entren a lo ancho del estante y se vea el carrusel (P3.T7, D-17).
+   */
+  seriesExtraWorks?: number
 }
 
 /** Crea la sala `slug` (borra antes una que haya quedado de otra corrida). */
@@ -96,9 +101,17 @@ export async function seedEditRoom(
   const published = await work(titles.work, 'published')
   const inSeries = await work(`${name} · publicada en serie`, 'published')
   const draftInSeries = await work(titles.draftInSeries, 'draft')
+  const extra: number[] = []
+  for (let i = 1; i <= (options.seriesExtraWorks ?? 0); i++) {
+    extra.push((await work(`${name} · extra ${i}`, 'published')).id)
+  }
   const series = await payload.create({
     collection: 'series',
-    data: { title: titles.series, status: 'published', works: [inSeries.id, draftInSeries.id] },
+    data: {
+      title: titles.series,
+      status: 'published',
+      works: [inSeries.id, draftInSeries.id, ...extra],
+    },
     ...opts,
   })
   const shelf = (data: Record<string, unknown>) =>

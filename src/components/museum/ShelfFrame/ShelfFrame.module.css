@@ -150,6 +150,46 @@
   height: 100%;
 }
 
+/*
+ * Carrusel por desborde (D-17 reescrita por D-18, `shelf-carousel.md`), solo escritorio. La fila de
+ * un estante de serie es siempre desplazable: si las obras entran no hay nada que mover ni se ve
+ * barra; si no entran, se corre de costado (sin JS: barra, trackpad, Shift + rueda, Tab). Sin
+ * encaje (`scroll-snap`): las obras van donde las puso la artista (largo automático, 2026-12-09) y
+ * el encaje movía el desplazamiento cuando cambiaba una obra. La pista mide lo que ocupan las obras
+ * y crece con la que se haya corrido más allá del final: el `translate` de una obra suma al
+ * desbordamiento desplazable (igual en el público, en el editor y sin JS).
+ * La rueda vertical no se convierte en horizontal. `overflow-x: auto` recorta también en vertical,
+ * así que la caja de la fila se extiende hacia arriba lo que sobresale la obra más alta
+ * (`--row-headroom`, filas) y hacia abajo lo que baja la más corrida (`--row-footroom`); esa caja
+ * agrandada no tapa lo de atrás (`pointer-events: none`, las obras sí reciben el puntero).
+ * `--row-scrollbar` (que mide el JS de las flechas) compensa el alto de una barra clásica.
+ */
+@media (min-width: 768px) {
+  .root[data-mode='scroll'] .items {
+    top: calc(var(--row-headroom, 0) * var(--work-unit) * -1);
+    bottom: calc(
+      var(--track-h) * (100 - var(--support-y)) / 100 - var(--row-footroom, 0) * var(--work-unit) -
+        var(--row-scrollbar, 0px)
+    );
+    padding-bottom: calc(var(--row-footroom, 0) * var(--work-unit));
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-behavior: auto;
+    /* fina y con los colores del tema: la clásica de Windows era gruesa y oscura sobre la tabla */
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ctx-muted) 55%, transparent) transparent;
+  }
+
+  .root[data-mode='scroll'] .items[data-overhang] {
+    pointer-events: none;
+  }
+
+  .root[data-mode='scroll'] .item {
+    pointer-events: auto;
+  }
+}
+
 /* Celular: las obras de una serie se desplazan de costado dentro del estante (el estante no cambia). */
 @media (max-width: 767.98px) {
   /*

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { cleanup, render } from '@testing-library/react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { ShelfFrame } from './ShelfFrame'
@@ -166,5 +167,68 @@ describe('ShelfFrame', () => {
     expect(
       [...container.querySelectorAll('img[data-part]')].map((i) => i.getAttribute('data-part')),
     ).toEqual(['left', 'right'])
+  })
+
+  it('AC-car-01 AC-car-11 D-17: on desktop the series row is always scrollable (contained, no snap, thin themed bar), with auto margins and no top clipping', () => {
+    const css = readFileSync(path.join(__dirname, 'ShelfFrame.module.css'), 'utf8')
+    const desktop = /@media \(min-width: 768px\) \{([\s\S]*?)\r?\n\}\r?\n/.exec(css)![1]!
+    expect(desktop).toMatch(/\[data-mode='scroll'\] \.items \{/)
+    expect(desktop).toMatch(/overflow-x:\s*auto/)
+    // AC-car-11 (largo automático): sin encaje, que movía el desplazamiento al cambiar una obra
+    expect(desktop).not.toMatch(/scroll-snap/)
+    // AC-car-12: barra fina con colores del tema (no la clásica gruesa sobre la tabla)
+    expect(desktop).toMatch(/scrollbar-width:\s*thin/)
+    expect(desktop).toMatch(
+      /scrollbar-color:\s*color-mix\([^;]*var\(--ctx-muted\)[^;]*\)\s+transparent/,
+    )
+    expect(desktop).toMatch(/overscroll-behavior-x:\s*contain/)
+    expect(desktop).toMatch(/scroll-behavior:\s*auto/)
+    // la caja se extiende hacia arriba lo que sobresalen las obras
+    expect(desktop).toMatch(/top:\s*calc\(var\(--row-headroom, 0\) \* var\(--work-unit\) \* -1\)/)
+    // reparto parejo sin cortar el principio: márgenes automáticos (n + 1 huecos)
+    expect(css).toMatch(/margin-inline-start:\s*auto/)
+    expect(css).toMatch(/\.item:last-child \{\s*margin-inline-end:\s*auto/)
+    // celular intacto (D-03): su fila sigue ocupando toda la caja
+    const mobile = /@media \(max-width: 767\.98px\) \{([\s\S]*?)\r?\n\}\s*$/.exec(css)![1]!
+    expect(mobile).toMatch(/\.items \{\s*top:\s*0;/)
+  })
+
+  it('AC-car-03 D-18: the row extends upward by what the tallest work sticks out and downward by what the most lowered one dips', () => {
+    const { container } = render(
+      <ShelfFrame
+        shelfType={null}
+        mode="scroll"
+        entries={[entry(1, { scale: 2, offsetY: -10 }), entry(2, { scale: 1, offsetY: 50 })]}
+      />,
+    )
+    const row = container.querySelector<HTMLElement>('ul')!
+    // 5,6 × 1,1 = 6,16 filas − 2,8 de área
+    expect(Number(row.style.getPropertyValue('--row-headroom'))).toBeCloseTo(3.36)
+    // 2,8 × 50 % = 1,4 filas por debajo de la línea de apoyo
+    expect(Number(row.style.getPropertyValue('--row-footroom'))).toBeCloseTo(1.4)
+  })
+
+  it('AC-car-05 D-17: the carousel row is labelled and focusable; plain rows get neither attribute nor controls', () => {
+    // lo que manda el servidor (sin JS van siempre; con JS las flechas los sacan si las obras entran)
+    const html = renderToStaticMarkup(
+      <ShelfFrame
+        shelfType={null}
+        mode="scroll"
+        carousel={{ id: 'fila-x', label: 'Obras de «X», 1 obra' }}
+        entries={[entry(1)]}
+      />,
+    )
+    const host = document.createElement('div')
+    host.innerHTML = html
+    const row = host.querySelector('ul')!
+    expect(row.getAttribute('aria-roledescription')).toBe('carrusel')
+    expect(row.getAttribute('aria-label')).toBe('Obras de «X», 1 obra')
+    expect(row.getAttribute('tabindex')).toBe('0')
+    expect(row.id).toBe('fila-x')
+    const plain = render(<ShelfFrame shelfType={null} entries={[entry(1)]} />)
+    const plainRow = plain.container.querySelector('ul')!
+    expect(plainRow.hasAttribute('aria-roledescription')).toBe(false)
+    expect(plainRow.hasAttribute('tabindex')).toBe(false)
+    expect(plainRow.style.getPropertyValue('--row-headroom')).toBe('')
   })
 })

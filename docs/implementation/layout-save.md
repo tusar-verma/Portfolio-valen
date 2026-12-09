@@ -22,6 +22,8 @@ La artista acomoda una sala en el modo edición y aprieta **Guardar** (o Ctrl/Cm
 | `src/components/editor/EditModeProvider/reducer.ts`   | `SAVE_START` guarda lo enviado (`save.sent`); `SAVE_OK { state, unplaced }` reemplaza `baseline` y, si no se editó mientras guardaba, el presente; mensaje con lo que quedó sin ubicar y links al admin.          |
 | `src/components/editor/UnsavedGuard/UnsavedGuard.tsx` | `useForceLeave()`: salir sin preguntar (la recarga tras un conflicto).                                                                                                                                            |
 
+**Bug 2026-12-09 (AC-edit-41):** "Recargar la sala" borraba el borrador local y recargaba, pero el retardo de ~500 ms del último cambio (`DRAFT_DELAY_MS`) seguía pendiente y lo volvía a escribir antes de que la página se fuera; al volver aparecía "Había cambios sin guardar sobre una versión vieja". Arreglo: `dropLocalDraft` marca un `ref` (`dropped`) y el retardo pendiente ya no escribe (`EditModeProvider.test`, `edit-conflict.e2e`).
+
 ## Flujo de datos
 
 ```

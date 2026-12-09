@@ -8,7 +8,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 
 import { artSources, backgroundUrl, cssUrl, cx, itemTransform } from '../lib/helpers'
-import { workRows } from '@/domain/work-size'
+import { availableRows, overhangRows, sinkRows, workRows } from '@/domain/work-size'
 import type { MediaView, VisualView } from '@/server/queries/shared'
 import styles from './ShelfFrame.module.css'
 
@@ -40,6 +40,13 @@ export interface ShelfFrameProps {
   rows?: number
   /** `scroll`: en celular las obras se desplazan de costado dentro del estante (series). */
   mode?: 'row' | 'scroll'
+  /**
+   * D-17 (`shelf-carousel.md`): en modo `scroll`, la fila de obras es un carrusel por desborde. `label`
+   * es su nombre accesible ("Obras de «serie», 5 obras") e `id` el de la fila (lo usan las flechas,
+   * que dibuja el llamador por encima del andamiaje del editor). Sin esto, la fila se desplaza igual pero sin
+   * flechas ni nombre.
+   */
+  carousel?: { id: string; label: string }
   className?: string
 }
 
@@ -70,6 +77,13 @@ function Part({ media, side }: { media: MediaView | null; side: 'left' | 'right'
   )
 }
 
+/** V-07: línea de apoyo (% de la pieza del estante) del tipo dado; la tabla por código apoya en el canto (0). */
+export function shelfSupportY(shelfType: VisualView | null): number {
+  const parts = shelfType?.shelfParts ?? null
+  const drawn = !!parts && !!(parts.left || parts.middle || parts.right)
+  return drawn ? (parts.supportLineY ?? DEFAULT_SUPPORT_Y) : 0
+}
+
 /**
  * V-07: izquierda, centro repetido en X y derecha; `supportLineY` (% de la altura de la pieza) es la
  * línea donde se apoya el borde inferior de cada obra. Sin tipo de estante: tabla por código.
@@ -80,6 +94,7 @@ export function ShelfFrame({
   entries,
   rows = 4,
   mode = 'row',
+  carousel,
   className,
 }: ShelfFrameProps) {
   const parts = shelfType?.shelfParts ?? null
@@ -88,6 +103,16 @@ export function ShelfFrame({
   const supportY = drawn ? (parts.supportLineY ?? DEFAULT_SUPPORT_Y) : 0
   const middleUrl = parts?.middle ? backgroundUrl(parts.middle) : null
   const style = { '--support-y': supportY, '--shelf-rows': Math.max(1, rows) } as CSSProperties
+  // D-17/D-18: la fila desplazable recorta, así que se extiende lo que las obras sobresalen por
+  // arriba (`--row-headroom`) y lo que bajan de la línea de apoyo (`--row-footroom`).
+  const scrolls = mode === 'scroll'
+  const headroom = scrolls
+    ? Math.max(0, ...entries.map((e) => overhangRows(e, availableRows(rows, supportY))))
+    : 0
+  const footroom = scrolls ? Math.max(0, ...entries.map((e) => sinkRows(e))) : 0
+  const rowStyle = scrolls
+    ? ({ '--row-headroom': headroom, '--row-footroom': footroom } as CSSProperties)
+    : undefined
   return (
     <div
       className={cx(styles.root, className)}
@@ -110,7 +135,15 @@ export function ShelfFrame({
           <div className={styles.plank} data-part="plank" />
         )}
       </div>
-      <ul className={styles.items}>
+      <ul
+        id={carousel?.id}
+        className={styles.items}
+        style={rowStyle}
+        data-overhang={headroom > 0 ? '' : undefined}
+        {...(carousel
+          ? { 'aria-roledescription': 'carrusel', 'aria-label': carousel.label, tabIndex: 0 }
+          : {})}
+      >
         {entries.map((entry) => (
           <li
             key={entry.key}

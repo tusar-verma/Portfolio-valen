@@ -5,7 +5,8 @@
 
 import Link from 'next/link'
 
-import { ShelfFrame } from '../ShelfFrame'
+import { ShelfCarouselLayer, carouselLabel, carouselRowId } from '../ShelfCarouselControls'
+import { ShelfFrame, shelfSupportY } from '../ShelfFrame'
 import { seriesHref, workHref } from '../lib/helpers'
 import { WorkLink, workAspect } from '../WorkShelf'
 import type { SeriesShelfView } from '@/server/queries/area'
@@ -26,6 +27,8 @@ export interface SeriesShelfProps {
 export function SeriesShelf({ shelf, areaSlug, priority = false }: SeriesShelfProps) {
   const { series } = shelf
   const seriesLink = seriesHref(series.slug, areaSlug)
+  const rowId = carouselRowId(shelf.id)
+  const label = carouselLabel(series.title, shelf.works.length)
   return (
     <div className={styles.root} data-series={series.slug}>
       <h3 className={`ctx-plaque ${styles.title}`}>
@@ -37,6 +40,7 @@ export function SeriesShelf({ shelf, areaSlug, priority = false }: SeriesShelfPr
         shelfType={shelf.shelfType}
         rows={shelf.grid.h}
         mode="scroll"
+        carousel={{ id: rowId, label }}
         entries={shelf.works.map((work, i) => ({
           key: work.id,
           scale: work.scale,
@@ -52,6 +56,14 @@ export function SeriesShelf({ shelf, areaSlug, priority = false }: SeriesShelfPr
             />
           ),
         }))}
+      />
+      <ShelfCarouselLayer
+        shelfId={shelf.id}
+        rows={shelf.grid.h}
+        supportY={shelfSupportY(shelf.shelfType)}
+        title={series.title}
+        count={shelf.works.length}
+        hasMore={shelf.hasMore}
       />
       {shelf.hasMore ? (
         <Link href={seriesLink} className={`ctx-plaque ${styles.more}`}>

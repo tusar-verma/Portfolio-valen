@@ -19,6 +19,13 @@
  * - Con la manija enfocada: flechas = ¼ de fila (Shift = 1 fila), `+` / `-` = ±0,05 de escala.
  * - **Reacomodo** (`FIT_ITEMS`): si un gesto deja una obra fuera del área (agrandarla, angostar el
  *   estante), se la corre al borde sin sumar un paso al historial.
+ * - **Carrusel** (D-17/D-18, "largo automático", 2026-12-09): si las obras de una serie no entran a
+ *   lo ancho, el área a lo ancho es la pista del carrusel (desde su principio, sin final), no la caja
+ *   visible: mover una obra no toca a las otras (antes el reacomodo las traía todas a la página
+ *   visible). Mientras se arrastra, la obra no sale de la fila visible; cerca de un borde la fila se
+ *   desplaza sola (`autoScrollStep`) y lo desplazado se suma al corrimiento, así que llevarla más
+ *   allá del final alarga la pista. Con las flechas del teclado, la fila sigue a la obra
+ *   (`revealScroll`). Las manijas se recortan a la fila visible y se vuelven a medir al desplazarla.
  * - `ItemScaleControl` (en el panel): el tamaño propio de la obra (D-18), de 0,2 a 3 en pasos de
  *   0,05, con vista previa en vivo y el paso de historial al soltar; − / + y "Restablecer".
  *
@@ -39,6 +46,8 @@ import {
 import {
   OFFSET_KEY_STEP_ROWS,
   OFFSET_KEY_STEP_SHIFT_ROWS,
+  autoScrollStep,
+  carouselAreas,
   clampToRange,
   dragBounds,
   dropOffset,
@@ -47,6 +56,8 @@ import {
   offsetRange,
   placementArea,
   restBox,
+  revealScroll,
+  trackOverflows,
   type OffsetRange,
   type Size,
 } from '@/domain/work-placement'
@@ -81,12 +92,27 @@ export interface WorkGeometry {
   box: HandleBox
   size: Size
   range: OffsetRange
+  /**
+   * Rango mientras se arrastra (Motion `dragConstraints`). Es `range`, salvo en un carrusel: ahí la
+   * obra no sale de la fila visible y la fila se desplaza sola (D-17/D-18, largo automático).
+   */
+  dragRange?: OffsetRange
 }
 
 const EMPTY_GEOMETRY: WorkGeometry = {
   box: { left: 0, top: 0, width: 0, height: 0 },
   size: { width: 0, height: 0 },
   range: { minX: 0, maxX: 0, minY: 0, maxY: 0 },
+}
+
+/** La fila de obras (`<ul>`) del estante dibujado. */
+const rowOf = (root: HTMLElement) =>
+  (root.querySelector('[data-shelf-item]')?.parentElement as HTMLElement | null | undefined) ?? null
+
+/** Bordes de lo que se ve de la fila, en px de la ventana. */
+const visibleSpan = (row: HTMLElement) => {
+  const r = row.getBoundingClientRect()
+  return { left: r.left, right: r.left + row.clientWidth }
 }
 
 /**
@@ -145,6 +171,7 @@ function WorkHandle({
   shelfId,
   work,
   geometry,
+  carousel,
   boxRef,
   draggingRef,
   dispatch,
@@ -152,6 +179,8 @@ function WorkHandle({
   shelfId: number
   work: ShelfWork
   geometry: WorkGeometry
+  /** D-17/D-18: el estante es un carrusel (la fila se desplaza al arrastrar cerca de un borde). */
+  carousel: boolean
   boxRef: RefObject<HTMLElement | null>
   /** Compartido: mientras una obra se arrastra no se vuelve a medir (el `translate` la corre). */
   draggingRef: RefObject<boolean>
@@ -168,6 +197,48 @@ function WorkHandle({
   const pendingReset = useRef(false)
   const item = () => boxRef.current?.querySelector<HTMLElement>(`[data-shelf-item="${work.id}"]`)
   const { box, range, size } = geometry
+  // carrusel: lo que se desplazó la fila desde que arrancó el arrastre, el puntero y el cuadro del
+  // desplazamiento automático
+  const scrollStart = useRef(0)
+  const pointerX = useRef<number | null>(null)
+  const frame = useRef(0)
+  // después de una flecha del teclado, la fila sigue a la obra (se mira después de dibujarla)
+  const pendingReveal = useRef(false)
+  const row = () => (boxRef.current ? rowOf(boxRef.current) : null)
+  const scrolled = (scrollLeft = row()?.scrollLeft) =>
+    scrollLeft === undefined ? 0 : scrollLeft - scrollStart.current
+  // la obra sigue al puntero: lo arrastrado más lo que se desplazó la fila (la obra va adentro)
+  const paint = (scrollLeft?: number) => {
+    const el = item()
+    if (el) el.style.translate = `${x.get() + scrolled(scrollLeft)}px ${y.get()}px`
+  }
+
+  /** D-17/D-18 (largo automático): con el puntero cerca de un borde de la fila, la fila avanza. */
+  const autoScroll = () => {
+    if (!dragging.current) return
+    const r = row()
+    if (r && pointerX.current !== null) {
+      const step = autoScrollStep(pointerX.current, visibleSpan(r))
+      if (step !== 0) {
+        // primero la obra (al final de la pista, su `translate` estira lo desplazable), después la
+        // fila; y otra vez la obra con lo que de verdad se desplazó (el principio frena)
+        const target = Math.max(0, r.scrollLeft + step)
+        paint(target)
+        r.scrollLeft = target
+        paint()
+      }
+    }
+    frame.current = requestAnimationFrame(autoScroll)
+  }
+
+  const reveal = () => {
+    pendingReveal.current = false
+    const [r, el] = [row(), item()]
+    if (!r || !el) return
+    const b = el.getBoundingClientRect()
+    const step = revealScroll({ left: b.left, right: b.right }, visibleSpan(r))
+    if (step !== 0) r.scrollLeft += step
+  }
 
   const reset = () => {
     pendingReset.current = false
@@ -180,6 +251,7 @@ function WorkHandle({
   // sin saltos: la manija y la obra vuelven a 0 en el mismo cuadro en que llega el corrimiento nuevo
   useLayoutEffect(() => {
     if (pendingReset.current) reset()
+    if (pendingReveal.current) reveal()
   })
 
   /**
@@ -197,9 +269,11 @@ function WorkHandle({
     draggingRef.current = false
     unlisten.current?.()
     unlisten.current = null
+    cancelAnimationFrame(frame.current)
     // cierra la sesión de Motion (si sigue) y frena su animación de soltar: nada mueve x/y después
     drag.cancel()
-    const next = dropOffset(work, { x: x.get(), y: y.get() }, size, range)
+    // carrusel: lo que se desplazó la fila durante el arrastre también es corrimiento (en la pista)
+    const next = dropOffset(work, { x: x.get() + scrolled(), y: y.get() }, size, range)
     x.stop()
     y.stop()
     setActive(false)
@@ -223,10 +297,15 @@ function WorkHandle({
       setTimeout(() => window.removeEventListener('click', swallow, { capture: true }))
       finish()
     }
+    const move = (event: PointerEvent) => {
+      pointerX.current = event.clientX
+    }
+    window.addEventListener('pointermove', move, { capture: true, passive: true })
     window.addEventListener('pointerup', up, { capture: true })
     window.addEventListener('pointercancel', end, { capture: true })
     window.addEventListener('blur', end)
     unlisten.current = () => {
+      window.removeEventListener('pointermove', move, { capture: true })
       window.removeEventListener('pointerup', up, { capture: true })
       window.removeEventListener('pointercancel', end, { capture: true })
       window.removeEventListener('blur', end)
@@ -237,6 +316,7 @@ function WorkHandle({
   useEffect(
     () => () => {
       unlisten.current?.()
+      cancelAnimationFrame(frame.current)
       if (!dragging.current) return
       dragging.current = false
       draggingRef.current = false
@@ -257,7 +337,10 @@ function WorkHandle({
     const same = (Object.keys(change) as (keyof typeof change)[]).every(
       (k) => change[k] === work[k],
     )
-    if (!same) dispatch({ type: 'ADJUST_ITEM', id: shelfId, work: work.id, ...change })
+    if (same) return
+    // carrusel: si la flecha la lleva fuera de la página visible, la fila la sigue
+    if (carousel && change.offsetX !== undefined) pendingReveal.current = true
+    dispatch({ type: 'ADJUST_ITEM', id: shelfId, work: work.id, ...change })
   }
 
   return (
@@ -273,23 +356,26 @@ function WorkHandle({
       drag
       dragMomentum={false}
       dragElastic={0}
-      // AC-edit-39: la obra no sale del área mientras se arrastra (px desde donde arranca)
-      dragConstraints={dragBounds(work, range, size)}
+      // AC-edit-39: la obra no sale del área mientras se arrastra (px desde donde arranca); en un
+      // carrusel, de la fila visible (AC-car-11)
+      dragConstraints={dragBounds(work, geometry.dragRange ?? range, size)}
       onPointerDown={(event) => {
         // elegir la obra: el foco la marca (borde punteado) y deja las flechas listas
         event.currentTarget.focus({ preventScroll: true })
+        pointerX.current = event.clientX
       }}
       dragControls={drag}
       onDragStart={() => {
         dragging.current = true
         draggingRef.current = true
+        scrollStart.current = row()?.scrollLeft ?? 0
         listen()
         setActive(true)
+        if (carousel) frame.current = requestAnimationFrame(autoScroll)
       }}
       onDrag={() => {
         if (!dragging.current) return
-        const el = item()
-        if (el) el.style.translate = `${x.get()}px ${y.get()}px`
+        paint()
       }}
       // respaldo: si el `pointerup` ya lo cerró, no hace nada
       onDragEnd={finish}
@@ -301,6 +387,8 @@ function WorkHandle({
 interface Measured {
   area: HandleBox | null
   works: Record<number, WorkGeometry>
+  /** D-17/D-18: las obras no entran a lo ancho (carrusel; el área a lo ancho es la pista). */
+  carousel: boolean
 }
 
 /**
@@ -316,24 +404,42 @@ function measure(root: HTMLElement, works: ShelfWork[]): Measured | null {
     right: r.right - origin.left,
     bottom: r.bottom - origin.top,
   })
-  const first = root.querySelector('[data-shelf-item]')
-  const list = first?.parentElement
+  const list = rowOf(root)
   if (!list) return null
-  const area = placementArea(rel(origin), rel(list.getBoundingClientRect()).bottom)
-  const out: Record<number, WorkGeometry> = {}
+  const rowBox = rel(list.getBoundingClientRect())
+  const area = placementArea(rel(origin), rowBox.bottom)
+  const drawn: { w: ShelfWork; drawn: Box; rest: Box }[] = []
   for (const w of works) {
     const el = root.querySelector(`[data-shelf-item="${w.id}"]`)
     if (!el) continue
     // D-18: el marco va adentro de la caja (`border-box`): la caja es todo lo que se ve
-    const drawn = rel(el.getBoundingClientRect())
-    const box = toHandle(drawn)
-    out[w.id] = {
+    const box = rel(el.getBoundingClientRect())
+    drawn.push({ w, drawn: box, rest: restBox(box, w) })
+  }
+  // D-17/D-18 (largo automático): la fila se desplaza y las obras, en su lugar natural, no entran
+  const trackLeft = rowBox.left - list.scrollLeft
+  const carousel =
+    list.clientWidth > 0 &&
+    list.scrollWidth > list.clientWidth + 1 &&
+    getComputedStyle(list).overflowX !== 'visible' &&
+    trackOverflows(
+      drawn.map((d) => d.rest),
+      trackLeft,
+      list.clientWidth,
+    )
+  const row = { ...area, left: rowBox.left, right: rowBox.left + list.clientWidth }
+  const areas = carousel ? carouselAreas(row, trackLeft) : { range: area, drag: area }
+  const out: Record<number, WorkGeometry> = {}
+  for (const d of drawn) {
+    const box = toHandle(d.drawn)
+    out[d.w.id] = {
       box,
       size: { width: box.width, height: box.height },
-      range: offsetRange(restBox(drawn, w), area),
+      range: offsetRange(d.rest, areas.range),
+      ...(carousel ? { dragRange: offsetRange(d.rest, areas.drag) } : {}),
     }
   }
-  return { area: toHandle(area), works: out }
+  return { area: toHandle(area), works: out, carousel }
 }
 
 /** Huella de lo que cambia la geometría del estante: sus obras (escala y corrimiento) y su grilla. */
@@ -356,7 +462,7 @@ export function ItemAdjuster({
   canFit?: boolean
 }) {
   const works = useMemo(() => shownWorks(view), [view])
-  const [measured, setMeasured] = useState<Measured>({ area: null, works: {} })
+  const [measured, setMeasured] = useState<Measured>({ area: null, works: {}, carousel: false })
   const draggingRef = useRef(false)
   // la huella de la última medida con reacomodo: solo se reacomoda después de un cambio (no al
   // elegir el estante: lo guardado no se toca si nadie lo movió)
@@ -386,16 +492,25 @@ export function ItemAdjuster({
     if (canFit) fitted.current = sig
     // las imágenes cambian de tamaño al cargar
     root.addEventListener('load', update, true)
+    // D-17: al desplazar el carrusel, las manijas siguen a sus obras
+    const list = rowOf(root)
+    list?.addEventListener('scroll', update, { passive: true })
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
     observer?.observe(root)
     return () => {
       root.removeEventListener('load', update, true)
+      list?.removeEventListener('scroll', update)
       observer?.disconnect()
     }
   }, [boxRef, works, view, canFit, dispatch, shelfId])
 
   return (
-    <div className={styles.layer} data-item-adjuster={shelfId}>
+    <div
+      className={styles.layer}
+      data-item-adjuster={shelfId}
+      // D-17: en un carrusel, las manijas de las obras fuera de la vista se recortan
+      data-carousel={measured.carousel ? '' : undefined}
+    >
       {measured.area ? (
         <div
           className={styles.area}
@@ -410,6 +525,7 @@ export function ItemAdjuster({
           shelfId={shelfId}
           work={w}
           geometry={measured.works[w.id] ?? EMPTY_GEOMETRY}
+          carousel={measured.carousel}
           boxRef={boxRef}
           draggingRef={draggingRef}
           dispatch={dispatch}

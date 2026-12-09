@@ -154,6 +154,26 @@ export function overhangRows(
 }
 
 /**
+ * D-18: cuántas filas bajan por debajo de la línea de apoyo (`offsetY` positivo baja la obra). Lo usa
+ * el carrusel (P3.T7): la fila desplazable recorta también hacia abajo, así que se extiende lo que
+ * baja la obra más corrida.
+ */
+export function sinkRows(item: { scale: number; offsetY: number }): number {
+  const sunk = (workRows(item.scale) * Math.max(0, clampOffset(item.offsetY))) / 100
+  return Number(sunk.toFixed(4))
+}
+
+/**
+ * D-18: filas de alto entre la línea de apoyo y el borde de arriba de un estante de `shelfRows`
+ * filas (el área de las obras). `supportLineY` es el % de la pieza del estante (V-07). Es el
+ * `availableRows` de `overhangRows`.
+ */
+export function availableRows(shelfRows: number, supportLineY: number): number {
+  const belowLine = (SHELF_TRACK_SHARE * (100 - supportLineY)) / 100
+  return Number((Math.max(1, shelfRows) * (1 - belowLine)).toFixed(4))
+}
+
+/**
  * D-18 / page-area "Rendimiento": `sizes` de la imagen de una obra según su ancho propio.
  * - Escritorio: ancho = filas × proporción; una fila es 1/32 del ancho de la sala (≈ la pantalla).
  * - Celular (< 768 px, D-03): el estante ocupa todo el ancho con su aspecto (tope 2,5:1); la unidad

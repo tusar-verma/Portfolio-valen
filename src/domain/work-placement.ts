@@ -187,3 +187,78 @@ export function isWithinRange(offset: Offset, range: OffsetRange): boolean {
     offset.offsetY <= range.maxY + e
   )
 }
+
+/*
+ * D-17/D-18 precisadas el 2026-12-09 ("largo automático", decisión del dueño): en un estante de
+ * serie cuyas obras no entran a lo ancho (carrusel), el área de las obras a lo ancho es la PISTA
+ * del carrusel, no la caja visible del estante. La pista arranca en el borde izquierdo de la fila
+ * (sin desplazar) y mide lo que ocupan las obras una al lado de la otra, más lo que alguna se haya
+ * corrido más allá del final: no tiene un final fijo (correr una obra más allá la alarga, traerla
+ * de vuelta la acorta; el `translate` de la obra estira el desplazamiento de la fila). Antes el
+ * área era la caja visible y el reacomodo (`FIT_ITEMS`) traía TODAS las obras de la serie a la
+ * página visible al mover una sola (bug del dueño, 2026-12-09).
+ */
+
+/** Bordes horizontales de la fila visible (px), para el arrastre y el desplazamiento automático. */
+export interface Span {
+  left: number
+  right: number
+}
+
+/** Holgura de redondeo del navegador al comparar anchos (px). */
+const OVERFLOW_EPSILON = 1
+
+/**
+ * D-17: ¿las obras, sin corrimiento (`rest`), no entran a lo ancho de la fila visible? Se mide sobre
+ * su lugar natural (no sobre lo corrido): una obra corrida no decide si hay carrusel.
+ * `trackLeft` es el principio de la pista (borde de la fila − lo desplazado).
+ */
+export function trackOverflows(rest: Box[], trackLeft: number, visibleWidth: number): boolean {
+  if (rest.length === 0) return false
+  const end = Math.max(...rest.map((b) => b.right)) - trackLeft
+  return end > visibleWidth + OVERFLOW_EPSILON
+}
+
+/**
+ * D-17/D-18 (largo automático): las dos áreas de un estante en carrusel a partir del área de la
+ * fila visible (`row`, `placementArea` de la caja) y el principio de la pista.
+ * - `range`: dónde puede quedar la obra (teclado, reacomodo, soltar): desde el principio de la
+ *   pista, sin final a la derecha; el alto, el de siempre.
+ * - `drag`: mientras se arrastra, la obra no sale de la fila visible; para ir más allá, la fila se
+ *   desplaza sola (`autoScrollStep`) y el corrimiento suma lo desplazado.
+ */
+export function carouselAreas(row: Box, trackLeft: number): { range: Box; drag: Box } {
+  return { range: { ...row, left: trackLeft, right: Infinity }, drag: row }
+}
+
+/** Ancho (px) junto a cada borde de la fila donde arrastrar desplaza el carrusel solo. */
+export const AUTO_SCROLL_EDGE = 48
+/** Lo más que se desplaza por cuadro (px), con el puntero en el borde o más afuera. */
+export const AUTO_SCROLL_MAX = 20
+
+/**
+ * D-17/D-18 (largo automático): cuánto desplazar la fila en este cuadro mientras se arrastra una
+ * obra con el puntero en `pointerX`: más rápido cuanto más cerca del borde (o más afuera); 0 lejos
+ * de los bordes. Positivo = hacia el final.
+ */
+export function autoScrollStep(pointerX: number, visible: Span): number {
+  const depthRight = pointerX - (visible.right - AUTO_SCROLL_EDGE)
+  const depthLeft = visible.left + AUTO_SCROLL_EDGE - pointerX
+  const speed = (depth: number) =>
+    fix((AUTO_SCROLL_MAX * Math.min(AUTO_SCROLL_EDGE, depth)) / AUTO_SCROLL_EDGE)
+  if (depthRight > 0) return speed(depthRight)
+  if (depthLeft > 0) return -speed(depthLeft)
+  return 0
+}
+
+/**
+ * Lo que hay que desplazar la fila para que se vea la obra `box` (después de correrla con el
+ * teclado más allá de la página visible). 0 si ya se ve; si es más ancha que la vista, se alinea
+ * su principio.
+ */
+export function revealScroll(box: Span, visible: Span): number {
+  if (box.left < visible.left || box.right - box.left > visible.right - visible.left)
+    return fix(box.left - visible.left)
+  if (box.right > visible.right) return fix(box.right - visible.right)
+  return 0
+}

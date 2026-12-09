@@ -1,4 +1,5 @@
 import { cleanup, render } from '@testing-library/react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { SeriesShelf } from './SeriesShelf'
@@ -104,5 +105,53 @@ describe('SeriesShelf', () => {
     expect(getByRole('link', { name: 'Obra 1' }).getAttribute('href')).toBe(
       '/obra/obra-1?serie=serie-6',
     )
+  })
+
+  it('AC-car-02 D-14 D-17: the carousel row holds only the works maxVisible leaves, and "ver toda la serie" keeps N = total', () => {
+    const shelf = seriesShelf(
+      8,
+      { x: 0, y: 0, w: 12, h: 4 },
+      { works: [work(1), work(2)], total: 7, hasMore: true },
+    )
+    const { getByText } = render(<SeriesShelf shelf={shelf} areaSlug="s" />)
+    // lo que manda el servidor: con JS las flechas sacan estos atributos si las obras entran
+    const host = document.createElement('div')
+    host.innerHTML = renderToStaticMarkup(<SeriesShelf shelf={shelf} areaSlug="s" />)
+    const row = host.querySelector<HTMLElement>('ul[aria-roledescription="carrusel"]')!
+    expect(row.querySelectorAll('[data-shelf-item]')).toHaveLength(2)
+    expect(row.getAttribute('aria-label')).toBe('Obras de «Serie 8», 2 obras')
+    expect(row.getAttribute('tabindex')).toBe('0')
+    expect(getByText('ver toda la serie (7)')).not.toBeNull()
+  })
+
+  it('AC-car-02: a single-work shelf (WorkShelf) is never a carousel', async () => {
+    const { WorkShelf } = await import('../WorkShelf')
+    expect(WorkShelf).toBeDefined()
+    const css = await import('node:fs').then((fs) =>
+      fs.readFileSync(`${__dirname}/../WorkShelf/WorkShelf.tsx`, 'utf8'),
+    )
+    expect(css).not.toMatch(/carousel/)
+    expect(css).not.toMatch(/mode="scroll"/)
+  })
+
+  it('AC-car-03 D-18: --row-headroom is what the tallest work (with its offset) sticks out above the shelf', () => {
+    const grid = { x: 0, y: 0, w: 12, h: 4 }
+    const flat = render(
+      <SeriesShelf shelf={seriesShelf(9, grid, { works: [work(1), work(2)] })} areaSlug="s" />,
+    )
+    const flatRow = flat.container.querySelector<HTMLElement>('ul')!
+    expect(flatRow.style.getPropertyValue('--row-headroom')).toBe('0')
+    expect(flatRow.hasAttribute('data-overhang')).toBe(false)
+    flat.unmount()
+    // escala 2 = 5,6 filas en un área de 2,8 (4 filas, tabla por código): sobresale 2,8 filas
+    const tall = render(
+      <SeriesShelf
+        shelf={seriesShelf(10, grid, { works: [work(1), work(2, { scale: 2 })] })}
+        areaSlug="s"
+      />,
+    )
+    const tallRow = tall.container.querySelector<HTMLElement>('ul')!
+    expect(Number(tallRow.style.getPropertyValue('--row-headroom'))).toBeCloseTo(2.8)
+    expect(tallRow.hasAttribute('data-overhang')).toBe(true)
   })
 })

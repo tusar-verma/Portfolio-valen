@@ -7,7 +7,9 @@
  *   (`[data-shelf-id]`) o una cartela (`[data-text-for]`), con `findOverlaps` (pura).
  * - **Cartela que no entra (D-16):** el contenido de `[data-text-for]` mide más que su caja.
  * - **Obras que no entran a lo ancho (D-17/D-18):** la fila (`ul`) del estante desborda; con el
- *   carrusel de P3.T7 eso es "se ven con las flechas".
+ *   carrusel de P3.T7 eso es "se ven con las flechas". En un carrusel, una obra fuera de la página
+ *   visible está en la pista (no se ve): solo cuenta lo que se ve de ella, recortado a lo ancho de
+ *   la fila (si no, "pisaba" el estante de al lado sin verse; largo automático, 2026-12-09).
  * Se vuelve a medir con cada cambio de la sala, al cambiar su tamaño y cuando carga una imagen.
  */
 
@@ -76,8 +78,23 @@ export function measureRoom(root: HTMLElement): RoomWarnings {
   for (const el of shelves) {
     const id = Number(el.dataset.shelfId)
     const others = [...shelfBoxes.filter((b) => b.target !== id), ...textBoxes]
+    const row = el.querySelector<HTMLElement>('[data-shelf-source] > ul')
+    const scrolls = !!row && row.scrollWidth > row.clientWidth + 1
+    const clip = scrolls
+      ? {
+          left: row.getBoundingClientRect().left,
+          right: row.getBoundingClientRect().left + row.clientWidth,
+        }
+      : null
     for (const item of el.querySelectorAll<HTMLElement>('[data-shelf-item]')) {
-      const hits = findOverlaps(toBox(item.getBoundingClientRect()), others)
+      const box = toBox(item.getBoundingClientRect())
+      if (clip) {
+        // carrusel: solo lo que se ve de la obra (a lo ancho de la fila)
+        box.left = Math.max(box.left, clip.left)
+        box.right = Math.min(box.right, clip.right)
+        if (box.right <= box.left) continue
+      }
+      const hits = findOverlaps(box, others)
       if (hits.length === 0) continue
       const work = Number(item.dataset.shelfItem)
       overlaps[id] = [
@@ -85,8 +102,7 @@ export function measureRoom(root: HTMLElement): RoomWarnings {
         ...hits.map((h) => ({ work, kind: h.kind, target: h.target })),
       ]
     }
-    const row = el.querySelector<HTMLElement>('[data-shelf-source] > ul')
-    if (row && row.scrollWidth > row.clientWidth + 1) overflowing.push(id)
+    if (scrolls) overflowing.push(id)
   }
   const textOverflow = texts.flatMap((el) =>
     textOverflows(el) ? [Number(el.dataset.textFor)] : [],

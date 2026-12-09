@@ -19,7 +19,9 @@ import {
   clampOffset,
   clampScale,
   findOverlaps,
+  availableRows,
   overhangRows,
+  sinkRows,
   stepScale,
   workImageSizes,
   workRows,
@@ -95,6 +97,16 @@ describe('work-size (D-18)', () => {
     // subirla un 10 % de su caja suma 0,28 filas; bajarla resta
     expect(overhangRows({ scale: 1, offsetY: -10 }, 2.8)).toBeCloseTo(0.28)
     expect(overhangRows({ scale: 2, offsetY: 50 }, 2.8)).toBe(0)
+  })
+
+  it('AC-car-03 D-18: availableRows is the room above the support line; sinkRows what dips below it', () => {
+    // estante de 4 filas con la tabla por código (apoyo en el canto): 4 × (1 − 0,3) = 2,8
+    expect(availableRows(4, 0)).toBe(2.8)
+    // apoyo a mitad de la pieza: baja la línea, hay más lugar arriba (4 × (1 − 0,15) = 3,4)
+    expect(availableRows(4, 50)).toBe(3.4)
+    expect(sinkRows({ scale: 1, offsetY: 0 })).toBe(0)
+    expect(sinkRows({ scale: 1, offsetY: -30 })).toBe(0)
+    expect(sinkRows({ scale: 2, offsetY: 25 })).toBeCloseTo(1.4)
   })
 
   it('AC-dom-66 D-18: workImageSizes follows the work width, not the shelf', () => {
