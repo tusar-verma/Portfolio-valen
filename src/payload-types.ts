@@ -939,6 +939,19 @@ export interface Site {
     description?: string | null;
     image?: (number | null) | Media;
   };
+  /**
+   * Protegen el guardado del modo edición: un pedido que se pasa se rechaza con el motivo.
+   */
+  limits?: {
+    /**
+     * Cuántos estantes puede tener una sala en un guardado. Entre 1 y 1000; vacío = 300.
+     */
+    maxShelvesPerArea?: number | null;
+    /**
+     * Cuántas obras (items) puede tener un estante en un guardado. Entre 1 y 1000; vacío = 500.
+     */
+    maxItemsPerShelf?: number | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1128,6 +1141,12 @@ export interface SiteSelect<T extends boolean = true> {
     | {
         description?: T;
         image?: T;
+      };
+  limits?:
+    | T
+    | {
+        maxShelvesPerArea?: T;
+        maxItemsPerShelf?: T;
       };
   updatedAt?: T;
   createdAt?: T;

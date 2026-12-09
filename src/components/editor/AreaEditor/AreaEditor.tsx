@@ -309,9 +309,11 @@ export function AreaEditor() {
             tone: 'info',
             text: !saveAvailable
               ? 'Guardar todavía no está disponible.'
-              : dirty
-                ? 'Esperá a que termine de guardar.'
-                : 'No hay cambios para guardar.',
+              : state.save.status === 'conflict'
+                ? 'La sala cambió en otra pestaña o en el admin: recargala para poder guardar.'
+                : dirty
+                  ? 'Esperá a que termine de guardar.'
+                  : 'No hay cambios para guardar.',
           })
         return
       case 'undo':

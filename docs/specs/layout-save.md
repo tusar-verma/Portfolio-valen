@@ -68,6 +68,7 @@ type SaveErrorCode =
 - Validación de forma con **zod** (ya es dependencia) en `src/server/layout/input.ts`:
   - enteros: `areaId`, `expectedVersion ≥ 0`, `id`, `x, y ≥ 0`, `w, h ≥ 1`, `span ≥ 1 | null`, `maxVisible ≥ 1 | null`, `shelfType`, `items[].work`;
   - `scale` en [0,2, 3]; `offsetX`, `offsetY` en [-100, 100] (finitos);
+    _Precisado el 2026-12-09 (P3.T5):_ con la decisión 12 de `edit-mode.md` el límite del corrimiento es el área de las obras; la entrada acepta ±`OFFSET_LIMIT` (10 000, `src/domain/work-size.ts`), la misma red de seguridad que el editor. Con ±100 no se podría guardar una obra corrida a lo largo de un estante ancho.
   - `freeGrid` obligatorio si `anchor = 'free'`;
   - ids de estante sin repetir; `items[].work` sin repetir dentro de un estante.
 - **Límites configurables (decisión tomada 1):** no están escritos en el código de la acción. Se leen de un solo lugar, ver "Límites" abajo. Pasarse es `INVALID_INPUT` con `details.limit` (nombre y valor).

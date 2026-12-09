@@ -37,6 +37,11 @@ export interface EditRoomOptions {
    * para arrastrar una obra chica por un estante ancho (área de las obras).
    */
   workShelf?: { grid: { x: number; y: number; w: number; h: number }; scale: number }
+  /**
+   * Estado de la sala (por defecto `disabled`: el visitante no la ve). `active` sirve para probar
+   * que lo guardado llega a la sala pública (P3.T5, AC-edit-40).
+   */
+  status?: 'active' | 'disabled'
 }
 
 /** Crea la sala `slug` (borra antes una que haya quedado de otra corrida). */
@@ -61,7 +66,7 @@ export async function seedEditRoom(
 
   const area = await payload.create({
     collection: 'areas',
-    data: { name, slug, status: 'disabled' },
+    data: { name, slug, status: options.status ?? 'disabled' },
     ...opts,
   })
   const titles = {

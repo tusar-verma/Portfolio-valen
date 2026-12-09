@@ -20,6 +20,7 @@ import { useRef, type FormEvent, type ReactNode } from 'react'
 
 import type { AreaStatus } from '@/domain/types'
 
+import { ConflictDialog } from '../ConflictDialog'
 import { useEditMode } from '../EditModeProvider'
 import controls from '../lib/controls.module.css'
 import { StatusBadge } from '../StatusBadge'
@@ -103,6 +104,7 @@ export function EditBar() {
   const guard = useLeaveGuard()
   const { area, viewAsVisitor, message } = state
   const saving = state.save.status === 'saving'
+  const conflict = state.save.status === 'conflict'
   const fallbackPath = `/area/${area.slug}`
 
   const title = (
@@ -152,10 +154,23 @@ export function EditBar() {
               </button>
             </div>
           ) : null}
+          {/* A-44': diálogo de conflicto y, tras "Cancelar", el aviso con "Recargar la sala" */}
+          <ConflictDialog noteClassName={styles.message} />
           <div aria-live="polite" className={styles.live}>
             {info ? (
               <p key={info.id} className={`ctx-plaque ${styles.message}`}>
                 {info.text}
+                {info.links?.map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.link}
+                  >
+                    {link.label}
+                  </a>
+                ))}
               </p>
             ) : null}
           </div>
@@ -197,7 +212,14 @@ export function EditBar() {
           disabled={!canSave}
           onClick={() => void save()}
           aria-keyshortcuts="Control+S Meta+S"
-          title={saveAvailable ? undefined : 'Guardar todavía no está disponible'}
+          aria-busy={saving || undefined}
+          title={
+            !saveAvailable
+              ? 'Guardar todavía no está disponible'
+              : conflict
+                ? 'La sala cambió: recargala para guardar'
+                : undefined
+          }
         >
           {saving ? 'Guardando…' : 'Guardar'}
         </button>

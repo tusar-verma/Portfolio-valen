@@ -86,6 +86,11 @@
   font-size: 0.875rem;
 }
 
+/* Links de un mensaje (p. ej. "Abrir «X» en el admin" tras quitar un estante, R-11) */
+.link {
+  color: var(--ctx-link);
+}
+
 .error {
   border-left: var(--focus-width) solid var(--ctx-accent);
   font-weight: 600;

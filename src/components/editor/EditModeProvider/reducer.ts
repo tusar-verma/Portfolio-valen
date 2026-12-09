@@ -44,6 +44,15 @@ export interface EditMessage {
   id: number
   tone: 'info' | 'error'
   text: string
+  /** Links que acompañan al mensaje (p. ej. lo que quedó sin ubicar, en el admin). */
+  links?: { href: string; label: string }[]
+}
+
+/** R-11: lo que quedó sin estante al guardar (lo devuelve `saveAreaLayout`). */
+export interface UnplacedItem {
+  kind: 'work' | 'series'
+  id: number
+  title: string
 }
 
 export interface EditState {
@@ -55,7 +64,13 @@ export interface EditState {
   /** Id del estante seleccionado. */
   selection: number | null
   viewAsVisitor: boolean
-  save: { status: SaveStatus; code?: string; currentVersion?: number }
+  save: {
+    status: SaveStatus
+    code?: string
+    currentVersion?: number
+    /** Mientras guarda: el layout que se mandó (lo editado después no se pisa al terminar). */
+    sent?: EditLayout
+  }
   message: EditMessage | null
 }
 
@@ -91,7 +106,7 @@ export type EditAction =
   | { type: 'SELECT'; id: number | null }
   | { type: 'TOGGLE_VISITOR' }
   | { type: 'SAVE_START' }
-  | { type: 'SAVE_OK'; state: AreaEditState }
+  | { type: 'SAVE_OK'; state: AreaEditState; unplaced?: UnplacedItem[] }
   | { type: 'SAVE_FAIL'; code: string; message: string }
   | { type: 'SAVE_CONFLICT'; currentVersion: number }
   | { type: 'NOTIFY'; tone: EditMessage['tone']; text: string }
@@ -112,9 +127,40 @@ export {
 
 let messageSeq = 0
 
-function message(tone: EditMessage['tone'], text: string): EditMessage {
+function message(
+  tone: EditMessage['tone'],
+  text: string,
+  links?: EditMessage['links'],
+): EditMessage {
   messageSeq += 1
-  return { id: messageSeq, tone, text }
+  return links && links.length > 0
+    ? { id: messageSeq, tone, text, links }
+    : { id: messageSeq, tone, text }
+}
+
+/** "«A»", "«A» y «B»", "«A», «B» y «C»". */
+function titles(list: string[]): string {
+  const quoted = list.map((t) => `«${t}»`)
+  return quoted.length <= 1
+    ? (quoted[0] ?? '')
+    : `${quoted.slice(0, -1).join(', ')} y ${quoted[quoted.length - 1]}`
+}
+
+/**
+ * Mensaje de "Guardado" (spec `edit-mode.md`, "Al guardar"): si se quitaron estantes, nombra lo que
+ * quedó sin ubicar (R-11, F-06) con un link a su ficha del admin.
+ */
+function savedMessage(unplaced: UnplacedItem[] = []): EditMessage {
+  if (unplaced.length === 0) return message('info', 'Guardado.')
+  const verb = unplaced.length === 1 ? 'quedó' : 'quedaron'
+  return message(
+    'info',
+    `Guardado. ${titles(unplaced.map((u) => u.title))} ${verb} sin ubicar.`,
+    unplaced.map((u) => ({
+      href: `/admin/collections/${u.kind === 'work' ? 'works' : 'series'}/${u.id}`,
+      label: `Abrir «${u.title}» en el admin`,
+    })),
+  )
 }
 
 /** Estado inicial; `notice` es un aviso para mostrar al abrir (p. ej. borradores viejos descartados). */
@@ -528,19 +574,21 @@ export function editReducer(state: EditState, action: EditAction): EditState {
       return { ...state, viewAsVisitor: !state.viewAsVisitor, selection: null }
 
     case 'SAVE_START':
-      return { ...state, save: { status: 'saving' } }
+      return { ...state, save: { status: 'saving', sent: present(state) } }
 
     case 'SAVE_OK': {
-      // A-44': lo que devuelve el servidor es el nuevo punto de partida; el historial se conserva
+      // A-44': lo que devuelve el servidor es el nuevo punto de partida; el historial se conserva.
+      // Si se siguió editando mientras guardaba, lo presente no se pisa (queda "con cambios").
       const { area, catalog, shelves } = action.state
+      const untouched = state.save.sent === undefined || state.save.sent === present(state)
       return keepSelection({
         ...state,
         area,
         catalog,
         baseline: shelves,
-        history: { ...state.history, present: shelves },
+        history: untouched ? { ...state.history, present: shelves } : state.history,
         save: { status: 'idle' },
-        message: message('info', 'Guardado.'),
+        message: savedMessage(action.unplaced),
       })
     }
 

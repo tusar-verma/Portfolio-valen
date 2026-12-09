@@ -187,6 +187,99 @@ describe('EditBar (A-41)', () => {
     await act(async () => resolve({ ok: true, state: editState() }))
   })
 
+  it("A-44': CONFLICT opens the dialog (focus on Cancelar); Cancelar keeps the changes and blocks Guardar", async () => {
+    const onSave: SaveLayout = vi.fn().mockResolvedValue({
+      ok: false,
+      code: 'CONFLICT',
+      message: 'Esta sala cambió.',
+      currentVersion: 5,
+    })
+    const { container } = renderEditor(editState(), { onSave })
+    moveFirstShelf(container)
+    await act(async () => fireEvent.click(button('Guardar')))
+    const dialog = document.querySelector<HTMLDialogElement>('[data-conflict-dialog]')!
+    expect(dialog.hasAttribute('open')).toBe(true)
+    expect(dialog.textContent).toContain(
+      'Esta sala cambió en otra pestaña o en el admin desde que la abriste.',
+    )
+    expect(within(dialog).getByRole('button', { name: 'Recargar la sala' })).toBeTruthy()
+    expect(document.activeElement?.textContent).toBe('Cancelar')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    expect(dialog.hasAttribute('open')).toBe(false)
+    // los cambios siguen; Guardar queda bloqueado hasta recargar, con el aviso en la barra
+    expect(screen.getByText('Cambios sin guardar')).toBeTruthy()
+    expect((button('Guardar') as HTMLButtonElement).disabled).toBe(true)
+    const note = container.querySelector('[data-conflict-note]')!
+    expect(
+      within(note as HTMLElement).getByRole('button', { name: 'Recargar la sala' }),
+    ).toBeTruthy()
+    // Ctrl+S tampoco guarda: lo dice en la región viva
+    fireEvent.keyDown(document.body, { key: 's', ctrlKey: true })
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('[aria-live="polite"]')!.textContent).toContain(
+      'recargala para poder guardar',
+    )
+  })
+
+  it('AC-edit-33: R-11 the success message names what was left unplaced, with admin links in a new tab', async () => {
+    const saved = editState()
+    saved.area.layoutVersion = 4
+    const onSave: SaveLayout = vi.fn().mockResolvedValue({
+      ok: true,
+      state: saved,
+      unplaced: [{ kind: 'work', id: 10, title: 'Paisaje' }],
+    })
+    const { container } = renderEditor(editState(), { onSave })
+    moveFirstShelf(container)
+    await act(async () => fireEvent.click(button('Guardar')))
+    const live = container.querySelector('[aria-live="polite"]') as HTMLElement
+    expect(live.textContent).toContain('Guardado. «Paisaje» quedó sin ubicar.')
+    const link = within(live).getByRole('link', { name: 'Abrir «Paisaje» en el admin' })
+    expect(link.getAttribute('href')).toBe('/admin/collections/works/10')
+    expect(link.getAttribute('target')).toBe('_blank')
+  })
+
+  it('Ctrl+S saves when there are changes (and the browser dialog is prevented)', async () => {
+    const onSave: SaveLayout = vi.fn().mockResolvedValue({ ok: true, state: editState() })
+    const { container } = renderEditor(editState(), { onSave })
+    moveFirstShelf(container)
+    let event!: boolean
+    await act(async () => {
+      event = fireEvent.keyDown(document.body, { key: 's', ctrlKey: true })
+    })
+    expect(event).toBe(false)
+    expect(onSave).toHaveBeenCalledTimes(1)
+  })
+
+  it('AC-edit-13: after a successful save the unsaved guard stops asking and the local draft is gone', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const saved = editState()
+      saved.area.layoutVersion = 4
+      saved.shelves[0]!.grid = { x: 1, y: 0, w: 6, h: 4 }
+      const onSave: SaveLayout = vi.fn().mockResolvedValue({ ok: true, state: saved })
+      const { container } = renderEditor(editState(), { onSave })
+      moveFirstShelf(container)
+      await act(async () => vi.advanceTimersByTime(600))
+      expect(localStorage.getItem('edit:area:1:v3')).not.toBeNull()
+      const before = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(before)
+      expect(before.defaultPrevented).toBe(true)
+      await act(async () => fireEvent.click(button('Guardar')))
+      await act(async () => vi.advanceTimersByTime(600))
+      expect(localStorage.getItem('edit:area:1:v3')).toBeNull()
+      expect(localStorage.getItem('edit:area:1:v4')).toBeNull()
+      const after = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(after)
+      expect(after.defaultPrevented).toBe(false)
+      // el link interno ya no abre el diálogo de "cambios sin guardar"
+      fireEvent.click(screen.getByText('Museo'))
+      expect(document.querySelector('[data-unsaved-dialog]')!.hasAttribute('open')).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('messages (moves, rejections) go to an aria-live="polite" region', () => {
     const { container } = renderEditor()
     moveFirstShelf(container)

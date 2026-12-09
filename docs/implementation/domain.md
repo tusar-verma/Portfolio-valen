@@ -36,7 +36,7 @@ Solo tipos, sin código. Son las "formas mínimas" que los hooks arman antes de 
 - `DomainError(code, message, details?)`: `code` estable para tests y logs, `message` en español para mostrar, `details` con datos de contexto.
 - `isDomainError(e)`: type guard.
 - `DomainErrorCode`: `R-02_VIOLATION`, `R-03_…`, `R-04_…`, `R-05_…`, `R-06_…`, `R-13_…`, `R-15_…`, `R-18_VIOLATION`, `GRID_OUT_OF_BOUNDS`, `GRID_OVERLAP`, `WORK_PUBLISH_NO_IMAGES`, `SERIES_PUBLISH_EMPTY`, `MEDIA_IN_USE`.
-- Solo hay códigos que alguien lanza. La **Fase 3** agrega `CONFLICT` (versión vieja de `layoutVersion` en `saveAreaLayout`, A-44') cuando exista quien lo use.
+- Solo hay códigos que alguien lanza. `CONFLICT` (P3.T5) lo devuelve `saveAreaLayout` cuando `layoutVersion` ya no es la esperada (A-44', [`layout-save.md`](layout-save.md)).
 
 ## `shelves.ts`: validar un estante
 

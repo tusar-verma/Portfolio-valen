@@ -70,6 +70,20 @@ export const editPanelUser = {
   password: 'test-editora-panel',
 }
 
+/** Usuario de `edit-flow.e2e` (P3.T5: guardar, sala pública, F-06). */
+export const editFlowUser = {
+  name: 'Editora guardado',
+  email: 'editora-guardado-e2e@test.dev',
+  password: 'test-editora-guardado',
+}
+
+/** Usuario de `edit-conflict.e2e` (P3.T5: dos pestañas, A-44'). */
+export const editConflictUser = {
+  name: 'Editora conflicto',
+  email: 'editora-conflicto-e2e@test.dev',
+  password: 'test-editora-conflicto',
+}
+
 /**
  * Seeds a test user for e2e admin tests.
  */

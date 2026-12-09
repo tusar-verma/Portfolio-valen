@@ -18,6 +18,8 @@ export type DomainErrorCode =
   | 'SERIES_PUBLISH_EMPTY'
   | 'MEDIA_IN_USE'
   | 'THEME_CONTRAST'
+  /** A-44': la sala cambió desde que se abrió el editor (`layoutVersion` distinta). */
+  | 'CONFLICT'
 
 export type DomainErrorDetails = Record<string, unknown>
 

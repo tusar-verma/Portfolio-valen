@@ -1,8 +1,8 @@
 # Implementación: capa de edición de la sala
 
-> Spec: `docs/specs/edit-mode.md` · Tareas: **P3.T3** y **P3.T4** (sección [P3.T4](#p3t4-grilla-editable-ajuste-de-obras-y-panel)). Siguen P3.T5 (`saveAreaLayout`), P3.T7 (carrusel) y P3.T6 (E2E de punta a punta).
+> Spec: `docs/specs/edit-mode.md` · Tareas: **P3.T3**, **P3.T4** (sección [P3.T4](#p3t4-grilla-editable-ajuste-de-obras-y-panel)) y el cableado de Guardar de **P3.T5** (el guardado en sí: [`layout-save.md`](layout-save.md)). Siguen P3.T7 (carrusel) y P3.T6 (E2E de punta a punta).
 
-Lo que hay: la rama de edición de `/area/[slug]`, la proyección compartida servidor/cliente (`projectShelf`), el estado del editor (reducer con historial), la barra, la guarda de cambios sin guardar, el borrador local, los badges "no publicado", "Ver como visitante", el bloqueo por debajo de 1024 px (D-15) y el teclado. Desde P3.T4 hay además arrastre y redimensión con el mouse (`GridEditor`), ajuste de cada obra (`ItemAdjuster`) y el panel del estante (`ShelfPanel`). Todavía **no** hay guardado (P3.T5): "Guardar" queda deshabilitado con el título "Guardar todavía no está disponible".
+Lo que hay: la rama de edición de `/area/[slug]`, la proyección compartida servidor/cliente (`projectShelf`), el estado del editor (reducer con historial), la barra, la guarda de cambios sin guardar, el borrador local, los badges "no publicado", "Ver como visitante", el bloqueo por debajo de 1024 px (D-15) y el teclado. Desde P3.T4 hay además arrastre y redimensión con el mouse (`GridEditor`), ajuste de cada obra (`ItemAdjuster`) y el panel del estante (`ShelfPanel`). Desde P3.T5 **Guardar** (y Ctrl/Cmd+S) llama a la acción `saveAreaLayout` ([`layout-save.md`](layout-save.md)): con éxito la sala queda limpia (nueva `layoutVersion`, sin borrador local, la guarda deja de preguntar) y el mensaje nombra lo que quedó sin ubicar; con `CONFLICT` aparece el diálogo "Recargar la sala" / "Cancelar" (`ConflictDialog`).
 
 ## Archivos
 
@@ -17,7 +17,7 @@ Lo que hay: la rama de edición de `/area/[slug]`, la proyección compartida ser
 | `src/components/editor/EditModeSlot/`                           | Servidor, en el layout: en las demás páginas con Draft Mode dibuja la barra de solo navegación (decisión 7) o "Tu sesión venció"                                                   |
 | `src/components/editor/EditModeProvider/reducer.ts`             | Estado del editor: `editReducer`, `initEditState`, `toSavedShelf`, `isLayoutDirty`, `describePosition`. Historial del dominio (`src/domain/history.ts`, 100 pasos)                 |
 | `src/components/editor/EditModeProvider/localDraft.ts`          | Borrador local en `localStorage` (`edit:area:{id}:v{version}`): escribir, leer, purgar versiones viejas, `inspectDrafts` al abrir                                                  |
-| `src/components/editor/EditModeProvider/EditModeProvider.tsx`   | Contexto: reducer + `useWideScreen` (D-15) + borrador local + `save` (llama al `onSave` que traiga P3.T5) + `UnsavedGuard`                                                         |
+| `src/components/editor/EditModeProvider/EditModeProvider.tsx`   | Contexto: reducer + `useWideScreen` (D-15) + borrador local + `save` (llama al `onSave`; por defecto la acción, vía `AreaEditorShell`) + `dropLocalDraft` + `UnsavedGuard`         |
 | `src/components/editor/EditBar/`                                | Barra fija (`role="toolbar"`): deshacer/rehacer, Guardar, Descartar, "Cambios sin guardar", "Ver como visitante", "Abrir en el admin", Salir (POST a `/editar/salir`); mensajes    |
 | `src/components/editor/UnsavedGuard/`                           | `beforeunload` + clic en links internos (fase de captura) + `useLeaveGuard()` para "Salir"; `<dialog>` con Cancelar como foco inicial. `guard.ts` decide qué link se intercepta    |
 | `src/components/editor/AreaEditor/`                             | La sala con los **mismos** renderizadores (`AreaRoom` + slots `before`/`wrapShelf`): estante seleccionable (`role="group"`, `aria-current`), badges, teclado                       |
@@ -37,7 +37,7 @@ Lo que hay: la rama de edición de `/area/[slug]`, la proyección compartida ser
 5. **Cambio.** Cada gesto es una acción (`MOVE_RESIZE`, `REMOVE_SHELF`, `SET_TEXT`…). `commit()` descarta lo que no cambia nada, valida el estante cambiado con el dominio (`assertWithinBounds`, `assertNoOverlap`, cartelas incluidas) y empuja **un** paso al historial. Si el dominio rechaza, el estado no cambia y el mensaje va a `role="alert"` (AC-edit-11).
 6. **Sucio.** `dirty = isLayoutDirty(areaId, baseline, presente)` = `layoutDiff` sobre `toSavedShelf` (lo que se guardaría), no una bandera.
 7. **Borrador local.** Con ~500 ms de retardo, el presente se escribe en `localStorage`; sin cambios, se borra. Al abrir: borrador de la misma versión → se ofrece Recuperar/Descartar; de otra versión → se borra y se avisa; igual a lo guardado → se borra.
-8. **Guardar.** `save()` arma `{ areaId, expectedVersion, shelves }` y llama al `onSave` que pasa la página. En P3.T3 no se pasa ninguno (llega con `saveAreaLayout` en P3.T5); el flujo `SAVE_START` → `SAVE_OK` / `SAVE_CONFLICT` / `SAVE_FAIL` ya está probado con un `onSave` de mentira.
+8. **Guardar.** `save()` arma `{ areaId, expectedVersion, shelves }` y llama al `onSave`. `AreaEditorShell` pasa por defecto `saveLayoutWithAction` (`lib/saveLayout.ts`: `toLayoutInput` → acción `saveAreaLayout` → `toSaveResult`). `SAVE_START` guarda lo enviado; `SAVE_OK { state, unplaced }` reemplaza `baseline` (y el presente, si no se editó mientras guardaba) y borra el borrador de la versión vieja; `SAVE_CONFLICT` abre `ConflictDialog`; `SAVE_FAIL` deja el mensaje en `role="alert"` y los cambios intactos ([`layout-save.md`](layout-save.md)).
 
 ## Dónde se aplica cada regla
 
@@ -61,7 +61,7 @@ Lo que hay: la rama de edición de `/area/[slug]`, la proyección compartida ser
 | AC-edit-43 (parte) | roles y nombres en `EditBar`/`AreaEditor`                             | `edit-mode.e2e` "AC-edit-43" (axe, sin y con selección; el panel llega en P3.T4)     |
 | AC-theme-14        | todo `src/components/editor/**` usa tokens                            | `no-literals.test.ts` (ahora escanea también `editor/`)                              |
 
-Pendiente de otras tareas: AC-edit-20/21/24 y AC-edit-44 (`editorRegistry`) en P3.T4; AC-edit-40/41 y el diálogo de conflicto en P3.T5/T6; AC-edit-08 (`draft.e2e`) en P3.T6.
+Pendiente de otras tareas: AC-edit-08 (`draft.e2e`) y la paridad de capturas en P3.T6. AC-edit-33, 40 y 41 (guardar, F-06, conflicto) quedaron con P3.T5: `tests/e2e/edit-flow.e2e.spec.ts` y `tests/e2e/edit-conflict.e2e.spec.ts`.
 
 ## Cómo depurar
 
@@ -87,7 +87,7 @@ Conclusión: **inofensivo**. La página se ve bien, los visitantes no lo dispara
 - El teclado vive en `AreaEditor` (no hay `GridEditor` todavía); P3.T4 lo reusa.
 - El contenido de cada estante en edición es `inert`: no navega ni suma paradas de Tab; el estante entero es el foco.
 - `ShelfGrid` y `AreaRoom` tienen slots genéricos (`wrapShelf`, `before`) en vez de que el editor reimplemente la grilla.
-- Sin `onSave` en T3: "Guardar" deshabilitado y Ctrl+S avisa "Guardar todavía no está disponible.". El diálogo de conflicto (`SAVE_CONFLICT`) se dibuja en P3.T5.
+- Sin `onSave` (solo en tests del provider): "Guardar" deshabilitado y Ctrl+S avisa "Guardar todavía no está disponible.". En conflicto, Ctrl+S avisa "…recargala para poder guardar" y Guardar queda deshabilitado hasta recargar (decisión 6).
 
 ## Trampas encontradas
 

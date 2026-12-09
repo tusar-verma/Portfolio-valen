@@ -9,7 +9,10 @@
  *   agrandar la ventana no los pierde.
  * - Borrador local (decisión 5): con ~500 ms de retardo, el layout presente va a `localStorage`; al
  *   abrir, si hay uno de la misma versión se ofrece recuperarlo; los de otras versiones se borran.
- * - Guardar: `onSave` (la acción `saveAreaLayout` llega en P3.T5). Sin `onSave`, Guardar no está.
+ * - Guardar: `onSave` (P3.T5: `AreaEditorShell` pasa la acción `saveAreaLayout`). Con éxito, lo
+ *   guardado es el nuevo punto de partida (`SAVE_OK`) y se borra el borrador de la versión vieja;
+ *   con `CONFLICT` (A-44') queda el diálogo "Recargar la sala" / "Cancelar" (`ConflictDialog`).
+ *   Sin `onSave`, Guardar no está.
  * - Envuelve a los hijos con `UnsavedGuard` (links internos, `beforeunload`, "Salir").
  */
 
@@ -46,6 +49,7 @@ import {
   type EditAction,
   type EditLayout,
   type EditState,
+  type UnplacedItem,
 } from './reducer'
 
 /** D-15: el editor solo existe desde 1024 px. */
@@ -62,7 +66,7 @@ export interface SaveInput {
 }
 
 export type SaveResult =
-  | { ok: true; state: AreaEditState }
+  | { ok: true; state: AreaEditState; unplaced?: UnplacedItem[]; alreadySaved?: boolean }
   | { ok: false; code: string; message: string; currentVersion?: number }
 
 export type SaveLayout = (input: SaveInput) => Promise<SaveResult>
@@ -86,6 +90,8 @@ export interface EditModeValue {
   draftOffer: LocalDraft | null
   recoverDraft: () => void
   dismissDraft: () => void
+  /** Borra el borrador local de esta versión (antes de recargar tras un conflicto, decisión 5). */
+  dropLocalDraft: () => void
 }
 
 const EditModeContext = createContext<EditModeValue | null>(null)
@@ -203,7 +209,7 @@ export function EditModeProvider({ initial, onSave, children }: EditModeProvider
         shelves: layout,
       })
       if (result.ok) {
-        dispatch({ type: 'SAVE_OK', state: result.state })
+        dispatch({ type: 'SAVE_OK', state: result.state, unplaced: result.unplaced })
         // guardado con éxito: el borrador de la versión vieja ya no sirve
         if (storage) clearDraft(storage, area.id, area.layoutVersion)
         return true
@@ -228,6 +234,10 @@ export function EditModeProvider({ initial, onSave, children }: EditModeProvider
     }
   }, [onSave, canSave, area, layout, storage])
 
+  const dropLocalDraft = useCallback(() => {
+    if (storage) clearDraft(storage, areaId, version)
+  }, [storage, areaId, version])
+
   const value: EditModeValue = {
     state,
     dispatch,
@@ -242,6 +252,7 @@ export function EditModeProvider({ initial, onSave, children }: EditModeProvider
     draftOffer,
     recoverDraft,
     dismissDraft,
+    dropLocalDraft,
   }
 
   return (

@@ -43,6 +43,19 @@ export function useLeaveGuard(): RequestLeave {
   return useContext(LeaveGuardContext) ?? ((proceed) => proceed())
 }
 
+/** Salir SIN preguntar (los cambios ya se dieron por perdidos), p. ej. "Recargar la sala". */
+export type ForceLeave = (proceed: () => void) => void
+
+const ForceLeaveContext = createContext<ForceLeave | null>(null)
+
+/**
+ * Para una salida ya confirmada por otro diálogo (el de conflicto, A-44'): ni el diálogo propio ni
+ * el `beforeunload` vuelven a preguntar.
+ */
+export function useForceLeave(): ForceLeave {
+  return useContext(ForceLeaveContext) ?? ((proceed) => proceed())
+}
+
 /** Los estantes del editor toman sus propios clics (selección): la guarda no los mira. */
 export const EDIT_SHELF_SELECTOR = '[data-edit-shelf]'
 
@@ -134,16 +147,21 @@ export function UnsavedGuard({ dirty, onSaveAndContinue, children }: UnsavedGuar
     return () => document.removeEventListener('click', onClick, true)
   }, [dirty, openDialog, router])
 
-  const leave = () => {
-    const proceed = pending.current
-    setOpen(false)
-    pending.current = null
+  /** Corre `proceed` con la guarda apagada un instante (`beforeunload` no pregunta). */
+  const forceLeave = useCallback<ForceLeave>((proceed) => {
     leaving.current = true
-    proceed?.()
+    proceed()
     // si la navegación no se fue de la página (router.push), la guarda vuelve a valer
     setTimeout(() => {
       leaving.current = false
     }, 0)
+  }, [])
+
+  const leave = () => {
+    const proceed = pending.current
+    setOpen(false)
+    pending.current = null
+    if (proceed) forceLeave(proceed)
   }
 
   const saveAndLeave = async () => {
@@ -158,7 +176,7 @@ export function UnsavedGuard({ dirty, onSaveAndContinue, children }: UnsavedGuar
 
   return (
     <LeaveGuardContext.Provider value={requestLeave}>
-      {children}
+      <ForceLeaveContext.Provider value={forceLeave}>{children}</ForceLeaveContext.Provider>
       <dialog
         ref={dialogRef}
         className={`ctx-plaque ${styles.dialog}`}

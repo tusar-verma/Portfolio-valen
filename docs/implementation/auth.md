@@ -6,16 +6,16 @@ Al modo edición **se entra solo desde el admin** (A-41'). El modo edición es *
 
 ## Archivos
 
-| Archivo                                             | Responsabilidad                                                                                                   |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `src/server/auth.ts`                                | `editorFromHeaders(payload, headers)` (base, sin Next), `getEditor()` (usuario o `null`), `requireEditor(action)` |
-| `src/server/errors.ts`                              | `ActionError` con códigos de acción: `UNAUTHORIZED` (ahora), `INVALID_INPUT`, `NOT_FOUND`, `INTERNAL` (P3.T5)     |
-| `src/lib/edit-path.ts`                              | Puro: `safeReturnPath` (sin redirecciones abiertas), `editEnterHref`, `loginRedirectHref`                         |
-| `src/app/(frontend)/editar/entrar/route.ts`         | `GET`: valida la sesión, activa Draft Mode y redirige (307); sin sesión, al login del admin                       |
-| `src/app/(frontend)/editar/salir/route.ts`          | `POST` (solo): desactiva Draft Mode y redirige (303) a la página del formulario                                   |
-| `src/components/admin/EditInMuseum/`                | `EditAreaInMuseum` (ficha del área) y `EditMuseumNavLink` (navegación del admin)                                  |
-| `src/collections/Areas.ts`, `src/payload.config.ts` | Enchufan los botones: `admin.components.edit.beforeDocumentControls` y `admin.components.afterNavLinks`           |
-| `src/app/(payload)/admin/importMap.js`              | Regenerado con `pnpm generate:importmap`                                                                          |
+| Archivo                                             | Responsabilidad                                                                                                          |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `src/server/auth.ts`                                | `editorFromHeaders(payload, headers)` (base, sin Next), `getEditor()` (usuario o `null`), `requireEditor(action)`        |
+| `src/server/errors.ts`                              | `ActionError` con códigos de acción: `UNAUTHORIZED`, `INVALID_INPUT`, `NOT_FOUND`, `INTERNAL` (los usa `saveAreaLayout`) |
+| `src/lib/edit-path.ts`                              | Puro: `safeReturnPath` (sin redirecciones abiertas), `editEnterHref`, `loginRedirectHref`                                |
+| `src/app/(frontend)/editar/entrar/route.ts`         | `GET`: valida la sesión, activa Draft Mode y redirige (307); sin sesión, al login del admin                              |
+| `src/app/(frontend)/editar/salir/route.ts`          | `POST` (solo): desactiva Draft Mode y redirige (303) a la página del formulario                                          |
+| `src/components/admin/EditInMuseum/`                | `EditAreaInMuseum` (ficha del área) y `EditMuseumNavLink` (navegación del admin)                                         |
+| `src/collections/Areas.ts`, `src/payload.config.ts` | Enchufan los botones: `admin.components.edit.beforeDocumentControls` y `admin.components.afterNavLinks`                  |
+| `src/app/(payload)/admin/importMap.js`              | Regenerado con `pnpm generate:importmap`                                                                                 |
 
 ## Flujo de datos
 

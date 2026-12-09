@@ -102,13 +102,18 @@ El diferimiento tras el commit está probado con tests unitarios, con el spike e
 
 Los scripts (`seed:placeholders`, `seed:import`) no corren dentro de Next. Toda escritura pasa `context: { disableRevalidate: true }` (`writeOpts()` en `scripts/seed-lib.ts`, ver [`scripts.md`](scripts.md)) y `revalidateTags` sale al principio. Después de correr un script contra producción, las páginas cacheadas se actualizan por su revalidación normal o con un deploy.
 
+## Guardar el layout: `updateTag` en la acción (P3.T5)
+
+`saveAreaLayout` es la primera acción del servidor que cambia lo que ve el público. Sus escrituras pasan `context.disableRevalidate` (los hooks de `shelves` no mandan `revalidateTag(…, 'max')`) y, **después del commit**, la acción llama **una vez** a `updateTag('area:{id}')`: la entrada vence al momento y el visitante siguiente **espera** los datos nuevos (no ve la sala vieja). Alcanza con `area:{id}`: guardar el layout no cambia slugs, estados, obras ni series. Con error, conflicto o `alreadySaved` no se invalida nada. Lo prueba `tests/e2e/edit-flow.e2e.spec.ts` (AC-edit-40: un visitante ya había visto la sala; tras guardar, su primera recarga trae la posición nueva). Detalle: [`layout-save.md`](layout-save.md).
+
 ## Dónde se aplica cada regla
 
-| ID                                  | Dónde (archivo:función)               | Test                                      |
-| ----------------------------------- | ------------------------------------- | ----------------------------------------- |
-| A-15 (etiquetas)                    | `lib/cache-tags.ts:tagsForChange`     | `src/lib/cache-tags.test.ts`              |
-| A-15 (hooks)                        | `hooks/revalidate/revalidate.ts`      | `src/hooks/revalidate/revalidate.test.ts` |
-| A-15' (commit, `disableRevalidate`) | `server/revalidate.ts:revalidateTags` | `src/server/revalidate.test.ts`           |
+| ID                                  | Dónde (archivo:función)               | Test                                                                   |
+| ----------------------------------- | ------------------------------------- | ---------------------------------------------------------------------- |
+| A-15' (`updateTag` al guardar)      | `server/actions/layout.ts`            | `src/server/actions/layout.test.ts`, `tests/e2e/edit-flow.e2e.spec.ts` |
+| A-15 (etiquetas)                    | `lib/cache-tags.ts:tagsForChange`     | `src/lib/cache-tags.test.ts`                                           |
+| A-15 (hooks)                        | `hooks/revalidate/revalidate.ts`      | `src/hooks/revalidate/revalidate.test.ts`                              |
+| A-15' (commit, `disableRevalidate`) | `server/revalidate.ts:revalidateTags` | `src/server/revalidate.test.ts`                                        |
 
 ## Cómo depurar
 

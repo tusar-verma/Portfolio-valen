@@ -394,6 +394,49 @@ describe('editReducer: dirty, discard and save (AC-edit-12, AC-edit-42)', () => 
     expect(isDirty(editReducer(saved, { type: 'UNDO' }))).toBe(true)
   })
 
+  it('A-42: edits made while the save runs survive SAVE_OK and keep the room dirty', () => {
+    const sending = run(init(), move(1, 0, 20), { type: 'SAVE_START' })
+    const more = editReducer(sending, move(1, 0, 24))
+    const server = editState()
+    server.area.layoutVersion = 4
+    server.shelves[0]!.grid = { x: 0, y: 20, w: 6, h: 4 }
+    const saved = editReducer(more, { type: 'SAVE_OK', state: server })
+    expect(saved.baseline).toBe(server.shelves)
+    expect(shelf(saved, 1).grid.y).toBe(24)
+    expect(isDirty(saved)).toBe(true)
+    expect(saved.area.layoutVersion).toBe(4)
+  })
+
+  it('R-11 F-06: SAVE_OK names what was left unplaced, with a link to its admin page', () => {
+    const removed = run(init(), { type: 'REMOVE_SHELF', id: 1 }, { type: 'SAVE_START' })
+    const server = editState()
+    server.area.layoutVersion = 4
+    server.shelves = server.shelves.filter((s) => s.id !== 1)
+    const saved = editReducer(removed, {
+      type: 'SAVE_OK',
+      state: server,
+      unplaced: [
+        { kind: 'work', id: 10, title: 'Mar' },
+        { kind: 'series', id: 3, title: 'Colores' },
+      ],
+    })
+    expect(isDirty(saved)).toBe(false)
+    expect(saved.message).toMatchObject({
+      tone: 'info',
+      text: 'Guardado. «Mar» y «Colores» quedaron sin ubicar.',
+      links: [
+        { href: '/admin/collections/works/10', label: 'Abrir «Mar» en el admin' },
+        { href: '/admin/collections/series/3', label: 'Abrir «Colores» en el admin' },
+      ],
+    })
+    const one = editReducer(removed, {
+      type: 'SAVE_OK',
+      state: server,
+      unplaced: [{ kind: 'work', id: 10, title: 'Mar' }],
+    })
+    expect(one.message?.text).toBe('Guardado. «Mar» quedó sin ubicar.')
+  })
+
   it("A-44': SAVE_CONFLICT blocks saving until reload, even after more edits", () => {
     const conflict = run(
       init(),
