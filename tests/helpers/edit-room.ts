@@ -32,6 +32,11 @@ export interface EditRoomOptions {
    * columnas): sirve para probar choques de cartela (AC-dom-09) y el panel (P3.T4).
    */
   textRight?: number
+  /**
+   * El estante de la obra publicada con otra grilla y otra escala de su obra (A-11, D-18): sirve
+   * para arrastrar una obra chica por un estante ancho (área de las obras).
+   */
+  workShelf?: { grid: { x: number; y: number; w: number; h: number }; scale: number }
 }
 
 /** Crea la sala `slug` (borra antes una que haya quedado de otra corrida). */
@@ -102,7 +107,10 @@ export async function seedEditRoom(
   const s2 = (await shelf({
     kind: 'work',
     work: published.id,
-    grid: { x: 12, y: 0, w: 6, h: 4 },
+    grid: options.workShelf?.grid ?? { x: 12, y: 0, w: 6, h: 4 },
+    ...(options.workShelf
+      ? { items: [{ work: published.id, scale: options.workShelf.scale, offsetX: 0, offsetY: 0 }] }
+      : {}),
   })) as { id: number }
   const s3 = (await shelf({
     kind: 'series',

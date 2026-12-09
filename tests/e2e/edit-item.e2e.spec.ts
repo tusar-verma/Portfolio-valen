@@ -1,6 +1,7 @@
 /**
  * Ajuste de cada obra (spec `edit-mode.md`, "ItemAdjuster"; A-11, D-18; P3.T4): arrastrarla con el
- * mouse y con las flechas (AC-edit-30), su tamaño propio desde el panel y el aviso de obra que pisa
+ * mouse y con las flechas (AC-edit-30; el arrastre preciso y el área de las obras en
+ * `edit-item-drag.e2e`, AC-edit-39), su tamaño propio desde el panel y el aviso de obra que pisa
  * otro estante (AC-edit-36), que no bloquea. Solo escritorio (D-15). Usuario y sala propios
  * (`editItemUser`, `e2e-edicion-obra`).
  */
@@ -47,7 +48,13 @@ test.describe('edit mode · ajuste de obras', () => {
       .poll(async () => {
         const [h, w] = [await handle.boundingBox(), await item.boundingBox()]
         if (!h || !w || w.width < 40) return false
-        return Math.abs(h.x - w.x) < 2 && Math.abs(h.y - w.y) < 2 && Math.abs(h.width - w.width) < 3
+        // la manija cubre lo que se ve de la obra: su caja y el marco que sobresale por arriba
+        return (
+          Math.abs(h.x - w.x) < 2 &&
+          Math.abs(h.y + h.height - (w.y + w.height)) < 2 &&
+          Math.abs(h.width - w.width) < 3 &&
+          h.y <= w.y + 1
+        )
       })
       .toBe(true)
     const box = (await handle.boundingBox())!
@@ -57,11 +64,18 @@ test.describe('edit mode · ajuste de obras', () => {
     await page.mouse.up()
     await expect(item).toHaveCSS('transform', /matrix\(1, 0, 0, 1, [1-9]/)
     await expect(target).toHaveAttribute('aria-label', /columna 13, fila 1, 6 × 4/)
-    // con el teclado: la manija enfocada, flecha abajo = 1 %
+    // con el teclado: la manija enfocada, flecha = ¼ de fila (AC-edit-39)
     await handle.focus()
-    await page.keyboard.press('ArrowDown')
-    const transform = await item.evaluate((el) => el.style.transform)
-    expect(transform).toMatch(/^translate\(\d+(\.5)?%, 1%\)$/)
+    const dragged = await item.evaluate((el) => el.style.transform)
+    await page.keyboard.press('ArrowLeft')
+    await expect.poll(() => item.evaluate((el) => el.style.transform)).not.toBe(dragged)
+    const moved = await item.evaluate((el) => el.style.transform)
+    expect(moved).toMatch(/^translate\(\d+(\.\d+)?%, 0%\)$/)
+    // D-18: en un estante de 4 filas con tabla por código, una obra de escala 1 (3,25 filas) es más
+    // alta que el área (hasta la línea de apoyo): se queda apoyada, la flecha arriba no la sube
+    await page.keyboard.press('ArrowUp')
+    await expect(handle).toBeFocused()
+    expect(await item.evaluate((el) => el.style.transform)).toBe(moved)
     await expect(target).toHaveAttribute('aria-label', /columna 13, fila 1, 6 × 4/)
   })
 

@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { workRows } from '@/domain/work-size'
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => '/area/pintura',
@@ -9,11 +11,56 @@ vi.mock('next/navigation', () => ({
 import { installMemoryStorage, mockMatchMedia, renderEditor } from '../lib/test-render'
 import { adjustKey } from './ItemAdjuster'
 
+/**
+ * Geometría de mentira (jsdom no dibuja): cada estante mide 1280 × 160 px con la línea de apoyo a
+ * 136 px; una fila = 40 px, así que cada obra (cuadrada) mide `--work-rows` × 40 px, centrada y
+ * apoyada en la línea, corrida por su `translate(x%, y%)`.
+ */
+function stubGeometry() {
+  const rect = (left: number, top: number, width: number, height: number) =>
+    ({
+      left,
+      top,
+      width,
+      height,
+      right: left + width,
+      bottom: top + height,
+      x: left,
+      y: top,
+    }) as DOMRect
+  return vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    if (this.matches('[data-edit-shelf]')) return rect(0, 0, 1280, 160)
+    if (this.querySelector(':scope > [data-shelf-item]')) return rect(0, 100, 1280, 36)
+    if (this.matches('[data-shelf-item]')) {
+      const size = Number(this.style.getPropertyValue('--work-rows')) * 40
+      const [, x = '0', y = '0'] =
+        /translate\((-?[\d.]+)%, (-?[\d.]+)%\)/.exec(this.style.transform) ?? []
+      const dx = (Number(x) / 100) * size
+      const dy = (Number(y) / 100) * size
+      return rect(640 - size / 2 + dx, 136 - size + dy, size, size)
+    }
+    return rect(0, 0, 0, 0)
+  })
+}
+
 beforeEach(() => {
   installMemoryStorage()
   mockMatchMedia(true)
+  stubGeometry()
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+/** Corrimiento de la obra en px (la caja mide `--work-rows` × 40 px). */
+function offsetPx(el: HTMLElement) {
+  const size = Number(el.style.getPropertyValue('--work-rows')) * 40
+  const [, x, y] = /translate\((-?[\d.]+)%, (-?[\d.]+)%\)/.exec(el.style.transform)!
+  return { x: (Number(x) / 100) * size, y: (Number(y) / 100) * size, size }
+}
 
 const work = (c: HTMLElement, shelf: number, id: number) =>
   c.querySelector<HTMLElement>(`[data-edit-shelf="${shelf}"] [data-shelf-item="${id}"]`)!
@@ -35,24 +82,81 @@ describe('ItemAdjuster (A-11, D-18)', () => {
     expect(handles[0].getAttribute('aria-label')).toMatch(/^«Uno»: arrastrá o usá las flechas/)
   })
 
-  it('AC-edit-30: arrows move the work 1 % of its box (Shift 10 %), one history step each, and the shelf stays', () => {
+  it('AC-edit-30 AC-edit-39: arrows move the work ¼ row (Shift 1 row) in px, one history step each, and the shelf stays', () => {
     const { container } = renderEditor()
     selectShelf(container, 1)
     const handle = container.querySelector<HTMLElement>('[data-adjust-work="10"]')!
     handle.focus()
     fireEvent.keyDown(handle, { key: 'ArrowRight' })
-    expect(work(container, 1, 10).style.transform).toBe('translate(1%, 0%)')
-    fireEvent.keyDown(container.querySelector('[data-adjust-work="10"]')!, {
-      key: 'ArrowDown',
-      shiftKey: true,
-    })
-    expect(work(container, 1, 10).style.transform).toBe('translate(1%, 10%)')
+    expect(offsetPx(work(container, 1, 10)).x).toBeCloseTo(10, 1)
+    fireEvent.keyDown(handle, { key: 'ArrowUp', shiftKey: true })
+    // 1 fila = 40 px, pero sobre la obra (130 px) solo quedan 6 px de área: llega al borde de arriba
+    expect(offsetPx(work(container, 1, 10)).y).toBeCloseTo(-6, 1)
     // la tecla fue de la obra, no del estante
     expect(container.querySelector('[data-edit-shelf="1"]')!.getAttribute('aria-label')).toBe(
       '«Paisaje», columna 1, fila 1, 6 × 4',
     )
     fireEvent.click(undoButton())
-    expect(work(container, 1, 10).style.transform).toBe('translate(1%, 0%)')
+    expect(offsetPx(work(container, 1, 10)).y).toBe(0)
+    expect(offsetPx(work(container, 1, 10)).x).toBeCloseTo(10, 1)
+  })
+
+  it('AC-edit-39 D-18: arrows never take the work out of the placement area (not below the support line, not past the edges)', () => {
+    const { container } = renderEditor()
+    selectShelf(container, 1)
+    const handle = container.querySelector<HTMLElement>('[data-adjust-work="10"]')!
+    // la obra está apoyada: hacia abajo no se mueve (no entra al historial)
+    fireEvent.keyDown(handle, { key: 'ArrowDown', shiftKey: true })
+    expect(undoButton().hasAttribute('disabled')).toBe(true)
+    for (let i = 0; i < 30; i++) fireEvent.keyDown(handle, { key: 'ArrowRight', shiftKey: true })
+    const { x, size } = offsetPx(work(container, 1, 10))
+    // 130 px de obra centrada en 1280: el borde derecho queda en 1280 (±0,1 px)
+    expect(640 + size / 2 + x).toBeLessThanOrEqual(1280)
+    expect(640 + size / 2 + x).toBeGreaterThan(1279.9)
+    for (let i = 0; i < 10; i++) fireEvent.keyDown(handle, { key: 'ArrowUp', shiftKey: true })
+    // arriba: el borde de la caja del estante (0 px)
+    expect(136 - size + offsetPx(work(container, 1, 10)).y).toBeGreaterThanOrEqual(0)
+    expect(136 - size + offsetPx(work(container, 1, 10)).y).toBeLessThan(0.1)
+  })
+
+  it('AC-edit-39: the placement area is drawn from the shelf top to the support line, apart from the shelf box', () => {
+    const { container } = renderEditor()
+    selectShelf(container, 1)
+    const area = container.querySelector<HTMLElement>('[data-placement-area="1"]')!
+    expect(area.getAttribute('aria-hidden')).toBe('true')
+    expect([area.style.left, area.style.top, area.style.width, area.style.height]).toEqual([
+      '0px',
+      '0px',
+      '1280px',
+      '136px',
+    ])
+  })
+
+  it('AC-edit-39 D-18: growing a work at the edge refits it inside the area in the same history step', () => {
+    const { container } = renderEditor()
+    selectShelf(container, 1)
+    const handle = () => container.querySelector<HTMLElement>('[data-adjust-work="10"]')!
+    for (let i = 0; i < 30; i++) fireEvent.keyDown(handle(), { key: 'ArrowRight', shiftKey: true })
+    fireEvent.keyDown(handle(), { key: '+' })
+    const el = work(container, 1, 10)
+    expect(el.style.getPropertyValue('--work-rows')).toBe(String(workRows(1.05)))
+    const { x, size } = offsetPx(el)
+    expect(640 + size / 2 + x).toBeLessThanOrEqual(1280)
+    expect(640 + size / 2 + x).toBeGreaterThan(1279.9)
+    // un deshacer vuelve atrás la escala y el reacomodo juntos
+    fireEvent.click(undoButton())
+    expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('3.25')
+  })
+
+  it('AC-edit-39: pressing on a work focuses its handle (the chosen work), not the shelf', () => {
+    const { container } = renderEditor()
+    selectShelf(container, 3)
+    const second = container.querySelector<HTMLElement>('[data-adjust-work="52"]')!
+    fireEvent.pointerDown(second)
+    expect(document.activeElement).toBe(second)
+    expect(container.querySelector('[data-edit-shelf="3"]')!.getAttribute('aria-current')).toBe(
+      'true',
+    )
   })
 
   it('AC-edit-30 D-18: + and - change the own size of the work in 0.05 steps', () => {
@@ -65,12 +169,20 @@ describe('ItemAdjuster (A-11, D-18)', () => {
     expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('3.0875')
   })
 
-  it('AC-edit-30: adjustKey clamps offsets to [-100, 100] and scale to [0.2, 3]', () => {
-    expect(adjustKey('ArrowLeft', true, { scale: 1, offsetX: -95, offsetY: 0 })).toEqual({
-      offsetX: -100,
+  it('AC-edit-30 AC-edit-39: adjustKey keeps the range and scale in [0.2, 3]; unmeasured works do not move', () => {
+    const geometry = {
+      box: { left: 0, top: 0, width: 130, height: 130 },
+      size: { width: 130, height: 130 },
+      range: { minX: -10, maxX: 10, minY: -20, maxY: 0 },
+    }
+    expect(adjustKey('ArrowLeft', true, { scale: 1, offsetX: -5, offsetY: 0 }, geometry)).toEqual({
+      offsetX: -10,
     })
-    expect(adjustKey('ArrowUp', false, { scale: 1, offsetX: 0, offsetY: 4 })).toEqual({
-      offsetY: 3,
+    expect(adjustKey('ArrowDown', false, { scale: 1, offsetX: 0, offsetY: -1 }, geometry)).toEqual({
+      offsetY: 0,
+    })
+    expect(adjustKey('ArrowUp', false, { scale: 1, offsetX: 0, offsetY: 0 })).toEqual({
+      offsetY: 0,
     })
     expect(adjustKey('+', false, { scale: 3, offsetX: 0, offsetY: 0 })).toEqual({ scale: 3 })
     expect(adjustKey('_', false, { scale: 0.2, offsetX: 0, offsetY: 0 })).toEqual({ scale: 0.2 })
@@ -103,6 +215,7 @@ describe('ItemScaleControl (panel, D-18)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agrandar «Paisaje»' }))
     expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('3.575')
     fireEvent.keyDown(container.querySelector('[data-adjust-work="10"]')!, { key: 'ArrowLeft' })
+    expect(work(container, 1, 10).style.transform).not.toBe('translate(0%, 0%)')
     fireEvent.click(screen.getByRole('button', { name: 'Restablecer' }))
     expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('3.25')
     expect(work(container, 1, 10).style.transform).toBe('translate(0%, 0%)')

@@ -77,6 +77,12 @@ export type EditAction =
       offsetY?: number
     }
   | { type: 'RESET_ITEM'; id: number; work: number }
+  /**
+   * AC-edit-39 / D-18: reacomodo de obras que quedaron fuera del área de las obras después de un
+   * gesto (escala, estante más angosto). Lo despacha el `ItemAdjuster` midiendo; corrige el presente
+   * sin sumar un paso (un "deshacer" vuelve atrás el gesto y el reacomodo juntos).
+   */
+  | { type: 'FIT_ITEMS'; id: number; items: { work: number; offsetX: number; offsetY: number }[] }
   | { type: 'REMOVE_SHELF'; id: number }
   | { type: 'UNDO' }
   | { type: 'REDO' }
@@ -451,6 +457,25 @@ export function editReducer(state: EditState, action: EditAction): EditState {
       const narrow = itemTooNarrow(state, action.id, action.work, next)
       if (narrow) return reject(state, narrow)
       return commit(state, next)
+    }
+
+    case 'FIT_ITEMS': {
+      // AC-edit-39: corrige el presente, no empuja historial
+      if (!findShelf(state, action.id)) return state
+      const next = updateShelf(present(state), action.id, (s) => ({
+        ...s,
+        items: action.items.reduce(
+          (items, fit) =>
+            withItem(items, fit.work, (item) => ({
+              ...item,
+              offsetX: clampOffset(fit.offsetX),
+              offsetY: clampOffset(fit.offsetY),
+            })),
+          s.items,
+        ),
+      }))
+      if (sameJson(next, present(state))) return state
+      return { ...state, history: { ...state.history, present: next } }
     }
 
     case 'REMOVE_SHELF': {

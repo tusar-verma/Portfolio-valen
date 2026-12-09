@@ -150,6 +150,7 @@ function EditableShelf({
   catalog,
   warnings,
   dispatch,
+  canFit,
   children,
 }: {
   shelf: EditShelf
@@ -158,6 +159,8 @@ function EditableShelf({
   catalog: EditState['catalog']
   warnings: RoomWarnings
   dispatch: ReturnType<typeof useEditMode>['dispatch']
+  /** AC-edit-39: reacomodar obras fuera del área (no durante la vista previa de escala). */
+  canFit: boolean
   children: ReactNode
 }) {
   const boxRef = useRef<HTMLDivElement>(null)
@@ -188,7 +191,13 @@ function EditableShelf({
       </div>
       <SeriesWorkBadges view={view} boxRef={boxRef} />
       {selected ? (
-        <ItemAdjuster shelfId={shelf.id} view={view} boxRef={boxRef} dispatch={dispatch} />
+        <ItemAdjuster
+          shelfId={shelf.id}
+          view={view}
+          boxRef={boxRef}
+          dispatch={dispatch}
+          canFit={canFit}
+        />
       ) : null}
     </div>
   )
@@ -244,12 +253,13 @@ export function AreaEditor() {
           catalog={catalog}
           warnings={warnings}
           dispatch={dispatch}
+          canFit={scalePreview === null}
         >
           {node}
         </EditableShelf>
       )
     },
-    [byId, selection, catalog, warnings, dispatch],
+    [byId, selection, catalog, warnings, dispatch, scalePreview],
   )
 
   // Selección: clic en un estante lo elige y no navega; clic en un hueco de la sala deselecciona
@@ -348,7 +358,10 @@ export function AreaEditor() {
     if (!editing || selection === null || !room) return
     const el = room.querySelector<HTMLElement>(`[data-edit-shelf="${selection}"]`)
     const active = document.activeElement
-    if (el && active !== el && (active === document.body || room.contains(active))) el.focus()
+    // no le saca el foco a lo que está adentro del estante (la manija de una obra, AC-edit-39): si
+    // no, después de la primera flecha el foco volvía al estante y la segunda movía el estante
+    if (el && !el.contains(active) && (active === document.body || room.contains(active)))
+      el.focus()
   }, [editing, selection, layout])
 
   const banner =

@@ -1,14 +1,24 @@
 'use client'
 
 /**
- * Ajuste de cada obra del estante seleccionado (spec `edit-mode.md`, "ItemAdjuster"; A-11, D-18).
+ * Ajuste de cada obra del estante seleccionado (spec `edit-mode.md`, "ItemAdjuster"; A-11, D-18,
+ * AC-edit-30/39).
  *
+ * - **Dos rectángulos.** La caja del estante (la celda de la grilla, contorno de selección) y el
+ *   **área de las obras** (`[data-placement-area]`): la caja a lo ancho, desde su borde de arriba
+ *   hasta la línea de apoyo. Cada píxel de una obra queda adentro (`work-placement.ts`); una obra
+ *   más alta que el área se apoya en la línea y sobresale por arriba (D-18).
  * - `ItemAdjuster`: una manija encima de cada obra visible (el dibujo del estante es `inert`, así
- *   que la manija vive afuera, ubicada midiendo `[data-shelf-item]`). Se arrastra con Motion
- *   (`drag`, sin inercia ni elasticidad): mientras dura, la obra sigue al puntero con la propiedad
- *   CSS `translate` (aparte del `transform` que pone React); al soltar, el corrimiento pasa a % de la
- *   caja de la obra (`offsetFromDrag`, [-100, 100] en pasos de 0,5) y entra UN paso al historial.
- *   Con la manija enfocada: flechas = 1 % (Shift = 10 %), `+` / `-` = ±0,05 de escala.
+ *   que la manija vive afuera, ubicada midiendo `[data-shelf-item]`). Se arrastra con Motion (`drag`
+ *   sin inercia ni elasticidad y `dragConstraints` en px = el área): la obra no puede salir mientras
+ *   se arrastra, así que al soltar queda exactamente donde se ve. Mientras dura, la obra sigue al
+ *   puntero con la propiedad CSS `translate` (aparte del `transform` que pone React); al soltar, el
+ *   corrimiento pasa a % de la caja de la obra (`dropOffset`) y entra UN paso al historial.
+ * - **Obra elegida:** la manija enfocada (clic o Tab) o la que se arrastra lleva borde punteado; el
+ *   estante elegido conserva su contorno.
+ * - Con la manija enfocada: flechas = ¼ de fila (Shift = 1 fila), `+` / `-` = ±0,05 de escala.
+ * - **Reacomodo** (`FIT_ITEMS`): si un gesto deja una obra fuera del área (agrandarla, angostar el
+ *   estante), se la corre al borde sin sumar un paso al historial.
  * - `ItemScaleControl` (en el panel): el tamaño propio de la obra (D-18), de 0,2 a 3 en pasos de
  *   0,05, con vista previa en vivo y el paso de historial al soltar; − / + y "Restablecer".
  *
@@ -26,15 +36,27 @@ import {
 } from 'react'
 
 import {
-  OFFSET_LIMIT,
+  OFFSET_KEY_STEP_ROWS,
+  OFFSET_KEY_STEP_SHIFT_ROWS,
+  clampToRange,
+  dragBounds,
+  dropOffset,
+  isWithinRange,
+  nudgeOffset,
+  offsetRange,
+  placementArea,
+  restBox,
+  type OffsetRange,
+  type Size,
+} from '@/domain/work-placement'
+import {
   SCALE_MAX,
   SCALE_MIN,
   SCALE_STEP,
-  clampOffset,
   clampScale,
-  offsetFromDrag,
   stepScale,
   workRows,
+  type Box,
 } from '@/domain/work-size'
 import type { ShelfView, ShelfWork } from '@/server/queries/project-shelf'
 
@@ -50,22 +72,49 @@ export function shownWorks(view: ShelfView): ShelfWork[] {
   return view.kind === 'work' ? [view.work] : view.works
 }
 
-/** Paso de teclado de una manija: corrimiento (flechas) o escala (+ / -). `null` si no es suyo. */
+/**
+ * Lo medido de una obra: lo que se ve (relativo al estante, marco incluido: la manija lo cubre), el
+ * tamaño de su caja `[data-shelf-item]` (la referencia del % del corrimiento) y el rango que le queda.
+ */
+export interface WorkGeometry {
+  box: HandleBox
+  size: Size
+  range: OffsetRange
+}
+
+const EMPTY_GEOMETRY: WorkGeometry = {
+  box: { left: 0, top: 0, width: 0, height: 0 },
+  size: { width: 0, height: 0 },
+  range: { minX: 0, maxX: 0, minY: 0, maxY: 0 },
+}
+
+/**
+ * Paso de teclado de una manija: corrimiento (flechas, en filas de la sala, dentro del área) o
+ * escala (+ / -). `null` si la tecla no es suya. Sin medida (obra de 0 px), las flechas no corren.
+ */
 export function adjustKey(
   key: string,
   shift: boolean,
   work: Pick<ShelfWork, 'scale' | 'offsetX' | 'offsetY'>,
+  geometry: WorkGeometry = EMPTY_GEOMETRY,
 ): { scale?: number; offsetX?: number; offsetY?: number } | null {
-  const step = shift ? 10 : 1
+  const rows = shift ? OFFSET_KEY_STEP_SHIFT_ROWS : OFFSET_KEY_STEP_ROWS
+  const { size } = geometry
+  // la obra mide `workRows(escala)` filas de alto: de ahí sale lo que mide una fila en px
+  const rowPx = size.height / workRows(work.scale)
+  const nudge = (axis: 'x' | 'y', direction: 1 | -1) => {
+    const next = nudgeOffset(work, axis, direction, rows, rowPx, size, geometry.range)
+    return axis === 'x' ? { offsetX: next.offsetX } : { offsetY: next.offsetY }
+  }
   switch (key) {
     case 'ArrowLeft':
-      return { offsetX: clampOffset(work.offsetX - step) }
+      return nudge('x', -1)
     case 'ArrowRight':
-      return { offsetX: clampOffset(work.offsetX + step) }
+      return nudge('x', 1)
     case 'ArrowUp':
-      return { offsetY: clampOffset(work.offsetY - step) }
+      return nudge('y', -1)
     case 'ArrowDown':
-      return { offsetY: clampOffset(work.offsetY + step) }
+      return nudge('y', 1)
     case '+':
     case '=':
       return { scale: stepScale(work.scale, 1) }
@@ -84,73 +133,106 @@ interface HandleBox {
   height: number
 }
 
+const toHandle = (b: Box): HandleBox => ({
+  left: b.left,
+  top: b.top,
+  width: b.right - b.left,
+  height: b.bottom - b.top,
+})
+
 function WorkHandle({
   shelfId,
   work,
-  box,
+  geometry,
   boxRef,
+  draggingRef,
   dispatch,
 }: {
   shelfId: number
   work: ShelfWork
-  box: HandleBox
+  geometry: WorkGeometry
   boxRef: RefObject<HTMLElement | null>
+  /** Compartido: mientras una obra se arrastra no se vuelve a medir (el `translate` la corre). */
+  draggingRef: RefObject<boolean>
   dispatch: Dispatch
 }) {
   const x = useMotionValue(0)
   const y = useMotionValue(0)
   const dragging = useRef(false)
+  const [active, setActive] = useState(false)
+  // el arrastre ya mandó su corrimiento: se vuelve a 0 cuando React dibuja la obra en su lugar nuevo
+  const pendingReset = useRef(false)
   const item = () => boxRef.current?.querySelector<HTMLElement>(`[data-shelf-item="${work.id}"]`)
+  const { box, range, size } = geometry
+
+  const reset = () => {
+    pendingReset.current = false
+    const el = item()
+    if (el) el.style.translate = ''
+    x.set(0)
+    y.set(0)
+  }
+
+  // sin saltos: la manija y la obra vuelven a 0 en el mismo cuadro en que llega el corrimiento nuevo
+  useLayoutEffect(() => {
+    if (pendingReset.current) reset()
+  })
 
   /**
-   * Fin del arrastre: el corrimiento sale de los valores de Motion (lo que se movió la manija). Lo
-   * llaman `onDragEnd` y, de respaldo, el `pointerup` de la manija: si se suelta en el mismo cuadro
-   * del último movimiento, Motion a veces no avisa el fin y la obra quedaba corrida a medias.
+   * Fin del arrastre: el corrimiento sale de los valores de Motion (ya limitados al área por
+   * `dragConstraints`). Lo llaman `onDragEnd` y, de respaldo, el `pointerup` de la manija: si se
+   * suelta en el mismo cuadro del último movimiento, Motion a veces no avisa el fin.
    */
   const finish = () => {
     if (!dragging.current) return
     dragging.current = false
-    const dx = x.get()
-    const dy = y.get()
-    const el = item()
-    const w = el?.offsetWidth ?? 0
-    const h = el?.offsetHeight ?? 0
-    if (el) el.style.translate = ''
-    x.set(0)
-    y.set(0)
-    if (dx === 0 && dy === 0) return
-    dispatch({
-      type: 'ADJUST_ITEM',
-      id: shelfId,
-      work: work.id,
-      offsetX: offsetFromDrag(work.offsetX, dx, w),
-      offsetY: offsetFromDrag(work.offsetY, dy, h),
-    })
+    draggingRef.current = false
+    setActive(false)
+    const next = dropOffset(work, { x: x.get(), y: y.get() }, size, range)
+    if (next.offsetX === work.offsetX && next.offsetY === work.offsetY) {
+      reset()
+      return
+    }
+    pendingReset.current = true
+    dispatch({ type: 'ADJUST_ITEM', id: shelfId, work: work.id, ...next })
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const change = adjustKey(event.key, event.shiftKey, work)
+    const change = adjustKey(event.key, event.shiftKey, work, geometry)
     if (!change) return
     // la tecla es de la obra, no del estante (el editor mira `defaultPrevented`)
     event.preventDefault()
     event.stopPropagation()
-    dispatch({ type: 'ADJUST_ITEM', id: shelfId, work: work.id, ...change })
+    // contra el borde del área la flecha no cambia nada: no suma un paso vacío
+    const same = (Object.keys(change) as (keyof typeof change)[]).every(
+      (k) => change[k] === work[k],
+    )
+    if (!same) dispatch({ type: 'ADJUST_ITEM', id: shelfId, work: work.id, ...change })
   }
 
   return (
     <motion.div
       className={styles.handle}
       data-adjust-work={work.id}
+      data-dragging={active ? '' : undefined}
       tabIndex={0}
       role="group"
       aria-roledescription="obra ajustable"
-      aria-label={`«${work.title}»: arrastrá o usá las flechas para correrla; + y − cambian su tamaño (${rowsLabel(workRows(work.scale))} de alto)`}
+      aria-label={`«${work.title}»: arrastrá o usá las flechas para correrla dentro del área de las obras; + y − cambian su tamaño (${rowsLabel(workRows(work.scale))} de alto)`}
       style={{ ...box, x, y }}
       drag
       dragMomentum={false}
       dragElastic={0}
+      // AC-edit-39: la obra no sale del área mientras se arrastra (px desde donde arranca)
+      dragConstraints={dragBounds(work, range, size)}
+      onPointerDown={(event) => {
+        // elegir la obra: el foco la marca (borde punteado) y deja las flechas listas
+        event.currentTarget.focus({ preventScroll: true })
+      }}
       onDragStart={() => {
         dragging.current = true
+        draggingRef.current = true
+        setActive(true)
       }}
       onDrag={() => {
         const el = item()
@@ -164,60 +246,132 @@ function WorkHandle({
   )
 }
 
+const union = (a: Box, b: Box): Box => ({
+  left: Math.min(a.left, b.left),
+  top: Math.min(a.top, b.top),
+  right: Math.max(a.right, b.right),
+  bottom: Math.max(a.bottom, b.bottom),
+})
+
+interface Measured {
+  area: HandleBox | null
+  works: Record<number, WorkGeometry>
+}
+
+/**
+ * Mide el estante: el área de las obras (caja del estante hasta la línea de apoyo, que es el borde
+ * de abajo de la lista de obras) y, por obra, su caja y su rango. Todo relativo a la caja del
+ * estante. `null` si todavía no hay nada dibujado.
+ */
+function measure(root: HTMLElement, works: ShelfWork[]): Measured | null {
+  const origin = root.getBoundingClientRect()
+  const rel = (r: DOMRect | Box): Box => ({
+    left: r.left - origin.left,
+    top: r.top - origin.top,
+    right: r.right - origin.left,
+    bottom: r.bottom - origin.top,
+  })
+  const first = root.querySelector('[data-shelf-item]')
+  const list = first?.parentElement
+  if (!list) return null
+  const area = placementArea(rel(origin), rel(list.getBoundingClientRect()).bottom)
+  const out: Record<number, WorkGeometry> = {}
+  for (const w of works) {
+    const el = root.querySelector(`[data-shelf-item="${w.id}"]`)
+    if (!el) continue
+    const own = el.getBoundingClientRect()
+    const size = { width: own.width, height: own.height }
+    // lo que se ve: la caja y lo que sobresale de ella (el marco por código de la imagen)
+    let seen = rel(own)
+    for (const child of el.querySelectorAll('*')) {
+      const r = child.getBoundingClientRect()
+      if (r.width > 0 && r.height > 0) seen = union(seen, rel(r))
+    }
+    out[w.id] = {
+      box: toHandle(seen),
+      size,
+      range: offsetRange(restBox(seen, w, size), area, size),
+    }
+  }
+  return { area: toHandle(area), works: out }
+}
+
+/** Huella de lo que cambia la geometría del estante: sus obras (escala y corrimiento) y su grilla. */
+const signature = (view: ShelfView, works: ShelfWork[]) =>
+  JSON.stringify([view.grid, works.map((w) => [w.id, w.scale, w.offsetX, w.offsetY])])
+
 /** Manijas sobre las obras del estante seleccionado, ubicadas midiendo cada obra dibujada. */
 export function ItemAdjuster({
   shelfId,
   view,
   boxRef,
   dispatch,
+  canFit = true,
 }: {
   shelfId: number
   view: ShelfView
   boxRef: RefObject<HTMLElement | null>
   dispatch: Dispatch
+  /** `false` durante una vista previa de escala (lo dibujado no es el presente del historial). */
+  canFit?: boolean
 }) {
   const works = useMemo(() => shownWorks(view), [view])
-  const [boxes, setBoxes] = useState<Record<number, HandleBox>>({})
+  const [measured, setMeasured] = useState<Measured>({ area: null, works: {} })
+  const draggingRef = useRef(false)
+  // la huella de la última medida con reacomodo: solo se reacomoda después de un cambio (no al
+  // elegir el estante: lo guardado no se toca si nadie lo movió)
+  const fitted = useRef<string | null>(null)
 
   useLayoutEffect(() => {
     const root = boxRef.current
     if (!root) return
-    const measure = () => {
-      const origin = root.getBoundingClientRect()
-      const next: Record<number, HandleBox> = {}
-      for (const w of works) {
-        const el = root.querySelector(`[data-shelf-item="${w.id}"]`)
-        if (!el) continue
-        const r = el.getBoundingClientRect()
-        next[w.id] = {
-          left: r.left - origin.left,
-          top: r.top - origin.top,
-          width: r.width,
-          height: r.height,
-        }
-      }
-      setBoxes((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
+    const update = () => {
+      if (draggingRef.current) return
+      const next = measure(root, works)
+      if (!next) return
+      setMeasured((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
+      return next
     }
-    measure()
+    const now = update()
+    // AC-edit-39: un gesto dejó obras fuera del área → al borde, sin paso nuevo
+    const sig = signature(view, works)
+    if (canFit && now && fitted.current !== null && fitted.current !== sig) {
+      const fixes = works.flatMap((w) => {
+        const g = now.works[w.id]
+        if (!g || g.size.width === 0 || isWithinRange(w, g.range)) return []
+        return [{ work: w.id, ...clampToRange(w, g.range) }]
+      })
+      if (fixes.length > 0) dispatch({ type: 'FIT_ITEMS', id: shelfId, items: fixes })
+    }
+    if (canFit) fitted.current = sig
     // las imágenes cambian de tamaño al cargar
-    root.addEventListener('load', measure, true)
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    root.addEventListener('load', update, true)
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
     observer?.observe(root)
     return () => {
-      root.removeEventListener('load', measure, true)
+      root.removeEventListener('load', update, true)
       observer?.disconnect()
     }
-  }, [boxRef, works])
+  }, [boxRef, works, view, canFit, dispatch, shelfId])
 
   return (
     <div className={styles.layer} data-item-adjuster={shelfId}>
+      {measured.area ? (
+        <div
+          className={styles.area}
+          data-placement-area={shelfId}
+          aria-hidden="true"
+          style={measured.area}
+        />
+      ) : null}
       {works.map((w) => (
         <WorkHandle
           key={w.id}
           shelfId={shelfId}
           work={w}
-          box={boxes[w.id] ?? { left: 0, top: 0, width: 0, height: 0 }}
+          geometry={measured.works[w.id] ?? EMPTY_GEOMETRY}
           boxRef={boxRef}
+          draggingRef={draggingRef}
           dispatch={dispatch}
         />
       ))}
@@ -318,8 +472,8 @@ export function ItemScaleControl({
         </button>
       </div>
       <p className={styles.hint}>
-        Corrida {work.offsetX} % / {work.offsetY} % (máx. ±{OFFSET_LIMIT} %). El tamaño no depende
-        del estante.
+        Corrida {work.offsetX} % / {work.offsetY} % de su tamaño, siempre dentro del área de las
+        obras. El tamaño no depende del estante.
       </p>
       {warnings.map((w) => (
         <p key={w} className={styles.warning} data-overlap-warning>

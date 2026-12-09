@@ -30,9 +30,14 @@ export const MOBILE_MAX_ASPECT = 2.5
 export const SCALE_MIN = 0.2
 export const SCALE_MAX = 3
 export const SCALE_STEP = 0.05
-/** A-11: corrimiento en % de la caja de la obra. */
-export const OFFSET_LIMIT = 100
-export const OFFSET_STEP = 0.5
+/**
+ * A-11: corrimiento en % de la caja de la obra, en pasos de 0,01 (a 1000 px de obra, 0,1 px: la
+ * obra queda donde se suelta). El límite real es geométrico (el área de las obras,
+ * `work-placement.ts`); `OFFSET_LIMIT` es solo una red de seguridad contra valores absurdos (una obra
+ * chica en un estante ancho puede correrse varios miles de % de su propio ancho).
+ */
+export const OFFSET_LIMIT = 10000
+export const OFFSET_STEP = 0.01
 
 const roundTo = (value: number, step: number) => Math.round(value / step) * step
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
@@ -48,10 +53,10 @@ export function stepScale(value: number, direction: 1 | -1): number {
   return clampScale(clampScale(value) + direction * SCALE_STEP)
 }
 
-/** A-11: corrimiento en [-100; 100] % en pasos de 0,5. No numérico → 0. */
+/** A-11: corrimiento redondeado a 0,01 y dentro de ±`OFFSET_LIMIT`. No numérico → 0. */
 export function clampOffset(value: number): number {
   if (!Number.isFinite(value)) return 0
-  return clamp(roundTo(value, OFFSET_STEP), -OFFSET_LIMIT, OFFSET_LIMIT)
+  return Number(clamp(roundTo(value, OFFSET_STEP), -OFFSET_LIMIT, OFFSET_LIMIT).toFixed(2)) + 0
 }
 
 /**
@@ -108,15 +113,6 @@ export function assertShelfFits(width: number, works: WorkFootprint[], label: st
 /** D-18: alto de la obra en filas de la sala (la escala se recorta al rango). */
 export function workRows(scale: number): number {
   return Number((clampScale(scale) * WORK_BASE_ROWS).toFixed(4))
-}
-
-/**
- * A-11: corrimiento nuevo después de arrastrar `deltaPx` sobre una caja de `boxPx` (el % es de la
- * propia caja, como `itemTransform`). Sin caja medida, no cambia.
- */
-export function offsetFromDrag(currentPercent: number, deltaPx: number, boxPx: number): number {
-  if (!(boxPx > 0)) return currentPercent
-  return clampOffset(currentPercent + (deltaPx / boxPx) * 100)
 }
 
 /**

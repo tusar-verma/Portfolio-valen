@@ -1,4 +1,4 @@
-/* Manijas del ItemAdjuster y control de tamaño del panel (A-11, D-18). Solo tokens del tema. */
+/* Área de las obras, manijas del ItemAdjuster y control de tamaño del panel (A-11, D-18). Solo tokens del tema. */
 .layer {
   position: absolute;
   inset: 0;
@@ -6,19 +6,50 @@
   pointer-events: none;
 }
 
+/*
+ * AC-edit-39: el área de las obras (de la caja del estante a la línea de apoyo), distinta del
+ * contorno del estante elegido: relleno suave y línea de puntos fina. No recibe clics.
+ */
+.area {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+  background-color: color-mix(in srgb, var(--ctx-link) 6%, transparent);
+  outline: 1px dotted color-mix(in srgb, var(--ctx-link) 70%, transparent);
+  outline-offset: -1px;
+}
+
+/* Manija de cada obra: sin marco hasta que se la elige (el estante ya tiene el suyo). */
 .handle {
   position: absolute;
+  /* el marco va adentro: la manija mide exactamente lo que la obra */
+  box-sizing: border-box;
   pointer-events: auto;
-  border: 1px dashed var(--ctx-link);
+  border: var(--focus-width) solid transparent;
   border-radius: var(--radius-plaque);
-  cursor: move;
+  cursor: grab;
   touch-action: none;
 }
 
 .handle:hover {
   background-color: color-mix(in srgb, var(--ctx-link) 10%, transparent);
+  border-color: color-mix(in srgb, var(--ctx-link) 50%, transparent);
 }
 
+/* AC-edit-39: la obra elegida (enfocada o arrastrándose) lleva borde punteado. */
+.handle:focus,
+.handle[data-dragging] {
+  border-style: dashed;
+  border-color: var(--ctx-link);
+  background-color: color-mix(in srgb, var(--ctx-link) 12%, transparent);
+  outline: none;
+}
+
+.handle[data-dragging] {
+  cursor: grabbing;
+}
+
+/* Teclado: además del punteado, el anillo de foco de siempre. */
 .handle:focus-visible {
   outline: var(--focus-width) solid var(--ctx-link);
   outline-offset: 2px;

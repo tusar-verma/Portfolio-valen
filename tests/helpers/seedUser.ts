@@ -56,6 +56,13 @@ export const editItemUser = {
   password: 'test-editora-obra',
 }
 
+/** Usuario de `edit-item-drag.e2e` (arrastre preciso de obras dentro del área, A-11). */
+export const editDragUser = {
+  name: 'Editora arrastre',
+  email: 'editora-arrastre-e2e@test.dev',
+  password: 'test-editora-arrastre',
+}
+
 /** Usuario de `edit-panel.e2e` (P3.T4). */
 export const editPanelUser = {
   name: 'Editora panel',

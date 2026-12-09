@@ -223,7 +223,7 @@ describe('editReducer: plaque, type, series and items', () => {
     expect(bad.history.past).toHaveLength(0)
   })
 
-  it('A-11: ADJUST_ITEM clamps scale to [0.2, 3] in 0.05 steps and offsets to [-100, 100] in 0.5', () => {
+  it('A-11: ADJUST_ITEM clamps scale to [0.2, 3] in 0.05 steps and rounds offsets to 0.01', () => {
     // en el estante de 12 columnas (una obra cuadrada a escala 3 pide 8)
     const s = run(init(), {
       type: 'ADJUST_ITEM',
@@ -231,13 +231,14 @@ describe('editReducer: plaque, type, series and items', () => {
       work: 53,
       scale: 9,
       offsetX: -300,
-      offsetY: 12.26,
+      offsetY: -12.263,
     })
+    // el límite real es el área de las obras (lo aplica el ItemAdjuster midiendo, AC-edit-39)
     expect(shelf(s, 3).items.find((i) => i.work === 53)).toEqual({
       work: 53,
       scale: 3,
-      offsetX: -100,
-      offsetY: 12.5,
+      offsetX: -300,
+      offsetY: -12.26,
     })
     const small = run(init(), { type: 'ADJUST_ITEM', id: 1, work: 10, scale: 0.01 })
     expect(shelf(small, 1).items[0]!.scale).toBe(0.2)
@@ -248,6 +249,27 @@ describe('editReducer: plaque, type, series and items', () => {
       offsetX: 0,
       offsetY: 0,
     })
+  })
+
+  it('AC-edit-39 D-18: FIT_ITEMS amends the present (no extra history step), so one undo reverts gesture and fit', () => {
+    const scaled = run(init(), { type: 'ADJUST_ITEM', id: 1, work: 10, scale: 1.5, offsetX: 80 })
+    expect(scaled.history.past).toHaveLength(1)
+    const fitted = run(scaled, {
+      type: 'FIT_ITEMS',
+      id: 1,
+      items: [{ work: 10, offsetX: 33.333, offsetY: -0 }],
+    })
+    expect(fitted.history.past).toHaveLength(1)
+    expect(shelf(fitted, 1).items[0]).toEqual({ work: 10, scale: 1.5, offsetX: 33.33, offsetY: 0 })
+    expect(isDirty(fitted)).toBe(true)
+    const undone = run(fitted, { type: 'UNDO' })
+    expect(shelf(undone, 1).items).toEqual(shelf(init(), 1).items)
+    // nada que reacomodar: mismo estado
+    expect(
+      run(fitted, { type: 'FIT_ITEMS', id: 1, items: [{ work: 10, offsetX: 33.33, offsetY: 0 }] }),
+    ).toBe(fitted)
+    // estante que no existe: mismo estado
+    expect(run(fitted, { type: 'FIT_ITEMS', id: 99, items: [] })).toBe(fitted)
   })
 
   it('AC-edit-37 D-18: a work shelf cannot be resized narrower than its work (mouse and keyboard path)', () => {

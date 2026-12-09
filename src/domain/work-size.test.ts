@@ -16,7 +16,6 @@ import {
   clampOffset,
   clampScale,
   findOverlaps,
-  offsetFromDrag,
   overhangRows,
   stepScale,
   workImageSizes,
@@ -55,20 +54,14 @@ describe('work-size (D-18)', () => {
     expect(stepScale(0.2, -1)).toBe(0.2)
   })
 
-  it('AC-dom-66 A-11: clampOffset keeps [-100, 100] in 0.5 steps', () => {
-    expect(clampOffset(12.3)).toBe(12.5)
-    expect(clampOffset(-250)).toBe(-OFFSET_LIMIT)
-    expect(clampOffset(101)).toBe(OFFSET_LIMIT)
+  it('AC-dom-66 A-11: clampOffset rounds to 0.01 within the safety limit (the real bound is the area)', () => {
+    expect(clampOffset(12.3456)).toBe(12.35)
+    // más de ±100 vale: una obra chica en un estante ancho se corre varias veces su ancho
+    expect(clampOffset(-250)).toBe(-250)
+    expect(clampOffset(-1e9)).toBe(-OFFSET_LIMIT)
+    expect(clampOffset(1e9)).toBe(OFFSET_LIMIT)
     expect(clampOffset(Number.NaN)).toBe(0)
-  })
-
-  it('AC-dom-66 A-11: offsetFromDrag converts pixels to % of the work box', () => {
-    // caja de 200 px: correr 50 px = 25 %
-    expect(offsetFromDrag(0, 50, 200)).toBe(25)
-    expect(offsetFromDrag(10, -20, 200)).toBe(0)
-    expect(offsetFromDrag(90, 100, 200)).toBe(100)
-    // sin caja medida no se mueve
-    expect(offsetFromDrag(7, 30, 0)).toBe(7)
+    expect(Object.is(clampOffset(-0.001), 0)).toBe(true)
   })
 
   it('AC-dom-66 D-18: overhangRows is what a work sticks out above its shelf, in rows', () => {
