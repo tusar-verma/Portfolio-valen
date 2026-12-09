@@ -8,6 +8,7 @@
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `scripts/trace.ts`, `trace-lib.ts`                         | `pnpm trace`: de cada ID del diseño a las specs y tests que lo mencionan          |
 | `scripts/seed-placeholders.ts`, `seed-placeholders-lib.ts` | `pnpm seed:placeholders`                                                          |
+| `scripts/seed-demo.ts`                                     | `pnpm seed:demo`                                                                  |
 | `scripts/import.ts`, `import-lib.ts`                       | `pnpm seed:import`                                                                |
 | `scripts/seed-lib.ts`                                      | Compartido por los dos seeds: `writeOpts`, `findOne`, `Report`, `lexicalFromText` |
 | `scripts/admin-reset-password.ts`, `-lib.ts`               | `pnpm admin:reset-password` (ver [`accounts.md`](accounts.md))                    |
@@ -27,22 +28,24 @@ Los scripts de Payload (`seed:*`, `admin:reset-password`) leen el **`.env` local
 
 ## Comandos
 
-| Comando                                         | Qué hace                                                                                                   | Idempotente                          |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `pnpm trace [--strict] [--id R-03]`             | Lista, por ID, specs y tests. `--strict` sale con 1 si una `R-xx` no tiene test o una `F-xx` no tiene spec | sí (solo lee)                        |
-| `pnpm seed:placeholders`                        | Carga los dibujos provisorios (V-09) y contenido de ejemplo                                                | **sí**                               |
-| `pnpm seed:import <carpeta> [--dry-run]`        | Carga masiva `area/obra/*.jpg` + `obra.yml` (A-24)                                                         | **sí**, por slug                     |
-| `pnpm placeholders:generate`                    | Redibuja los WebP de `scripts/assets/placeholders/` (SVG en memoria → sharp)                               | sí (determinista)                    |
-| `pnpm admin:reset-password <email>`             | Fija contraseña y desbloquea (A-51)                                                                        | sí                                   |
-| `pnpm migrate:create <nombre>` / `pnpm migrate` | Crear / aplicar migraciones (ver [`content-model.md`](content-model.md#migraciones))                       | `migrate` aplica solo las pendientes |
-| `pnpm migrate:prod`                             | `payload migrate` con `DATABASE_URL = DATABASE_URL_UNPOOLED`                                               | ídem                                 |
-| `pnpm vercel-build`                             | Lo que corre Vercel: `migrate:prod` y después `build`                                                      | —                                    |
+| Comando                                         | Qué hace                                                                                                                                                                                    | Idempotente                                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `pnpm trace [--strict] [--id R-03]`             | Lista, por ID, specs y tests. `--strict` sale con 1 si una `R-xx` no tiene test o una `F-xx` no tiene spec                                                                                  | sí (solo lee)                                          |
+| `pnpm seed:placeholders`                        | Carga los dibujos provisorios (V-09) y contenido de ejemplo                                                                                                                                 | **sí**                                                 |
+| `pnpm seed:demo`                                | Área "Pruebas" para revisar el editor: series de 8 obras en carrusel (una a escala 2, D-17/D-18) y obras con y sin resumen (D-16). Necesita `seed:placeholders` antes. Solo para desarrollo | **sí**, por slug; no crea estantes si el área ya tiene |
+| `pnpm seed:import <carpeta> [--dry-run]`        | Carga masiva `area/obra/*.jpg` + `obra.yml` (A-24)                                                                                                                                          | **sí**, por slug                                       |
+| `pnpm placeholders:generate`                    | Redibuja los WebP de `scripts/assets/placeholders/` (SVG en memoria → sharp)                                                                                                                | sí (determinista)                                      |
+| `pnpm admin:reset-password <email>`             | Fija contraseña y desbloquea (A-51)                                                                                                                                                         | sí                                                     |
+| `pnpm migrate:create <nombre>` / `pnpm migrate` | Crear / aplicar migraciones (ver [`content-model.md`](content-model.md#migraciones))                                                                                                        | `migrate` aplica solo las pendientes                   |
+| `pnpm migrate:prod`                             | `payload migrate` con `DATABASE_URL = DATABASE_URL_UNPOOLED`                                                                                                                                | ídem                                                   |
+| `pnpm vercel-build`                             | Lo que corre Vercel: `migrate:prod` y después `build`                                                                                                                                       | —                                                      |
 
 Los ejemplos:
 
 ```bash
 pnpm trace --id R-12
 pnpm seed:placeholders
+pnpm seed:demo
 pnpm seed:import ./mis-obras --dry-run
 pnpm seed:import ./mis-obras
 ```

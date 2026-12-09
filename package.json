@@ -32,6 +32,7 @@
     "admin:reset-password": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/admin-reset-password.ts",
     "placeholders:generate": "tsx scripts/placeholders/generate.ts",
     "seed:placeholders": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-placeholders.ts",
+    "seed:demo": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-demo.ts",
     "seed:import": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/import.ts",
     "migrate:prod": "cross-env DATABASE_URL=$DATABASE_URL_UNPOOLED NODE_OPTIONS=--no-deprecation payload migrate",
     "vercel-build": "pnpm migrate:prod && pnpm build"
