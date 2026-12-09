@@ -58,18 +58,6 @@ describe('work placement (A-11, D-18)', () => {
     expect(r.maxX).toBe(0)
   })
 
-  it('AC-dom-69: the visible box (with a frame overflowing its box) is bounded, while % refer to the box itself', () => {
-    // caja de 52 × 52 (la referencia del translate %) con un marco que sobresale 16 px arriba
-    const visible = { left: 614, top: 68, right: 666, bottom: 136 }
-    const r = offsetRange(visible, area, size)
-    // arriba quedan 68 px = 130,77 % de 52 px (no de los 68 visibles)
-    expect(r.minY).toBe(-130.76)
-    expect(r.minX).toBe(-1180.76)
-    expect(
-      restBox({ left: 640, top: 34, right: 692, bottom: 102 }, { offsetX: 50, offsetY: -50 }, size),
-    ).toEqual({ left: 614, top: 60, right: 666, bottom: 128 })
-  })
-
   it('AC-dom-69: an unmeasured work (0 px) only allows offset 0', () => {
     expect(offsetRange({ left: 5, top: 5, right: 5, bottom: 5 }, area)).toEqual({
       minX: 0,

@@ -213,6 +213,6 @@ describe('GridEditor · config and drops', () => {
     const frame = container.querySelector<HTMLElement>('[data-shelf-id="1"] [data-shelf-source]')!
     expect(frame.style.getPropertyValue('--shelf-rows')).toBe('7')
     const work = container.querySelector<HTMLElement>('[data-shelf-id="1"] [data-shelf-item]')!
-    expect(work.style.getPropertyValue('--work-rows')).toBe('3.25')
+    expect(work.style.getPropertyValue('--work-rows')).toBe('2.8')
   })
 })

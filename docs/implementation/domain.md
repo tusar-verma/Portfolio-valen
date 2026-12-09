@@ -125,18 +125,17 @@ Grilla de **24 columnas** (`GRID_COLUMNS`).
 
 ## `work-size.ts` (D-18, P3.T4)
 
-El tamaño de una obra no depende de su estante: alto = `scale × WORK_BASE_ROWS` (3,25) filas de `--row-unit` (ancho de la sala / 32, `ROW_UNIT_DIVISOR`, igual que `--row-unit-divisor` de `tokens.css`); el ancho sale de la proporción de la imagen. Escala por defecto 1 = 3,25 filas (lo que medía una obra en el estante dibujado del seed). Sin migración: `items.scale` conserva su rango 0,2–3.
+El tamaño de una obra no depende de su estante: alto = `scale × WORK_BASE_ROWS` (2,8, marco incluido; derivado del área de un estante de 4 filas con tabla por código, D-18 2026-12-09) filas de `--row-unit` (ancho de la sala / 32, `ROW_UNIT_DIVISOR`, igual que `--row-unit-divisor` de `tokens.css`); el ancho sale de la proporción de la imagen. Escala por defecto 1 = 2,8 filas (antes 3,25 sin el marco). El marco por código en el estante es 0,2 filas por lado (`FRAME_ROWS`), adentro de la caja. Sin migración: `items.scale` conserva su rango 0,2–3.
 
-| Función                                     | Qué hace                                                                                                   |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `workRows(scale)`                           | Filas de alto de la obra                                                                                   |
-| `clampScale`, `stepScale`, `clampOffset`    | Límites 0,2–3 (paso 0,05) y ±100 % (paso 0,5); `NaN` → valor por defecto                                   |
-| `offsetFromDrag(current, deltaPx, boxPx)`   | Arrastre en píxeles → corrimiento en % de la caja de la obra (caja 0 = sin cambio)                         |
-| `overhangRows({ scale, offsetY }, rows)`    | Cuánto sobresale la obra por arriba del estante (el carrusel de P3.T7 lo usa para `--row-headroom`)        |
-| `workImageSizes(rows, aspect, grid)`        | Atributo `sizes` de la imagen según su alto en filas (escritorio y celular con el tope de 2,5)             |
-| `findOverlaps(box, others, tolerance)`      | Choques de cajas (aviso "obra encimada", AC-dom-67)                                                        |
-| `workColumns(scale, aspect)`                | Ancho de la obra en columnas (`filas × proporción × 24/32`)                                                |
-| `minShelfColumns(works)`, `assertShelfFits` | Ancho mínimo del estante: obra más ancha + 0,375 col de marco, para arriba (`SHELF_TOO_NARROW`, AC-dom-68) |
+| Función                                     | Qué hace                                                                                                                                                             |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workRows(scale)`                           | Filas de alto de la obra                                                                                                                                             |
+| `clampScale`, `stepScale`, `clampOffset`    | Límites 0,2–3 (paso 0,05); corrimiento redondeado a 0,01 con ±10 000 de red de seguridad (el límite real es el área, `work-placement.ts`); `NaN` → valor por defecto |
+| `overhangRows({ scale, offsetY }, rows)`    | Cuánto sobresale la obra por arriba del estante (el carrusel de P3.T7 lo usa para `--row-headroom`)                                                                  |
+| `workImageSizes(rows, aspect, grid)`        | Atributo `sizes` de la imagen según su alto en filas (escritorio y celular con el tope de 2,5)                                                                       |
+| `findOverlaps(box, others, tolerance)`      | Choques de cajas (aviso "obra encimada", AC-dom-67)                                                                                                                  |
+| `workColumns(scale, aspect)`                | Ancho de la obra en columnas, marco incluido (`((filas − 0,4) × proporción + 0,4) × 24/32`)                                                                          |
+| `minShelfColumns(works)`, `assertShelfFits` | Ancho mínimo del estante: la obra más ancha, para arriba (`SHELF_TOO_NARROW`, AC-dom-68)                                                                             |
 
 ## `layout-diff.ts` y `history.ts` (Fase 3, escritos ahora porque son puros)
 

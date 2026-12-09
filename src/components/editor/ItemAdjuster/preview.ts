@@ -28,7 +28,7 @@ export function withScalePreview(layout: EditShelf[], preview: ScalePreview | nu
   })
 }
 
-/** Alto en filas para mostrar ("3,25 filas"), en castellano. */
+/** Alto en filas para mostrar ("2,8 filas"), en castellano. */
 export function rowsLabel(rows: number): string {
   const n = Number(rows.toFixed(2))
   return `${n.toLocaleString('es-AR', { maximumFractionDigits: 2 })} ${n === 1 ? 'fila' : 'filas'}`

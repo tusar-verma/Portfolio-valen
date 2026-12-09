@@ -66,14 +66,11 @@ export interface Size {
 
 const sizeOf = (b: Box): Size => ({ width: width(b), height: height(b) })
 
-/**
- * La caja de la obra sin corrimiento, a partir de la dibujada con `offset`. `size` es la caja a la
- * que se refiere el % (por defecto, la misma): lo dibujado puede ser más grande que esa caja (el
- * marco por código de la obra sobresale por arriba de su `<li>`).
- */
-export function restBox(drawn: Box, offset: Offset, size: Size = sizeOf(drawn)): Box {
-  const dx = (offset.offsetX / 100) * size.width
-  const dy = (offset.offsetY / 100) * size.height
+/** La caja de la obra sin corrimiento, a partir de la dibujada con `offset` (% de su caja). */
+export function restBox(drawn: Box, offset: Offset): Box {
+  const { width: w, height: h } = sizeOf(drawn)
+  const dx = (offset.offsetX / 100) * w
+  const dy = (offset.offsetY / 100) * h
   return {
     left: drawn.left - dx,
     right: drawn.right - dx,
@@ -83,15 +80,15 @@ export function restBox(drawn: Box, offset: Offset, size: Size = sizeOf(drawn)):
 }
 
 /**
- * A-11 / D-18: corrimientos (en % de `size`, la caja de la obra) que dejan cada píxel visible de
- * la obra (`rest`, sin corrimiento, marco incluido) adentro de `area`. Más alta que el área:
- * apoyada en la línea (vertical fijo). Más ancha (un estante guardado angosto, AC-dom-68): centrada.
- * Sin caja medida: solo el corrimiento 0.
+ * A-11 / D-18: corrimientos (en % de la caja de la obra) que dejan cada píxel de la obra (`rest`,
+ * sin corrimiento; el marco va adentro de la caja) dentro de `area`. Más alta que el área: apoyada
+ * en la línea (vertical fijo). Más ancha (un estante guardado angosto, AC-dom-68): centrada. Sin
+ * caja medida: solo el corrimiento 0.
  */
-export function offsetRange(rest: Box, area: Box, size: Size = sizeOf(rest)): OffsetRange {
-  const w = size.width
-  const h = size.height
-  if (!(w > 0) || !(h > 0) || !(width(rest) > 0) || !(height(rest) > 0)) {
+export function offsetRange(rest: Box, area: Box): OffsetRange {
+  const w = width(rest)
+  const h = height(rest)
+  if (!(w > 0) || !(h > 0)) {
     return { minX: 0, maxX: 0, minY: 0, maxY: 0 }
   }
   let left = area.left - rest.left

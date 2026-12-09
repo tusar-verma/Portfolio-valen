@@ -13,15 +13,16 @@
  * (cantos claros) y sombra abajo-derecha (cantos oscuros), sombra proyectada común, y un filo
  * oscuro en el borde interno (el hueco del cuadro; `outline` se pinta por encima de la imagen).
  */
+/* `--art-frame`: ancho del marco (por defecto `--space-2`; en el estante, proporcional a la fila). */
 .frame {
-  border: var(--space-2) solid var(--color-frame);
+  border: var(--art-frame, var(--space-2)) solid var(--color-frame);
   border-color: var(--frame-lit) var(--color-frame) var(--frame-dark) var(--color-frame);
   box-shadow:
     var(--shadow-frame),
     inset 1px 1px 0 var(--bevel-hi),
     inset -1px -1px 0 var(--bevel-lo);
-  outline: var(--space-1) solid var(--bevel-lo);
-  outline-offset: calc(var(--space-2) * -1);
+  outline: calc(var(--art-frame, var(--space-2)) / 2) solid var(--bevel-lo);
+  outline-offset: calc(var(--art-frame, var(--space-2)) * -1);
   background-color: var(--color-plaque);
 }
 

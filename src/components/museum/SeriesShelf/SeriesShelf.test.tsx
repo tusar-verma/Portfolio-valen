@@ -71,7 +71,7 @@ describe('SeriesShelf', () => {
     )
     const item = container.querySelector<HTMLElement>('[data-shelf-item]')!
     expect(item.style.transform).toBe('translate(5%, 0%)')
-    expect(item.style.getPropertyValue('--work-rows')).toBe('6.5')
+    expect(item.style.getPropertyValue('--work-rows')).toBe('5.6')
   })
 
   it('D-18: the image sizes follow the own width of each work, not a share of the shelf', () => {
@@ -86,8 +86,8 @@ describe('SeriesShelf', () => {
       />,
     )
     const sizes = [...container.querySelectorAll('img')].map((i) => i.getAttribute('sizes'))
-    // 4:3 (media de prueba 2400×1800): 3,25 filas → 14vw; 6,5 filas → 28vw
-    expect(sizes).toEqual(['(max-width: 767px) 44vw, 14vw', '(max-width: 767px) 87vw, 28vw'])
+    // 4:3 (media de prueba 2400×1800): 2,8 filas → 12vw; 5,6 filas → 24vw
+    expect(sizes).toEqual(['(max-width: 767px) 38vw, 12vw', '(max-width: 767px) 75vw, 24vw'])
   })
 
   it('a work without an image is still a link, named by its title', () => {

@@ -9,12 +9,33 @@
   text-decoration: none;
 }
 
-/* D-18: la imagen llena el alto de la caja de la obra; el ancho sale de su proporción. */
+/*
+ * D-18: la imagen llena el alto de la caja de la obra; el ancho sale de su proporción.
+ * Decisión del dueño 2026-12-09: el marco por código va ADENTRO de esa caja (`border-box`) y mide
+ * 0,2 filas por lado (`FRAME_ROWS`, 8 px a 1280 px): todo lo de la obra escala con la sala y el
+ * corrimiento en % de la obra (A-11) cae en el mismo lugar a cualquier ancho (antes el marco era de
+ * 16 px fijos y sobresalía por arriba).
+ */
 .link .art {
+  --art-frame: calc(var(--work-unit, var(--row-unit)) * 0.2);
+  box-sizing: border-box;
   height: 100%;
   width: auto;
   max-width: none;
   max-height: none;
+}
+
+/*
+ * Con la proporción conocida, `ShelfFrame` fija el ancho exacto de la caja de la obra (D-18): el
+ * enlace y la imagen la llenan (el arte no se deforma: `object-fit: contain` de `ArtImage`), así la
+ * caja es exactamente lo que se ve aunque el navegador redondee el borde del marco.
+ */
+[data-aspect] > .link {
+  width: 100%;
+}
+
+[data-aspect] > .link .art {
+  width: 100%;
 }
 
 .link:hover,

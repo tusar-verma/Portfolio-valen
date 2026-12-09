@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { workRows } from '@/domain/work-size'
@@ -64,6 +64,17 @@ function offsetPx(el: HTMLElement) {
 
 const work = (c: HTMLElement, shelf: number, id: number) =>
   c.querySelector<HTMLElement>(`[data-edit-shelf="${shelf}"] [data-shelf-item="${id}"]`)!
+/** Evento de puntero principal (botón izquierdo) en (x, y). */
+const pointer = (x: number, y: number) => ({
+  clientX: x,
+  clientY: y,
+  pageX: x,
+  pageY: y,
+  button: 0,
+  buttons: 1,
+  isPrimary: true,
+  pointerType: 'mouse',
+})
 const undoButton = () => screen.getByRole('button', { name: 'Deshacer' })
 
 function selectShelf(c: HTMLElement, id: number) {
@@ -90,8 +101,8 @@ describe('ItemAdjuster (A-11, D-18)', () => {
     fireEvent.keyDown(handle, { key: 'ArrowRight' })
     expect(offsetPx(work(container, 1, 10)).x).toBeCloseTo(10, 1)
     fireEvent.keyDown(handle, { key: 'ArrowUp', shiftKey: true })
-    // 1 fila = 40 px, pero sobre la obra (130 px) solo quedan 6 px de área: llega al borde de arriba
-    expect(offsetPx(work(container, 1, 10)).y).toBeCloseTo(-6, 1)
+    // 1 fila = 40 px, pero sobre la obra (112 px) solo quedan 24 px de área: llega al borde de arriba
+    expect(offsetPx(work(container, 1, 10)).y).toBeCloseTo(-24, 1)
     // la tecla fue de la obra, no del estante
     expect(container.querySelector('[data-edit-shelf="1"]')!.getAttribute('aria-label')).toBe(
       '«Paisaje», columna 1, fila 1, 6 × 4',
@@ -110,7 +121,7 @@ describe('ItemAdjuster (A-11, D-18)', () => {
     expect(undoButton().hasAttribute('disabled')).toBe(true)
     for (let i = 0; i < 30; i++) fireEvent.keyDown(handle, { key: 'ArrowRight', shiftKey: true })
     const { x, size } = offsetPx(work(container, 1, 10))
-    // 130 px de obra centrada en 1280: el borde derecho queda en 1280 (±0,1 px)
+    // 112 px de obra centrada en 1280: el borde derecho queda en 1280 (±0,1 px)
     expect(640 + size / 2 + x).toBeLessThanOrEqual(1280)
     expect(640 + size / 2 + x).toBeGreaterThan(1279.9)
     for (let i = 0; i < 10; i++) fireEvent.keyDown(handle, { key: 'ArrowUp', shiftKey: true })
@@ -145,7 +156,7 @@ describe('ItemAdjuster (A-11, D-18)', () => {
     expect(640 + size / 2 + x).toBeGreaterThan(1279.9)
     // un deshacer vuelve atrás la escala y el reacomodo juntos
     fireEvent.click(undoButton())
-    expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('3.25')
+    expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('2.8')
   })
 
   it('AC-edit-39: pressing on a work focuses its handle (the chosen work), not the shelf', () => {
@@ -159,14 +170,59 @@ describe('ItemAdjuster (A-11, D-18)', () => {
     )
   })
 
+  it.each([
+    ['pointercancel', () => fireEvent.pointerCancel(window, pointer(2000, -500))],
+    [
+      'pointerup far outside the shelf',
+      () => {
+        fireEvent.pointerUp(window, pointer(2000, -500))
+        // el clic que cierra el arrastre cae en el ancestro común (la sala): no deselecciona
+        fireEvent.click(document.querySelector('[data-edit-room]')!)
+      },
+    ],
+    ['window blur', () => fireEvent.blur(window)],
+  ])(
+    'AC-edit-39 D-18: a drag that ends with %s leaves the work clamped inside the area, in one step and still selected',
+    async (_, end) => {
+      const { container } = renderEditor()
+      selectShelf(container, 1)
+      const handle = container.querySelector<HTMLElement>('[data-adjust-work="10"]')!
+      fireEvent.pointerDown(handle, pointer(640, 80))
+      // Motion procesa los movimientos de a un cuadro
+      for (const [px, py] of [
+        [700, 60],
+        [1400, -200],
+        [2000, -500],
+      ]) {
+        fireEvent.pointerMove(window, pointer(px, py))
+        await act(() => new Promise((r) => setTimeout(r, 40)))
+      }
+      expect(handle.hasAttribute('data-dragging')).toBe(true)
+      await act(async () => end())
+      const el = work(container, 1, 10)
+      // sin el translate del arrastre: la obra queda pegada arriba a la derecha del área
+      expect(el.style.translate).toBe('')
+      const { x, y, size } = offsetPx(el)
+      expect(640 + size / 2 + x).toBeCloseTo(1280, 0)
+      expect(136 - size + y).toBeCloseTo(0, 0)
+      expect(handle.hasAttribute('data-dragging')).toBe(false)
+      // el estante sigue elegido
+      expect(container.querySelector('[data-adjust-work="10"]')).not.toBeNull()
+      // un solo paso de historial
+      fireEvent.click(undoButton())
+      expect(offsetPx(work(container, 1, 10))).toMatchObject({ x: 0, y: 0 })
+      expect(undoButton().hasAttribute('disabled')).toBe(true)
+    },
+  )
+
   it('AC-edit-30 D-18: + and - change the own size of the work in 0.05 steps', () => {
     const { container } = renderEditor()
     selectShelf(container, 1)
     fireEvent.keyDown(container.querySelector('[data-adjust-work="10"]')!, { key: '+' })
-    expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('3.4125')
+    expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('2.94')
     fireEvent.keyDown(container.querySelector('[data-adjust-work="10"]')!, { key: '-' })
     fireEvent.keyDown(container.querySelector('[data-adjust-work="10"]')!, { key: '-' })
-    expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('3.0875')
+    expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('2.66')
   })
 
   it('AC-edit-30 AC-edit-39: adjustKey keeps the range and scale in [0.2, 3]; unmeasured works do not move', () => {
@@ -199,13 +255,13 @@ describe('ItemScaleControl (panel, D-18)', () => {
     expect(slider.max).toBe('3')
     expect(slider.step).toBe('0.05')
     fireEvent.change(slider, { target: { value: '2' } })
-    expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('6.5')
+    expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('5.6')
     expect(undoButton().hasAttribute('disabled')).toBe(true)
-    expect(screen.getByText(/6,5 filas de alto/)).toBeTruthy()
+    expect(screen.getByText(/5,6 filas de alto/)).toBeTruthy()
     fireEvent.pointerUp(slider)
     expect(undoButton().hasAttribute('disabled')).toBe(false)
     fireEvent.click(undoButton())
-    expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('3.25')
+    expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('2.8')
   })
 
   it('AC-edit-30: − / + step the size; Restablecer goes back to scale 1 and offset 0', () => {
@@ -213,11 +269,11 @@ describe('ItemScaleControl (panel, D-18)', () => {
     selectShelf(container, 1)
     fireEvent.click(screen.getByRole('button', { name: 'Agrandar «Paisaje»' }))
     fireEvent.click(screen.getByRole('button', { name: 'Agrandar «Paisaje»' }))
-    expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('3.575')
+    expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('3.08')
     fireEvent.keyDown(container.querySelector('[data-adjust-work="10"]')!, { key: 'ArrowLeft' })
     expect(work(container, 1, 10).style.transform).not.toBe('translate(0%, 0%)')
     fireEvent.click(screen.getByRole('button', { name: 'Restablecer' }))
-    expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('3.25')
+    expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('2.8')
     expect(work(container, 1, 10).style.transform).toBe('translate(0%, 0%)')
     expect(screen.getByRole('button', { name: 'Restablecer' }).hasAttribute('disabled')).toBe(true)
   })
@@ -230,6 +286,6 @@ describe('ItemScaleControl (panel, D-18)', () => {
     fireEvent.keyDown(el, { key: 'ArrowDown', shiftKey: true })
     fireEvent.keyDown(el, { key: 'ArrowRight', shiftKey: true })
     expect(el.getAttribute('aria-label')).toBe('«Paisaje», columna 1, fila 1, 7 × 5')
-    expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('3.25')
+    expect(work(container, 1, 10).style.getPropertyValue('--work-rows')).toBe('2.8')
   })
 })

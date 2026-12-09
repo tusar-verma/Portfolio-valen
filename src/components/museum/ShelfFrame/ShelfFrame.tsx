@@ -1,7 +1,8 @@
 /**
  * Estante en tres partes (V-07) con las obras apoyadas en la línea de apoyo (A-11).
- * D-18: cada obra tiene su tamaño propio (`escala × 3,25` filas de alto), que no depende del estante;
- * si es más alta que el estante, sobresale hacia arriba (no se recorta).
+ * D-18: cada obra tiene su tamaño propio (`escala × 2,8` filas de alto, marco incluido), que no
+ * depende del estante; a escala 1 entra justa en el área de un estante de 4 filas con tabla por
+ * código. Si es más alta que el área, sobresale hacia arriba (no se recorta).
  */
 
 import type { CSSProperties, ReactNode } from 'react'
@@ -13,8 +14,14 @@ import styles from './ShelfFrame.module.css'
 
 export interface ShelfEntry {
   key: string | number
-  /** A-11 / D-18: tamaño propio de la obra (alto = escala × 3,25 filas de la sala). */
+  /** A-11 / D-18: tamaño propio de la obra (alto = escala × 2,8 filas de la sala, marco incluido). */
   scale: number
+  /**
+   * D-18: proporción (ancho / alto) de la imagen. Con ella la caja de la obra tiene un ancho exacto
+   * (imagen + marco, todo en filas): no depende del borde del marco, que el navegador redondea a
+   * píxeles enteros. Sin ella (obra sin imagen), el ancho es el del contenido.
+   */
+  aspect?: number
   /** % del propio objeto. */
   offsetX: number
   offsetY: number
@@ -35,6 +42,9 @@ export interface ShelfFrameProps {
   mode?: 'row' | 'scroll'
   className?: string
 }
+
+const hasAspect = (aspect: number | undefined): aspect is number =>
+  aspect !== undefined && Number.isFinite(aspect) && aspect > 0
 
 /** Línea de apoyo cuando el tipo de estante no la define (la mitad de la pieza). */
 const DEFAULT_SUPPORT_Y = 50
@@ -106,10 +116,12 @@ export function ShelfFrame({
             key={entry.key}
             className={styles.item}
             data-shelf-item={entry.key}
+            data-aspect={hasAspect(entry.aspect) ? '' : undefined}
             // D-18: alto propio en filas; el corrimiento (A-11) es un transform sobre esa caja
             style={
               {
                 '--work-rows': workRows(entry.scale),
+                ...(hasAspect(entry.aspect) ? { '--work-aspect': entry.aspect } : {}),
                 transform: itemTransform(entry),
               } as CSSProperties
             }

@@ -132,6 +132,16 @@
   transform-origin: 50% 100%;
 }
 
+/*
+ * D-18 (2026-12-09): con la proporción de la imagen, el ancho de la caja es exacto: imagen
+ * (`filas − 2 × 0,2` de alto × proporción) + marco (`2 × 0,2` filas, `FRAME_ROWS`). Así todo escala
+ * con la sala y el corrimiento en % cae igual a cualquier ancho; el borde del marco (que el
+ * navegador redondea a píxeles enteros) no cambia la caja.
+ */
+.item[data-aspect] {
+  width: calc(var(--work-unit) * ((var(--work-rows) - 0.4) * var(--work-aspect) + 0.4));
+}
+
 .item:last-child {
   margin-inline-end: auto;
 }

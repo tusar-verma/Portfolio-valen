@@ -67,11 +67,22 @@ describe('ShelfFrame', () => {
     )
     const items = container.querySelectorAll<HTMLElement>('[data-shelf-item]')
     expect(items).toHaveLength(2)
-    expect(items[0].style.getPropertyValue('--work-rows')).toBe('4.875')
+    expect(items[0].style.getPropertyValue('--work-rows')).toBe('4.2')
     expect(items[0].style.transform).toBe('translate(10%, -5%)')
-    // una obra sin item: escala 1 = 3,25 filas, sin corrimiento
-    expect(items[1].style.getPropertyValue('--work-rows')).toBe('3.25')
+    // una obra sin item: escala 1 = 2,8 filas, sin corrimiento
+    expect(items[1].style.getPropertyValue('--work-rows')).toBe('2.8')
     expect(items[1].style.transform).toBe('translate(0%, 0%)')
+  })
+
+  it('AC-edit-39 D-18: with the image aspect, the work box gets an exact width (frame inside); without it, the content decides', () => {
+    const { container } = render(
+      <ShelfFrame shelfType={null} entries={[{ ...entry(1), aspect: 1.5 }, entry(2)]} />,
+    )
+    const [withAspect, without] = container.querySelectorAll<HTMLElement>('[data-shelf-item]')
+    expect(withAspect.hasAttribute('data-aspect')).toBe(true)
+    expect(withAspect.style.getPropertyValue('--work-aspect')).toBe('1.5')
+    expect(without.hasAttribute('data-aspect')).toBe(false)
+    expect(without.style.getPropertyValue('--work-aspect')).toBe('')
   })
 
   it('AC-edit-35 AC-car-01 / D-18: the size of a work does not depend on its shelf', () => {
@@ -84,7 +95,7 @@ describe('ShelfFrame', () => {
       const size = container.querySelector<HTMLElement>('[data-shelf-item]')!.style
       return size.getPropertyValue('--work-rows')
     })
-    expect(sizes).toEqual(['6.5', '6.5', '6.5'])
+    expect(sizes).toEqual(['5.6', '5.6', '5.6'])
   })
 
   it('AC-edit-36 AC-car-01 / D-18: the work unit is shelf height / rows (= --row-unit) and nothing clips a tall work', () => {

@@ -25,8 +25,9 @@
  * Las manijas están en el `cancel` del arrastre de react-grid-layout (`[data-adjust-work]`).
  */
 
-import { motion, useMotionValue } from 'motion/react'
+import { motion, useDragControls, useMotionValue } from 'motion/react'
 import {
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -73,8 +74,8 @@ export function shownWorks(view: ShelfView): ShelfWork[] {
 }
 
 /**
- * Lo medido de una obra: lo que se ve (relativo al estante, marco incluido: la manija lo cubre), el
- * tamaño de su caja `[data-shelf-item]` (la referencia del % del corrimiento) y el rango que le queda.
+ * Lo medido de una obra: su caja `[data-shelf-item]` relativa al estante (marco incluido), su tamaño
+ * (la referencia del % del corrimiento) y el rango que le queda.
  */
 export interface WorkGeometry {
   box: HandleBox
@@ -158,7 +159,10 @@ function WorkHandle({
 }) {
   const x = useMotionValue(0)
   const y = useMotionValue(0)
+  const drag = useDragControls()
   const dragging = useRef(false)
+  // listeners de `window` del arrastre en curso (fin del arrastre y clic que lo cierra)
+  const unlisten = useRef<(() => void) | null>(null)
   const [active, setActive] = useState(false)
   // el arrastre ya mandó su corrimiento: se vuelve a 0 cuando React dibuja la obra en su lugar nuevo
   const pendingReset = useRef(false)
@@ -179,16 +183,26 @@ function WorkHandle({
   })
 
   /**
-   * Fin del arrastre: el corrimiento sale de los valores de Motion (ya limitados al área por
-   * `dragConstraints`). Lo llaman `onDragEnd` y, de respaldo, el `pointerup` de la manija: si se
-   * suelta en el mismo cuadro del último movimiento, Motion a veces no avisa el fin.
+   * Fin del arrastre (D-18, AC-edit-39): el corrimiento sale de los valores de Motion, ya limitados
+   * al área por `dragConstraints`. Se suelte donde se suelte (fuera de la caja, de la grilla o de la
+   * ventana), con `pointercancel` o si la ventana pierde el foco, lo cierra un listener de `window`
+   * en el mismo evento: no espera el `onDragEnd` de Motion (llega un cuadro después).
+   * Bug 2026-12-09: soltar sobre un hueco de la grilla terminaba en un clic en un ancestro común
+   * (la grilla) y el editor deseleccionaba el estante; la manija se desmontaba antes de volver a 0 y
+   * la obra quedaba con el `translate` del arrastre sumado a su corrimiento nuevo, fuera del área.
    */
   const finish = () => {
     if (!dragging.current) return
     dragging.current = false
     draggingRef.current = false
-    setActive(false)
+    unlisten.current?.()
+    unlisten.current = null
+    // cierra la sesión de Motion (si sigue) y frena su animación de soltar: nada mueve x/y después
+    drag.cancel()
     const next = dropOffset(work, { x: x.get(), y: y.get() }, size, range)
+    x.stop()
+    y.stop()
+    setActive(false)
     if (next.offsetX === work.offsetX && next.offsetY === work.offsetY) {
       reset()
       return
@@ -196,6 +210,42 @@ function WorkHandle({
     pendingReset.current = true
     dispatch({ type: 'ADJUST_ITEM', id: shelfId, work: work.id, ...next })
   }
+
+  const listen = () => {
+    unlisten.current?.()
+    const end = () => finish()
+    // el clic con que el navegador cierra el arrastre (en el ancestro común de donde se apretó y se
+    // soltó) es del arrastre: no elige ni deselecciona nada
+    const swallow = (event: MouseEvent) => event.stopPropagation()
+    const up = () => {
+      window.addEventListener('click', swallow, { capture: true, once: true })
+      // si no hubo clic (se soltó fuera de la ventana), no queda armado para el próximo
+      setTimeout(() => window.removeEventListener('click', swallow, { capture: true }))
+      finish()
+    }
+    window.addEventListener('pointerup', up, { capture: true })
+    window.addEventListener('pointercancel', end, { capture: true })
+    window.addEventListener('blur', end)
+    unlisten.current = () => {
+      window.removeEventListener('pointerup', up, { capture: true })
+      window.removeEventListener('pointercancel', end, { capture: true })
+      window.removeEventListener('blur', end)
+    }
+  }
+
+  // si la manija se desmonta en pleno arrastre, la obra no queda corrida por el `translate`
+  useEffect(
+    () => () => {
+      unlisten.current?.()
+      if (!dragging.current) return
+      dragging.current = false
+      draggingRef.current = false
+      const el = item()
+      if (el) el.style.translate = ''
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al desmontar
+    [],
+  )
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const change = adjustKey(event.key, event.shiftKey, work, geometry)
@@ -229,29 +279,24 @@ function WorkHandle({
         // elegir la obra: el foco la marca (borde punteado) y deja las flechas listas
         event.currentTarget.focus({ preventScroll: true })
       }}
+      dragControls={drag}
       onDragStart={() => {
         dragging.current = true
         draggingRef.current = true
+        listen()
         setActive(true)
       }}
       onDrag={() => {
+        if (!dragging.current) return
         const el = item()
         if (el) el.style.translate = `${x.get()}px ${y.get()}px`
       }}
+      // respaldo: si el `pointerup` ya lo cerró, no hace nada
       onDragEnd={finish}
-      // respaldo: después del `pointerup` de Motion (si ya terminó, no hace nada)
-      onPointerUp={() => requestAnimationFrame(finish)}
       onKeyDown={onKeyDown}
     />
   )
 }
-
-const union = (a: Box, b: Box): Box => ({
-  left: Math.min(a.left, b.left),
-  top: Math.min(a.top, b.top),
-  right: Math.max(a.right, b.right),
-  bottom: Math.max(a.bottom, b.bottom),
-})
 
 interface Measured {
   area: HandleBox | null
@@ -279,18 +324,13 @@ function measure(root: HTMLElement, works: ShelfWork[]): Measured | null {
   for (const w of works) {
     const el = root.querySelector(`[data-shelf-item="${w.id}"]`)
     if (!el) continue
-    const own = el.getBoundingClientRect()
-    const size = { width: own.width, height: own.height }
-    // lo que se ve: la caja y lo que sobresale de ella (el marco por código de la imagen)
-    let seen = rel(own)
-    for (const child of el.querySelectorAll('*')) {
-      const r = child.getBoundingClientRect()
-      if (r.width > 0 && r.height > 0) seen = union(seen, rel(r))
-    }
+    // D-18: el marco va adentro de la caja (`border-box`): la caja es todo lo que se ve
+    const drawn = rel(el.getBoundingClientRect())
+    const box = toHandle(drawn)
     out[w.id] = {
-      box: toHandle(seen),
-      size,
-      range: offsetRange(restBox(seen, w, size), area, size),
+      box,
+      size: { width: box.width, height: box.height },
+      range: offsetRange(restBox(drawn, w), area),
     }
   }
   return { area: toHandle(area), works: out }

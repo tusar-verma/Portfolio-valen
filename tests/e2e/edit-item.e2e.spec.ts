@@ -71,11 +71,14 @@ test.describe('edit mode · ajuste de obras', () => {
     await expect.poll(() => item.evaluate((el) => el.style.transform)).not.toBe(dragged)
     const moved = await item.evaluate((el) => el.style.transform)
     expect(moved).toMatch(/^translate\(\d+(\.\d+)?%, 0%\)$/)
-    // D-18: en un estante de 4 filas con tabla por código, una obra de escala 1 (3,25 filas) es más
-    // alta que el área (hasta la línea de apoyo): se queda apoyada, la flecha arriba no la sube
+    // D-18 (2026-12-09): a escala 1 la obra (2,8 filas con marco) mide justo el área de un estante de
+    // 4 filas con tabla por código: apoyada, la flecha arriba no tiene lugar (a lo sumo redondeo)
+    const before = (await item.boundingBox())!
     await page.keyboard.press('ArrowUp')
     await expect(handle).toBeFocused()
-    expect(await item.evaluate((el) => el.style.transform)).toBe(moved)
+    expect(Math.abs((await item.boundingBox())!.y - before.y)).toBeLessThanOrEqual(1)
+    const areaBox = (await target.locator('[data-placement-area]').boundingBox())!
+    expect(Math.abs(before.height - areaBox.height)).toBeLessThanOrEqual(1)
     await expect(target).toHaveAttribute('aria-label', /columna 13, fila 1, 6 × 4/)
   })
 
@@ -91,7 +94,7 @@ test.describe('edit mode · ajuste de obras', () => {
     await slider.focus()
     await page.keyboard.press('End')
     await expect(slider).toHaveValue('3')
-    // 3 × 3,25 = 9,75 filas: sale por arriba y pisa el estante de la fila 1
+    // 3 × 2,8 = 8,4 filas: sale por arriba y pisa el estante de la fila 1
     const bigger = (await first.boundingBox())!.height
     expect(bigger / height).toBeGreaterThan(2.9)
     await expect(panel(page).locator('[data-overlap-warning]').first()).toContainText('pisa')

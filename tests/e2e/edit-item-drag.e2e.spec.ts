@@ -4,7 +4,9 @@
  * (`[data-placement-area]`: la caja del estante, de su borde de arriba a la línea de apoyo) y la
  * obra elegida se marca con borde punteado. Estante ancho (24 columnas) con una obra chica (escala
  * 0,4): con el límite viejo (±100 % de la propia obra) no se podía alejar del centro.
- * Usuario y sala propios (`editDragUser`, `e2e-edicion-arrastre`). Solo escritorio (D-15).
+ * Soltar fuera de la caja, de la grilla o de la ventana deja la obra en el punto más cercano del área
+ * (bug del dueño, 2026-12-09). Usuario y salas propios (`editDragUser`, `e2e-edicion-arrastre` y
+ * `-angosto`). Solo escritorio (D-15).
  */
 
 import { expect, test, type Locator, type Page } from '@playwright/test'
@@ -174,6 +176,98 @@ test.describe('edit mode · arrastre preciso de obras', () => {
     })
   }
 
+  test('AC-edit-39 D-18: a work placed at a corner at 1280 px stays at that corner at 1024 and 1440 px', async ({
+    page,
+    context,
+  }) => {
+    const { handle, item } = await selectWide(page)
+    await drag(page, handle, { x: 2000, y: -600 })
+    await settled(item)
+    const bounds = await area(page, room.shelves.work)
+    const box = await rect(item)
+    expect(Math.abs(box.right - bounds.right)).toBeLessThanOrEqual(1)
+    expect(Math.abs(box.top - bounds.top)).toBeLessThanOrEqual(1)
+    // el cambio queda en el borrador local (todavía no se guarda): otra pestaña lo recupera
+    await expect
+      .poll(() =>
+        page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('edit:area:'))),
+      )
+      .toHaveLength(1)
+    for (const width of [1024, 1440]) {
+      const other = await context.newPage()
+      await other.setViewportSize({ width, height: 900 })
+      await other.goto(`/area/${SLUG}`)
+      const offer = other.getByRole('group', { name: 'Borrador local' })
+      await offer.getByRole('button', { name: 'Recuperar' }).click()
+      const target = shelf(other, room.shelves.work)
+      await target.click({ position: { x: 4, y: 4 } })
+      const moved = target.locator('[data-shelf-item]')
+      // D-18: el marco escala con la fila y va adentro de la caja → el % cae en el mismo lugar
+      await expect
+        .poll(
+          async () => {
+            const [b, a] = [await rect(moved), await area(other, room.shelves.work)]
+            return Math.abs(b.right - a.right) <= 1 && Math.abs(b.top - a.top) <= 1
+          },
+          { message: `corner at ${width} px` },
+        )
+        .toBe(true)
+      const b = await rect(moved)
+      expectInside(b, await area(other, room.shelves.work))
+      expectInside(await rect(moved.locator('img').first()), await area(other, room.shelves.work))
+      await other.close()
+    }
+  })
+
+  for (const release of [
+    { name: 'outside the shelf box, in the grid (right and above)', at: 'grid' },
+    { name: 'outside the grid (over the page top)', at: 'page' },
+    { name: 'outside the window', at: 'window' },
+  ] as const) {
+    test(`AC-edit-39: released ${release.name}, the work ends at the nearest point inside the area`, async ({
+      page,
+    }) => {
+      const { target, handle, item } = await selectWide(page)
+      const shelfBox = await rect(target)
+      const viewport = page.viewportSize()!
+      const b = (await handle.boundingBox())!
+      const from = { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+      const to =
+        release.at === 'grid'
+          ? { x: shelfBox.right - 4, y: shelfBox.top - 80 }
+          : release.at === 'page'
+            ? { x: shelfBox.right - 4, y: 4 }
+            : { x: viewport.width + 150, y: shelfBox.top - 40 }
+      await page.mouse.move(from.x, from.y)
+      await page.mouse.down()
+      // primero contra el borde derecho y arriba del área, después afuera de todo
+      await page.mouse.move(shelfBox.right + 60, shelfBox.top - 20, { steps: 15 })
+      await page.mouse.move(to.x, to.y, { steps: 10 })
+      await page.mouse.up()
+      // sin otra interacción: la obra queda adentro, pegada arriba a la derecha
+      await expect
+        .poll(
+          async () => {
+            const [box, bounds] = [await seen(item), await area(page, room.shelves.work)]
+            return (
+              Math.abs(box.right - bounds.right) <= 1 &&
+              Math.abs(box.top - bounds.top) <= 1 &&
+              box.left >= bounds.left - 1 &&
+              box.bottom <= bounds.bottom + 1
+            )
+          },
+          { timeout: 2000 },
+        )
+        .toBe(true)
+      // sin translate de arrastre colgado, y el estante sigue elegido
+      expect(await item.evaluate((el) => el.style.translate)).toBe('')
+      await expect(target).toHaveAttribute('data-selected', '')
+      // un solo paso de historial: deshacer la vuelve al centro
+      await page.getByRole('button', { name: 'Deshacer' }).click()
+      await expect(page.getByRole('button', { name: 'Deshacer' })).toBeDisabled()
+    })
+  }
+
   test('AC-edit-39: the work being moved shows a dashed border; the shelf keeps its own box', async ({
     page,
   }) => {
@@ -196,4 +290,73 @@ test.describe('edit mode · arrastre preciso de obras', () => {
     // el estante sigue elegido (su caja, aparte del área de las obras)
     await expect(series).toHaveAttribute('data-selected', '')
   })
+})
+
+/**
+ * Estante angosto (6 columnas) en el medio de la grilla: al soltar a la derecha de la caja, el
+ * puntero queda sobre celdas vacías de la grilla (caso del dueño, 2026-12-09).
+ */
+test.describe('edit mode · soltar afuera de un estante angosto', () => {
+  const NARROW = 'e2e-edicion-arrastre-angosto'
+  let narrow: EditRoom
+
+  test.beforeAll(async () => {
+    await seedTestUser(editDragUser)
+    narrow = await seedEditRoom(NARROW, 'E2E Arrastre angosto', {
+      workShelf: { grid: { x: 6, y: 16, w: 6, h: 4 }, scale: 0.4 },
+    })
+  })
+
+  test.afterAll(async () => {
+    await cleanupEditRoom(NARROW)
+    await cleanupTestUser(editDragUser)
+  })
+
+  for (const release of [
+    { name: 'on the empty grid to the right, at mid-height', dx: 150, dy: 0 },
+    { name: 'on the empty grid to the right and above', dx: 200, dy: -120 },
+    { name: 'outside the grid, below the room', dx: 150, dy: 400 },
+  ] as const) {
+    test(`AC-edit-39: released ${release.name}, the work ends inside the area`, async ({
+      page,
+    }) => {
+      await login({ page, user: editDragUser })
+      await page.goto(`/editar/entrar?a=${encodeURIComponent(`/area/${NARROW}`)}`)
+      await expect(page.locator('[data-grid-editor]')).toBeVisible()
+      const target = shelf(page, narrow.shelves.work)
+      await target.click({ position: { x: 4, y: 4 } })
+      const handle = target.locator('[data-adjust-work]')
+      const item = target.locator('[data-shelf-item]')
+      await expect(handle).toBeVisible()
+      const shelfBox = await rect(target)
+      const b = (await handle.boundingBox())!
+      const from = { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+      await page.mouse.move(from.x, from.y)
+      await page.mouse.down()
+      await page.mouse.move(shelfBox.right + release.dx, from.y + release.dy, { steps: 20 })
+      await page.mouse.up()
+      // sin otra interacción: queda contra el borde derecho del área, sin translate colgado
+      await expect
+        .poll(
+          async () => {
+            const [box, bounds] = [await seen(item), await area(page, narrow.shelves.work)]
+            return (
+              Math.abs(box.right - bounds.right) <= 1 &&
+              box.left >= bounds.left - 1 &&
+              box.top >= bounds.top - 1 &&
+              box.bottom <= bounds.bottom + 1
+            )
+          },
+          { timeout: 2000 },
+        )
+        .toBe(true)
+      expect(await item.evaluate((el) => el.style.translate)).toBe('')
+      // el clic con que termina el arrastre (sobre la grilla) no deselecciona el estante
+      await expect(target).toHaveAttribute('data-selected', '')
+      await expect(handle).toBeVisible()
+      // un solo paso de historial
+      await page.getByRole('button', { name: 'Deshacer' }).click()
+      await expect(page.getByRole('button', { name: 'Deshacer' })).toBeDisabled()
+    })
+  }
 })

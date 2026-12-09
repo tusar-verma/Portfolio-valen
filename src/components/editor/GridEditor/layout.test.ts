@@ -65,9 +65,9 @@ describe('GridEditor layout', () => {
   })
 
   it('AC-edit-37 D-18: minW is the width of the widest work (never more than the saved width)', () => {
-    // obra 4:3 a escala 1: 3,25 filas × 4/3 × 0,75 = 3,25 columnas → 4
+    // obra 4:3 a escala 1: (2,4 filas de imagen × 4/3 + 0,4 de marco) × 0,75 = 2,7 columnas → 3
     const [wide] = toGridLayout([placed(1, { x: 0, y: 0, w: 6, h: 4 })], 1)
-    expect(wide!.minW).toBe(4)
+    expect(wide!.minW).toBe(3)
     // guardado más angosto que su obra: react-grid-layout no lo agranda solo
     const [narrow] = toGridLayout([placed(1, { x: 0, y: 0, w: 2, h: 4 })], 1)
     expect(narrow!.minW).toBe(2)

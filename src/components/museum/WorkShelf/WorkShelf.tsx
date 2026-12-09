@@ -20,9 +20,13 @@ export interface WorkShelfProps {
 
 /** D-18: `sizes` de la imagen de una obra según su ancho propio (no el del estante). */
 export function workSizes(work: WorkShelfView['work'], grid: Pick<GridRect, 'w' | 'h'>): string {
+  return workImageSizes(workRows(work.scale), workAspect(work) ?? 1, grid)
+}
+
+/** Proporción (ancho / alto) de la imagen de la obra; `undefined` sin imagen o sin medidas. */
+export function workAspect(work: Pick<WorkShelfView['work'], 'image'>): number | undefined {
   const m = work.image?.media
-  const aspect = m?.width && m.height ? m.width / m.height : 1
-  return workImageSizes(workRows(work.scale), aspect, grid)
+  return m?.width && m.height ? m.width / m.height : undefined
 }
 
 /**
@@ -70,6 +74,7 @@ export function WorkShelf({ shelf, priority = false }: WorkShelfProps) {
         {
           key: work.id,
           scale: work.scale,
+          aspect: workAspect(work),
           offsetX: work.offsetX,
           offsetY: work.offsetY,
           node: (

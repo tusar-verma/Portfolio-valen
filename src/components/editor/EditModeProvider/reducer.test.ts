@@ -288,11 +288,11 @@ describe('editReducer: plaque, type, series and items', () => {
   it('AC-edit-37 D-18: growing a work past its shelf width is rejected; growing it within is fine', () => {
     const fits = run(init(), { type: 'ADJUST_ITEM', id: 1, work: 10, scale: 2 })
     expect(shelf(fits, 1).items[0]!.scale).toBe(2)
-    // escala 3: 9,75 filas → 7,3 columnas → pide 8, el estante tiene 6
+    // escala 3: 8,4 filas con marco → más de 6 columnas → pide 7, el estante tiene 6
     const big = run(fits, { type: 'ADJUST_ITEM', id: 1, work: 10, scale: 3 })
     expect(shelf(big, 1).items[0]!.scale).toBe(2)
     expect(big.message?.text).toBe(
-      '«Paisaje» no entra en un estante de 6 columnas: necesita al menos 8.',
+      '«Paisaje» no entra en un estante de 6 columnas: necesita al menos 7.',
     )
     // achicarla siempre se puede, y correrla no cuenta
     const moved = run(fits, { type: 'ADJUST_ITEM', id: 1, work: 10, offsetX: 80, scale: 1 })

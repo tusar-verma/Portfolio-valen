@@ -4,15 +4,44 @@ import { DomainError } from './errors'
  * Tamaño propio de una obra en la sala (D-18, decisión del dueño 2026-12-08). Función pura.
  *
  * Antes cada obra ocupaba una fracción de su estante y crecía con él. Ahora el tamaño es de la obra:
- * alto = `escala × WORK_BASE_ROWS` filas de la sala (la fila es `--row-unit` = ancho de la sala /
+ * alto = `escala × WORK_BASE_ROWS` filas de la sala, marco incluido (la fila es `--row-unit` = ancho de la sala /
  * `ROW_UNIT_DIVISOR`), con el ancho que dé la proporción de su imagen. Agrandar el estante no la
  * cambia. Acá viven la cuenta del alto, el recorte de escala y corrimiento (A-11), el `sizes` de la
  * imagen y la detección de choques de cajas dibujadas (el aviso del editor cuando una obra alta
  * pisa otro estante o una cartela).
  */
 
-/** D-18: alto de una obra con escala 1, en filas. Es lo que medía en un estante de 4 filas (seed). */
-export const WORK_BASE_ROWS = 3.25
+/** D-18: alto por defecto de un estante, en filas (lo que mide un estante nuevo). */
+export const DEFAULT_SHELF_ROWS = 4
+
+/**
+ * V-07: parte del alto del estante que ocupa la pieza del estante (la "pista"): `--track-h` en
+ * `ShelfFrame.module.css` (test). La línea de apoyo está dentro de la pista, a `supportLineY` % de
+ * su alto contando desde arriba.
+ */
+export const SHELF_TRACK_SHARE = 0.3
+
+/** V-07: línea de apoyo de la tabla por código (sin tipo de estante): su canto de arriba. */
+export const CODE_SUPPORT_LINE_Y = 0
+
+/**
+ * D-18 (decisión del dueño 2026-12-09): alto de una obra con escala 1, en filas, **marco incluido**.
+ * Es el alto del área de las obras de un estante de 4 filas con la tabla por código: desde el borde
+ * de arriba del estante hasta la línea de apoyo = 4 × (1 − 0,3 × (100 − 0) / 100) = **2,8 filas**
+ * (112 px a 1280 px). Así una obra de escala 1 entra justa en ese estante. Antes era 3,25 filas sin
+ * contar el marco de 16 px fijos (≈ 3,65 filas visibles), y sobresalía.
+ */
+export const WORK_BASE_ROWS = Number(
+  (DEFAULT_SHELF_ROWS * (1 - (SHELF_TRACK_SHARE * (100 - CODE_SUPPORT_LINE_Y)) / 100)).toFixed(4),
+)
+
+/**
+ * D-18 (2026-12-09): ancho del marco por código de una obra en el estante, en filas por lado
+ * (`--art-frame` en `WorkShelf.module.css`, test). Proporcional a la fila (8 px a 1280 px, como
+ * antes) y **adentro** de la caja de la obra (`border-box`): todo lo de la obra escala con la sala,
+ * así que el corrimiento en % de la obra (A-11) cae en el mismo lugar a cualquier ancho.
+ */
+export const FRAME_ROWS = 0.2
 
 /** Filas por ancho de sala: la misma cuenta que `--row-unit-divisor` en `tokens.css` (test). */
 export const ROW_UNIT_DIVISOR = 32
@@ -59,21 +88,18 @@ export function clampOffset(value: number): number {
   return Number(clamp(roundTo(value, OFFSET_STEP), -OFFSET_LIMIT, OFFSET_LIMIT).toFixed(2)) + 0
 }
 
-/**
- * Marco por código de la obra (`ArtImage`, borde de `--space-2` = 8 px por lado, `content-box`: se
- * suma afuera de la imagen) en columnas, en el peor caso (1024 px, el ancho mínimo del editor,
- * D-15: una columna = 42,7 px → 16 px = 0,375). El ancho dibujado es `alto × proporción + 16 px`.
- */
-export const FRAME_ALLOWANCE_COLUMNS = 0.375
-
 const safeAspect = (aspect: number) => (Number.isFinite(aspect) && aspect > 0 ? aspect : 1)
 
 /**
- * D-18: ancho de una obra en columnas de la grilla. Una columna es ancho/24 y una fila ancho/32, así
- * que una columna mide 4/3 de fila: `filas × proporción × 24/32`. Proporción inválida → cuadrada.
+ * D-18: ancho de una obra en columnas de la grilla, marco incluido. Una columna es ancho/24 y una
+ * fila ancho/32 (una columna = 4/3 de fila). La imagen mide `filas − 2 marcos` de alto y su ancho
+ * sale de la proporción; el marco suma `2 × FRAME_ROWS` a lo ancho. Proporción inválida → cuadrada.
  */
 export function workColumns(scale: number, aspect: number): number {
-  return (workRows(scale) * safeAspect(aspect) * COLUMNS) / ROW_UNIT_DIVISOR
+  const rows = workRows(scale)
+  const frame = 2 * FRAME_ROWS
+  const imageRows = Math.max(0, rows - frame)
+  return ((imageRows * safeAspect(aspect) + frame) * COLUMNS) / ROW_UNIT_DIVISOR
 }
 
 export interface WorkFootprint {
@@ -91,9 +117,7 @@ export interface WorkFootprint {
 export function minShelfColumns(works: WorkFootprint[]): number {
   let widest = 0
   for (const w of works) {
-    const aspect = safeAspect(w.aspect)
-    const cols = workColumns(w.scale, aspect) + FRAME_ALLOWANCE_COLUMNS
-    widest = Math.max(widest, cols)
+    widest = Math.max(widest, workColumns(w.scale, w.aspect))
   }
   return clamp(Math.ceil(widest - 1e-6), 1, COLUMNS)
 }

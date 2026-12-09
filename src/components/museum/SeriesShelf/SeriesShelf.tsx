@@ -7,7 +7,7 @@ import Link from 'next/link'
 
 import { ShelfFrame } from '../ShelfFrame'
 import { seriesHref, workHref } from '../lib/helpers'
-import { WorkLink } from '../WorkShelf'
+import { WorkLink, workAspect } from '../WorkShelf'
 import type { SeriesShelfView } from '@/server/queries/area'
 import styles from './SeriesShelf.module.css'
 
@@ -40,6 +40,7 @@ export function SeriesShelf({ shelf, areaSlug, priority = false }: SeriesShelfPr
         entries={shelf.works.map((work, i) => ({
           key: work.id,
           scale: work.scale,
+          aspect: workAspect(work),
           offsetX: work.offsetX,
           offsetY: work.offsetY,
           node: (

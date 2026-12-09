@@ -4,7 +4,10 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import {
-  FRAME_ALLOWANCE_COLUMNS,
+  CODE_SUPPORT_LINE_Y,
+  DEFAULT_SHELF_ROWS,
+  FRAME_ROWS,
+  SHELF_TRACK_SHARE,
   assertShelfFits,
   minShelfColumns,
   workColumns,
@@ -23,20 +26,40 @@ import {
 } from './work-size'
 
 describe('work-size (D-18)', () => {
-  it('AC-dom-66 D-18: a work is scale × 3.25 rows tall, whatever its shelf', () => {
-    expect(WORK_BASE_ROWS).toBe(3.25)
-    expect(workRows(1)).toBe(3.25)
-    expect(workRows(2)).toBe(6.5)
-    expect(workRows(0.2)).toBe(0.65)
+  it('AC-dom-66 D-18: a work is scale × 2.8 rows tall (frame included), whatever its shelf', () => {
+    // decisión del dueño 2026-12-09: a escala 1 entra justo en el área de un estante de 4 filas con
+    // la tabla por código (línea de apoyo en el canto: 4 × (1 − 0,3) = 2,8 filas)
+    expect(WORK_BASE_ROWS).toBe(2.8)
+    expect(WORK_BASE_ROWS).toBeCloseTo(
+      DEFAULT_SHELF_ROWS * (1 - (SHELF_TRACK_SHARE * (100 - CODE_SUPPORT_LINE_Y)) / 100),
+      10,
+    )
+    expect(workRows(1)).toBe(2.8)
+    expect(workRows(2)).toBe(5.6)
+    expect(workRows(0.2)).toBe(0.56)
     // fuera de rango se recorta (los datos viejos o a mano no rompen la sala)
-    expect(workRows(10)).toBe(SCALE_MAX * WORK_BASE_ROWS)
-    expect(workRows(0)).toBe(SCALE_MIN * WORK_BASE_ROWS)
+    expect(workRows(10)).toBeCloseTo(SCALE_MAX * WORK_BASE_ROWS, 10)
+    expect(workRows(0)).toBeCloseTo(SCALE_MIN * WORK_BASE_ROWS, 10)
     expect(workRows(Number.NaN)).toBe(WORK_BASE_ROWS)
   })
 
   it('AC-dom-66 D-18: the row divisor matches the theme token (--row-unit-divisor)', () => {
     const tokens = readFileSync(path.join(__dirname, '..', 'styles', 'tokens.css'), 'utf8')
     expect(tokens).toMatch(new RegExp(`--row-unit-divisor:\\s*${ROW_UNIT_DIVISOR};`))
+  })
+
+  it('AC-dom-66 D-18: the shelf track share and the work frame match the CSS', () => {
+    const museum = path.join(__dirname, '..', 'components', 'museum')
+    const frame = readFileSync(path.join(museum, 'ShelfFrame', 'ShelfFrame.module.css'), 'utf8')
+    expect(frame).toMatch(new RegExp(`--track-h:\\s*${SHELF_TRACK_SHARE * 100}%;`))
+    const shelf = readFileSync(path.join(museum, 'WorkShelf', 'WorkShelf.module.css'), 'utf8')
+    // el marco por código de la obra en el estante: proporcional a la fila, adentro de su caja
+    expect(shelf).toMatch(/box-sizing:\s*border-box;/)
+    expect(shelf).toContain(`--art-frame: calc(var(--work-unit, var(--row-unit)) * ${FRAME_ROWS});`)
+    // la caja de la obra con proporción conocida: imagen + marco (2 × FRAME_ROWS), en filas
+    expect(frame).toContain(
+      `width: calc(var(--work-unit) * ((var(--work-rows) - ${2 * FRAME_ROWS}) * var(--work-aspect) + ${2 * FRAME_ROWS}));`,
+    )
   })
 
   it('AC-dom-66 A-11: clampScale keeps [0.2, 3] in 0.05 steps without float noise', () => {
@@ -65,13 +88,13 @@ describe('work-size (D-18)', () => {
   })
 
   it('AC-dom-66 D-18: overhangRows is what a work sticks out above its shelf, in rows', () => {
-    // 3,25 filas en un espacio de 3,28: no sobresale
-    expect(overhangRows({ scale: 1, offsetY: 0 }, 3.28)).toBe(0)
-    // escala 2 = 6,5 filas en 3,28 → 3,22 filas arriba
-    expect(overhangRows({ scale: 2, offsetY: 0 }, 3.28)).toBeCloseTo(3.22)
-    // subirla un 10 % de su caja suma 0,325 filas; bajarla resta
-    expect(overhangRows({ scale: 1, offsetY: -10 }, 3.25)).toBeCloseTo(0.325)
-    expect(overhangRows({ scale: 2, offsetY: 50 }, 3.25)).toBe(0)
+    // 2,8 filas en un espacio de 2,8 (el área de un estante de 4 filas con tabla): no sobresale
+    expect(overhangRows({ scale: 1, offsetY: 0 }, 2.8)).toBe(0)
+    // escala 2 = 5,6 filas en 2,8 → 2,8 filas arriba
+    expect(overhangRows({ scale: 2, offsetY: 0 }, 2.8)).toBeCloseTo(2.8)
+    // subirla un 10 % de su caja suma 0,28 filas; bajarla resta
+    expect(overhangRows({ scale: 1, offsetY: -10 }, 2.8)).toBeCloseTo(0.28)
+    expect(overhangRows({ scale: 2, offsetY: 50 }, 2.8)).toBe(0)
   })
 
   it('AC-dom-66 D-18: workImageSizes follows the work width, not the shelf', () => {
@@ -98,27 +121,25 @@ describe('work-size (D-18)', () => {
 })
 
 describe('work-size · ancho mínimo del estante (D-18, AC-dom-68)', () => {
-  it('AC-dom-68 D-18: a work is rows × aspect × 24/32 columns wide (a column is 4/3 of a row)', () => {
-    // escala 1, cuadrada: 3,25 filas de alto → 3,25 × 0,75 = 2,4375 columnas
-    expect(workColumns(1, 1)).toBeCloseTo(2.4375, 4)
-    // apaisada 2:1 a escala 2: 6,5 filas × 2 × 0,75 = 9,75 columnas
-    expect(workColumns(2, 2)).toBeCloseTo(9.75, 4)
+  it('AC-dom-68 D-18: a work is (image + frame) columns wide: ((rows − 2 frames) × aspect + 2 frames) × 24/32', () => {
+    // escala 1, cuadrada: 2,8 filas de alto (marco adentro) → 2,8 × 0,75 = 2,1 columnas
+    expect(workColumns(1, 1)).toBeCloseTo(2.1, 4)
+    // apaisada 2:1 a escala 2: imagen 5,2 filas × 2 + marco 0,4 = 10,8 filas → 8,1 columnas
+    expect(workColumns(2, 2)).toBeCloseTo(8.1, 4)
     // proporción inválida (sin medidas): cuadrada
-    expect(workColumns(1, Number.NaN)).toBeCloseTo(2.4375, 4)
-    expect(workColumns(1, 0)).toBeCloseTo(2.4375, 4)
+    expect(workColumns(1, Number.NaN)).toBeCloseTo(2.1, 4)
+    expect(workColumns(1, 0)).toBeCloseTo(2.1, 4)
   })
 
-  it('AC-dom-68 D-18: the minimum shelf width is the widest single work (+ its frame), rounded up', () => {
-    expect(FRAME_ALLOWANCE_COLUMNS).toBeGreaterThan(0)
-    // 2,4375 + margen del marco → 3 columnas
+  it('AC-dom-68 D-18: the minimum shelf width is the widest single work (frame included), rounded up', () => {
     expect(minShelfColumns([{ scale: 1, aspect: 1 }])).toBe(3)
-    // serie: la más ancha manda (9,75 + 0,375 → 11), no la suma
+    // serie: la más ancha manda (8,1 → 9), no la suma
     expect(
       minShelfColumns([
         { scale: 1, aspect: 1 },
         { scale: 2, aspect: 2 },
       ]),
-    ).toBe(11)
+    ).toBe(9)
     // nunca menos de 1 ni más de 24
     expect(minShelfColumns([])).toBe(1)
     expect(minShelfColumns([{ scale: 3, aspect: 10 }])).toBe(24)
