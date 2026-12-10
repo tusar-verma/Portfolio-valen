@@ -43,3 +43,12 @@ Formato de cada entrada: **qué**, **por qué**, **notas técnicas** (lo ya aver
 - **Por qué:** hoy el admin casi no muestra que está subiendo. Los formularios propios del modo edición ya traen progreso (P4.T2).
 - **Notas técnicas:** componente propio del admin (`admin.components`) + `pnpm generate:importmap`.
 - **Estado:** pendiente; candidato a la Fase 6.
+
+## Edición
+
+### Restaurar una obra "al mismo lugar" de antes
+
+- **Qué:** al restaurar una obra archivada, ofrecer el lugar donde estaba su estante antes de archivarla (y si está ocupado, el primer lugar libre).
+- **Por qué:** hoy (decisión 11 de `docs/specs/content-flows.md`) la artista elige el lugar al restaurar; solo "Deshacer archivado", justo después de archivar, vuelve al mismo lugar.
+- **Notas técnicas:** campo nuevo `Work.lastShelf` (grupo con `area` + `grid`) que escribe `archiveWork` + migración aditiva; `restoreWork` lo propone en el modo ubicar.
+- **Estado:** pendiente, sin fase asignada.

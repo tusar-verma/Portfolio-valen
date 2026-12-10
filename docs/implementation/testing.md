@@ -90,7 +90,7 @@ pnpm trace                # todos los IDs del diseño
 pnpm trace --strict       # falla si una R-xx no tiene test o una F-xx no tiene spec
 ```
 
-`--strict` hoy **falla** y por eso CI corre `pnpm trace` sin él: R-01 (la garantizan los formularios de creación de la Fase 4, A-13) y los F-02…F-14 sin spec (los flujos se especifican en las fases 2 a 6). Cuando esas specs/tests existan, cambiar el job `check` a `pnpm trace --strict`. No se debilitó el chequeo.
+Desde P4.T3 (2026-12-09) `pnpm trace --strict` **pasa** (`gaps=0`): R-01 tiene su test (`tests/int/content-create.int.spec.ts`) y F-01…F-09 su spec (`content-flows.md`). CI todavía corre `pnpm trace` sin `--strict` (`.github/workflows`, TODO "Fase 4+"); el cambio del job `check` queda para el cierre de la Fase 4 (P4.T6), junto con los E2E. No se debilitó el chequeo.
 
 `scripts/trace.ts` busca los IDs (`R-03`, `A-15'`…) en `docs/specs/*.md` y en los `*.test.ts(x)` y `*.spec.ts`. La definición de qué IDs existen sale de `docs/design.md`.
 

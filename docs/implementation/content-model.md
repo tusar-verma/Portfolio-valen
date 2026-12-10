@@ -108,7 +108,7 @@ Acceso: lectura pública; escribir A. Hooks R-18 (no se borra ni archiva si est�
 
 ### `media` (Biblioteca)
 
-`alt` (**opcional**, A-25), `credit`, más los campos de upload. Solo raster (`jpeg/png/webp/gif/avif`, **sin SVG**: puede llevar `<script>`). Tamaños `thumb` 400, `shelf` 800, `detail` 1600 px, todos WebP, `withoutEnlargement`. Sin tamaño `og` (un JPEG de un animado apila los cuadros). Tamaño `poster` (AC-pub-18): primer cuadro fijo de los animados, que escribe el hook `generatePoster` (ver [`components.md`](components.md#poster-de-los-animados-ac-pub-18)); vacío en los estáticos. `staticDir` = `MEDIA_DIR` o `media/` (disco local solo sin R2).
+`alt` (**opcional**, A-25), `credit`, más los campos de upload. Solo raster (`jpeg/png/webp/gif/avif`, **sin SVG**: puede llevar `<script>`). La lista vive en `src/lib/upload-limits.ts` (`ACCEPTED_IMAGE_TYPES`, la comparte el cliente de subida) y el tope por archivo es global: `upload.limits.fileSize` = 60 MB en `payload.config.ts` (decisión 15 de `content-flows.md`; lo exigen la URL firmada de R2 y el multipart). Tamaños `thumb` 400, `shelf` 800, `detail` 1600 px, todos WebP, `withoutEnlargement`. Sin tamaño `og` (un JPEG de un animado apila los cuadros). Tamaño `poster` (AC-pub-18): primer cuadro fijo de los animados, que escribe el hook `generatePoster` (ver [`components.md`](components.md#poster-de-los-animados-ac-pub-18)); vacío en los estáticos. `staticDir` = `MEDIA_DIR` o `media/` (disco local solo sin R2).
 Acceso: lectura pública; escribir y borrar A. `beforeDelete` bloquea si está en uso.
 
 ### `tags` (Biblioteca)

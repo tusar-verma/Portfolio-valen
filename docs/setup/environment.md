@@ -97,7 +97,7 @@ La base `preview` de Neon arranca vacía. Para cargarle los provisorios y la sal
 2. **Armar `.env.preview.local`** en la raíz (el nombre importa: `.env*.local` está en `.gitignore`, así nunca se commitea). Copiá los valores de Vercel → Settings → Environment Variables → _Preview_ (o `vercel env pull .env.preview.local --environment=preview` si tenés el CLI de Vercel):
    ```bash
    DATABASE_URL=...         # la de Neon preview; conviene la directa (DATABASE_URL_UNPOOLED)
-   PAYLOAD_SECRET=...       # el de Preview
+   PAYLOAD_SECRET=...       # cualquier texto de 16+ caracteres: solo firma sesiones y el seed no inicia sesión (el de Vercel es secreto y no hace falta)
    S3_BUCKET=museo-media-dev
    S3_ENDPOINT=...
    S3_ACCESS_KEY_ID=...

@@ -109,16 +109,40 @@ export function readingOrder<T extends { grid: GridRect }>(items: T[]): T[] {
 }
 
 /**
- * A-30 / AC-dom-64: primer hueco libre recorriendo filas de arriba abajo y x de izquierda a derecha.
- * Siempre existe uno (debajo de todo). Un ancho fuera de [1, 24] lanza GRID_OUT_OF_BOUNDS.
+ * Celdas ocupadas de una sala: la grilla de cada estante y, si se dibuja, su cartela (A-31). Es lo
+ * que se le pasa a `findFreeSpot` para que un estante nuevo no pise ni estantes ni cartelas.
  */
-export function findFreeSpot(occupied: GridRect[], size: { w: number; h: number }): GridRect {
+export function occupiedCells(placed: Array<Pick<PlacedRect, 'grid' | 'text'>>): GridRect[] {
+  return placed.flatMap((p) => {
+    const { shelf, text } = occupiedRects(p.grid, p.text)
+    return text ? [shelf, text] : [shelf]
+  })
+}
+
+/**
+ * A-30 / AC-dom-64 / AC-flow-19: primer hueco libre recorriendo filas de arriba abajo y x de
+ * izquierda a derecha, **desde la fila `fromY`** (la fila visible arriba en el editor; por defecto
+ * 0). Siempre existe uno (debajo de todo). `text` es la cartela del estante nuevo: si se pasa, sus
+ * celdas también tienen que estar libres. Un ancho fuera de [1, 24] lanza GRID_OUT_OF_BOUNDS.
+ */
+export function findFreeSpot(
+  occupied: GridRect[],
+  size: { w: number; h: number },
+  fromY = 0,
+  text?: TextSpec | null,
+): GridRect {
   assertWithinBounds({ x: 0, y: 0, ...size })
-  const bottom = occupied.reduce((max, o) => Math.max(max, o.y + o.h), 0)
-  for (let y = 0; y <= bottom; y++) {
+  const start = Math.max(0, Math.floor(Number.isFinite(fromY) ? fromY : 0))
+  const bottom = Math.max(
+    start,
+    occupied.reduce((max, o) => Math.max(max, o.y + o.h), 0),
+  )
+  for (let y = start; y <= bottom; y++) {
     for (let x = 0; x + size.w <= GRID_COLUMNS; x++) {
       const candidate = { x, y, ...size }
-      if (!occupied.some((o) => overlaps(candidate, o))) return candidate
+      const cells = occupiedRects(candidate, text)
+      const mine = cells.text ? [cells.shelf, cells.text] : [cells.shelf]
+      if (!occupied.some((o) => mine.some((m) => overlaps(m, o)))) return candidate
     }
   }
   /* c8 ignore next 2 -- inalcanzable: y = bottom siempre está libre */
