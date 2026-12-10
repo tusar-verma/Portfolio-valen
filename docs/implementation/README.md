@@ -1,6 +1,6 @@
 # Implementación: mapa de lectura
 
-> Estado: **Fase 1** (dominio, modelo de contenido, acceso, hooks, caché, cuentas, scripts) y **Fase 2** (museo público: tema, consultas, componentes, páginas) **hechas**. El modo edición en el lugar (Fase 3) **no existe todavía**.
+> Estado: **Fase 1** (dominio, modelo de contenido, acceso, hooks, caché, cuentas, scripts) y **Fase 2** (museo público: tema, consultas, componentes, páginas) **hechas**. De la Fase 3 están hechas la **entrada y salida del modo edición** (P3.T2), la **capa de edición** (P3.T3), la **grilla editable, el ajuste de obras y el panel** (P3.T4) y el **guardado atómico** (P3.T5: `saveAreaLayout`, conflicto, límites); el **carrusel de estante por desborde** (P3.T7) y el E2E de paridad (P3.T6); falta la ficha con resumen (P3.T8).
 
 ## Qué es esto, en 3 líneas
 
@@ -10,24 +10,25 @@
 
 ## Mapa de carpetas
 
-| Carpeta                       | Qué hay                                                                                                                                                      | Doc que la explica                                                   |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| `src/domain/`                 | Reglas de negocio **puras** (sin Payload ni React) y `DomainError`                                                                                           | [`domain.md`](domain.md)                                             |
-| `src/collections/`            | Una colección de Payload por archivo (obras, áreas, estantes…)                                                                                               | [`content-model.md`](content-model.md)                               |
-| `src/globals/`                | Ajustes únicos: sitio, entrada, sala principal, bichito, depósito                                                                                            | [`content-model.md`](content-model.md)                               |
-| `src/fields/`                 | Campos reutilizados (slug, escena, ubicación, lugares del bichito)                                                                                           | [`content-model.md`](content-model.md)                               |
-| `src/access/`                 | Quién lee y escribe (visitante vs admin)                                                                                                                     | [`hooks-and-access.md`](hooks-and-access.md)                         |
-| `src/hooks/`                  | Hooks de Payload: traducen el documento, llaman al dominio, tocan otras tablas                                                                               | [`hooks-and-access.md`](hooks-and-access.md)                         |
-| `src/server/`                 | Consultas públicas (`queries/`), tema (`theme.ts`) y etiquetas (`revalidate.ts`)                                                                             | [`hooks-and-access.md`](hooks-and-access.md), [`cache.md`](cache.md) |
-| `src/lib/`                    | Utilidades sin Payload: `env`, `cache-tags`, `reset-email`                                                                                                   | [`cache.md`](cache.md), [`accounts.md`](accounts.md)                 |
-| `src/components/museum/`      | Componentes del museo público: una carpeta por componente (`Foo/Foo.tsx`, `.module.css`, `.test.tsx`, `index.ts`) y `lib/` para helpers, registro y fixtures | [`components.md`](components.md)                                     |
-| `src/components/admin/`       | Campos del admin de Theme (`ColorField/`, `ContrastReport/`, `lib/theme-form.ts`)                                                                            | [`theme.md`](theme.md)                                               |
-| `src/migrations/`             | Migraciones SQL de Postgres (producción)                                                                                                                     | [`content-model.md`](content-model.md#migraciones)                   |
-| `src/payload.config.ts`       | Arma todo: colecciones, Postgres, R2, email, español                                                                                                         | [`content-model.md`](content-model.md)                               |
-| `src/app/(frontend)/`         | Páginas públicas del museo (entrada, salas, obras, series, depósito)                                                                                         | [`pages.md`](pages.md)                                               |
-| `src/app/(payload)/`          | Admin y API de Payload (generado; solo lleva el opt-out de caché)                                                                                            | [`cache.md`](cache.md)                                               |
-| `scripts/`                    | CLI: `trace`, `seed:placeholders`, `seed:import`, `admin:reset-password`                                                                                     | [`scripts.md`](scripts.md)                                           |
-| `tests/` y `src/**/*.test.ts` | Unitarios, integración y e2e                                                                                                                                 | [`testing.md`](testing.md)                                           |
+| Carpeta                       | Qué hay                                                                                                                                                                     | Doc que la explica                                                                                                             |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `src/domain/`                 | Reglas de negocio **puras** (sin Payload ni React) y `DomainError`                                                                                                          | [`domain.md`](domain.md)                                                                                                       |
+| `src/collections/`            | Una colección de Payload por archivo (obras, áreas, estantes…)                                                                                                              | [`content-model.md`](content-model.md)                                                                                         |
+| `src/globals/`                | Ajustes únicos: sitio, entrada, sala principal, bichito, depósito                                                                                                           | [`content-model.md`](content-model.md)                                                                                         |
+| `src/fields/`                 | Campos reutilizados (slug, escena, ubicación, lugares del bichito)                                                                                                          | [`content-model.md`](content-model.md)                                                                                         |
+| `src/access/`                 | Quién lee y escribe (visitante vs admin)                                                                                                                                    | [`hooks-and-access.md`](hooks-and-access.md)                                                                                   |
+| `src/hooks/`                  | Hooks de Payload: traducen el documento, llaman al dominio, tocan otras tablas                                                                                              | [`hooks-and-access.md`](hooks-and-access.md)                                                                                   |
+| `src/server/`                 | Consultas públicas (`queries/`), tema (`theme.ts`), etiquetas (`revalidate.ts`), sesión de la editora (`auth.ts`, `errors.ts`), guardado del layout (`actions/`, `layout/`) | [`hooks-and-access.md`](hooks-and-access.md), [`cache.md`](cache.md), [`auth.md`](auth.md), [`layout-save.md`](layout-save.md) |
+| `src/lib/`                    | Utilidades sin Payload: `env`, `cache-tags`, `reset-email`, `limits`                                                                                                        | [`cache.md`](cache.md), [`accounts.md`](accounts.md), [`layout-save.md`](layout-save.md)                                       |
+| `src/components/museum/`      | Componentes del museo público: una carpeta por componente (`Foo/Foo.tsx`, `.module.css`, `.test.tsx`, `index.ts`) y `lib/` para helpers, registro y fixtures                | [`components.md`](components.md)                                                                                               |
+| `src/components/editor/`      | Modo edición de la sala: `EditModeProvider` (reducer + historial), `EditBar`, `UnsavedGuard`, `AreaEditor`, `StatusBadge`; entra por `EditorEntry` (carga diferida)         | [`editor.md`](editor.md)                                                                                                       |
+| `src/components/admin/`       | Campos del admin de Theme (`ColorField/`, `ContrastReport/`, `lib/theme-form.ts`) y botones "Editar en el museo" (`EditInMuseum/`)                                          | [`theme.md`](theme.md), [`auth.md`](auth.md)                                                                                   |
+| `src/migrations/`             | Migraciones SQL de Postgres (producción)                                                                                                                                    | [`content-model.md`](content-model.md#migraciones)                                                                             |
+| `src/payload.config.ts`       | Arma todo: colecciones, Postgres, R2, email, español                                                                                                                        | [`content-model.md`](content-model.md)                                                                                         |
+| `src/app/(frontend)/`         | Páginas públicas del museo (entrada, salas, obras, series, depósito)                                                                                                        | [`pages.md`](pages.md)                                                                                                         |
+| `src/app/(payload)/`          | Admin y API de Payload (generado; solo lleva el opt-out de caché)                                                                                                           | [`cache.md`](cache.md)                                                                                                         |
+| `scripts/`                    | CLI: `trace`, `seed` y `seed:import` (en `scripts/seed/`), `admin:reset-password`                                                                                           | [`scripts.md`](scripts.md)                                                                                                     |
+| `tests/` y `src/**/*.test.ts` | Unitarios, integración y e2e                                                                                                                                                | [`testing.md`](testing.md)                                                                                                     |
 
 ## Por dónde empezar a leer
 
@@ -81,25 +82,28 @@ Para seguir: [`queries.md`](queries.md) (cada `loadX` y sus etiquetas), [`compon
 
 ## Los demás docs
 
-| Doc                                          | De qué trata                                                          |
-| -------------------------------------------- | --------------------------------------------------------------------- |
-| [`domain.md`](domain.md)                     | Cada módulo de `src/domain/`: funciones, reglas, decisiones           |
-| [`content-model.md`](content-model.md)       | Colecciones, globals, diagrama, garantías de la base, migraciones     |
-| [`hooks-and-access.md`](hooks-and-access.md) | Pipeline de guardado, cada hook, `DomainError`, acceso, transacciones |
-| [`cache.md`](cache.md)                       | Etiquetas de caché (A-15) y el contrato con las páginas de la Fase 2  |
-| [`queries.md`](queries.md)                   | Capa de consultas públicas (`loadX`) y etiquetas por página (P2.T2)   |
-| [`accounts.md`](accounts.md)                 | Usuarios, bloqueo, olvidé mi contraseña, SMTP, script de reset        |
-| [`scripts.md`](scripts.md)                   | Los scripts propios, el formato `obra.yml`, trampas                   |
-| [`theme.md`](theme.md)                       | Tema visual: tokens, presets, tema personalizado, contraste, fuentes  |
-| [`pages.md`](pages.md)                       | Páginas públicas, caché y trampas (P2.T4–T6)                          |
-| [`components.md`](components.md)             | Componentes del museo (`src/components/museum/`) y el poster (P2.T3)  |
-| [`testing.md`](testing.md)                   | Las 4 capas de tests, la base de pruebas, CI, receta para agregar uno |
+| Doc                                          | De qué trata                                                                                     |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [`domain.md`](domain.md)                     | Cada módulo de `src/domain/`: funciones, reglas, decisiones                                      |
+| [`content-model.md`](content-model.md)       | Colecciones, globals, diagrama, garantías de la base, migraciones                                |
+| [`hooks-and-access.md`](hooks-and-access.md) | Pipeline de guardado, cada hook, `DomainError`, acceso, transacciones                            |
+| [`cache.md`](cache.md)                       | Etiquetas de caché (A-15) y el contrato con las páginas de la Fase 2                             |
+| [`queries.md`](queries.md)                   | Capa de consultas públicas (`loadX`) y etiquetas por página (P2.T2)                              |
+| [`accounts.md`](accounts.md)                 | Usuarios, bloqueo, olvidé mi contraseña, SMTP, script de reset                                   |
+| [`scripts.md`](scripts.md)                   | Los scripts propios, el formato `obra.yml`, trampas                                              |
+| [`theme.md`](theme.md)                       | Tema visual: tokens, presets, tema personalizado, contraste, fuentes                             |
+| [`pages.md`](pages.md)                       | Páginas públicas, caché y trampas (P2.T4–T6)                                                     |
+| [`components.md`](components.md)             | Componentes del museo (`src/components/museum/`) y el poster (P2.T3)                             |
+| [`auth.md`](auth.md)                         | Sesión de la editora (`requireEditor`), entrar/salir del modo edición, botones del admin (P3.T2) |
+| [`editor.md`](editor.md)                     | Capa de edición de la sala: estado, barra, guarda, borrador local, badges, teclado (P3.T3–T4)    |
+| [`layout-save.md`](layout-save.md)           | Guardado atómico del layout (`saveAreaLayout`): CAS, transacción, límites, conflicto (P3.T5)     |
+| [`testing.md`](testing.md)                   | Las 4 capas de tests, la base de pruebas, CI, receta para agregar uno                            |
 
 Otros: `docs/setup/environment.md` (variables), `docs/setup/admin-accounts.md` (cómo se usan las cuentas), `docs/adr/` (decisiones).
 
 ## Lo que **todavía no** existe (para que no lo busques)
 
-- Modo edición en el lugar (Draft Mode, `requireEditor`, `saveAreaLayout`, uso de `layout-diff`/`history`): **Fase 3**.
+- El editor y el guardado ya están ([`editor.md`](editor.md), [`layout-save.md`](layout-save.md)).
 - Formularios de creación con estante (R-01, A-13): **Fase 4**.
 - Editor de escenas y bichito (solo está reservada su capa `data-layer="mascot"`): **Fase 5**.
 - Zona de peligro (`hardDeleteWork`, `hardDeleteArea`, R-13/R-15), vistas "sin ubicar"/"sin usar", botón "refrescar sitio": **Fase 6**.

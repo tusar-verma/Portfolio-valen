@@ -160,9 +160,15 @@ const VISUAL_SELECT = {
   layers: true,
 } as const
 
-/** Se dibuja si está activo y tiene al menos un estado con medio (V-04). */
+/**
+ * Se dibuja si está activo y tiene al menos un estado con medio (V-04) o, si es un estante, alguna
+ * de sus partes (V-07: el estante dibujado no usa estados; mismo criterio que `ShelfFrame`).
+ */
 export function isDrawable(visual: VisualView | null | undefined): visual is VisualView {
-  return !!visual && visual.status === 'active' && visual.states.length > 0
+  if (!visual || visual.status !== 'active') return false
+  const parts = visual.shelfParts
+  const hasParts = !!parts && !!(parts.left || parts.middle || parts.right)
+  return visual.states.length > 0 || (visual.category === 'shelf' && hasParts)
 }
 
 /** Ids de todos los medios que un objeto visual dibuja (para etiquetar `media:{id}`). */
@@ -423,16 +429,8 @@ export function toWorkCard(work: Row<Work>, media: Map<number, MediaView>): Work
 
 // ---------------------------------------------------------------- richText
 
-/** Un richText vacío: sin hijos, o solo párrafos sin contenido. */
-export function isRichTextEmpty(value: unknown): boolean {
-  const root = (value as { root?: { children?: unknown[] } } | null | undefined)?.root
-  const children = root?.children
-  if (!children || children.length === 0) return true
-  return children.every((c) => {
-    const node = c as { type?: string; children?: unknown[] }
-    return node.type === 'paragraph' && (node.children ?? []).length === 0
-  })
-}
+/** Un richText vacío (vive en `project-shelf.ts`, que el cliente también usa). */
+export { isRichTextEmpty } from './project-shelf'
 
 /** Filtro `id in [...]`. */
 export function idIn(values: number[]): Where {

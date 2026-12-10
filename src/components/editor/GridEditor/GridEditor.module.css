@@ -1,0 +1,118 @@
+/*
+ * GridEditor (react-grid-layout 2.4, A-07'). No se importa el CSS de la librería: lo mínimo que
+ * hace falta (posición de la grilla, manijas, marcador de destino) está acá, con tokens del tema
+ * (AC-theme-14) y sin transiciones (D-05: el editor no anima).
+ * react-grid-layout ubica cada elemento con `transform` y `position: absolute` en línea.
+ */
+.root {
+  width: 100%;
+}
+
+.canvas {
+  position: relative;
+}
+
+.grid {
+  position: relative;
+}
+
+.item,
+.freeText {
+  touch-action: none;
+  user-select: none;
+}
+
+.cell {
+  width: 100%;
+  height: 100%;
+}
+
+/* Posición candidata que el dominio rechazaría (AC-edit-21): se marca mientras se arrastra. */
+.item[data-invalid] :global([data-edit-shelf]),
+.freeText[data-invalid] {
+  outline: var(--focus-width) solid var(--ctx-accent);
+  outline-offset: 2px;
+}
+
+/* Cartela libre: su propia caja, arrastrable (contorno punteado para encontrarla). */
+.freeText {
+  cursor: grab;
+  outline: 1px dashed color-mix(in srgb, var(--ctx-muted) 70%, transparent);
+  outline-offset: -1px;
+}
+
+/* Capa de las cartelas ancladas: no intercepta el puntero (los clics llegan a la sala). */
+.texts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.anchoredText {
+  pointer-events: none;
+}
+
+/* Marcador de destino de react-grid-layout mientras se arrastra o redimensiona. */
+.grid :global(.react-grid-placeholder) {
+  border: 2px dashed var(--ctx-link);
+  border-radius: var(--radius-plaque);
+  background-color: color-mix(in srgb, var(--ctx-link) 12%, transparent);
+  pointer-events: none;
+}
+
+.grid :global(.react-draggable-dragging) {
+  z-index: 3;
+  cursor: grabbing;
+}
+
+.grid :global(.resizing) {
+  z-index: 3;
+}
+
+/* Manijas de tamaño (solo el estante seleccionado las tiene). */
+.grid :global(.react-resizable-handle) {
+  position: absolute;
+  z-index: 4;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ctx-link);
+  border-radius: 50%;
+  background-color: var(--ctx-bg);
+}
+
+.grid :global(.react-resizable-handle-e) {
+  top: 50%;
+  right: -7px;
+  margin-top: -7px;
+  cursor: ew-resize;
+}
+
+.grid :global(.react-resizable-handle-w) {
+  top: 50%;
+  left: -7px;
+  margin-top: -7px;
+  cursor: ew-resize;
+}
+
+.grid :global(.react-resizable-handle-s) {
+  bottom: -7px;
+  left: 50%;
+  margin-left: -7px;
+  cursor: ns-resize;
+}
+
+.grid :global(.react-resizable-handle-se) {
+  right: -7px;
+  bottom: -7px;
+  cursor: nwse-resize;
+}
+
+.grid :global(.react-resizable-handle-sw) {
+  bottom: -7px;
+  left: -7px;
+  cursor: nesw-resize;
+}
+
+.grid :global(.react-resizable-hide) > :global(.react-resizable-handle) {
+  display: none;
+}

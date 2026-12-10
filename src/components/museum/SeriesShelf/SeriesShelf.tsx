@@ -1,10 +1,14 @@
-/** Estante de serie (D-14): primeras `maxVisible` obras, título y "ver toda la serie (N)". */
+/**
+ * Estante de serie (D-14): primeras `maxVisible` obras, título y "ver toda la serie (N)".
+ * D-18: cada obra con su tamaño propio (no se reparte el ancho del estante entre las obras).
+ */
 
 import Link from 'next/link'
 
-import { ShelfFrame } from '../ShelfFrame'
+import { ShelfCarouselLayer, carouselLabel, carouselRowId } from '../ShelfCarouselControls'
+import { ShelfFrame, shelfSupportY } from '../ShelfFrame'
 import { seriesHref, workHref } from '../lib/helpers'
-import { WorkLink } from '../WorkShelf'
+import { WorkLink, workAspect } from '../WorkShelf'
 import type { SeriesShelfView } from '@/server/queries/area'
 import styles from './SeriesShelf.module.css'
 
@@ -23,6 +27,8 @@ export interface SeriesShelfProps {
 export function SeriesShelf({ shelf, areaSlug, priority = false }: SeriesShelfProps) {
   const { series } = shelf
   const seriesLink = seriesHref(series.slug, areaSlug)
+  const rowId = carouselRowId(shelf.id)
+  const label = carouselLabel(series.title, shelf.works.length)
   return (
     <div className={styles.root} data-series={series.slug}>
       <h3 className={`ctx-plaque ${styles.title}`}>
@@ -32,21 +38,32 @@ export function SeriesShelf({ shelf, areaSlug, priority = false }: SeriesShelfPr
       </h3>
       <ShelfFrame
         shelfType={shelf.shelfType}
+        rows={shelf.grid.h}
         mode="scroll"
+        carousel={{ id: rowId, label }}
         entries={shelf.works.map((work, i) => ({
           key: work.id,
           scale: work.scale,
+          aspect: workAspect(work),
           offsetX: work.offsetX,
           offsetY: work.offsetY,
           node: (
             <WorkLink
               work={work}
               href={workHref(work.slug, series.slug)}
-              columns={Math.max(1, Math.round(shelf.grid.w / Math.max(1, shelf.works.length)))}
+              grid={shelf.grid}
               priority={priority && i === 0}
             />
           ),
         }))}
+      />
+      <ShelfCarouselLayer
+        shelfId={shelf.id}
+        rows={shelf.grid.h}
+        supportY={shelfSupportY(shelf.shelfType)}
+        title={series.title}
+        count={shelf.works.length}
+        hasMore={shelf.hasMore}
       />
       {shelf.hasMore ? (
         <Link href={seriesLink} className={`ctx-plaque ${styles.more}`}>

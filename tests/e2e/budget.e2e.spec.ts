@@ -39,4 +39,23 @@ test.describe('area budget', () => {
     expect(loading.filter((l) => l === 'eager').length).toBeLessThanOrEqual(2)
     expect(loading.filter((l) => l === 'lazy').length).toBeGreaterThan(0)
   })
+
+  test('AC-edit-07: visitors do not download editor code (JS or CSS)', async ({ page }) => {
+    const bodies: Promise<string>[] = []
+    page.on('response', (response) => {
+      const type = response.request().resourceType()
+      if (type === 'script' || type === 'stylesheet') bodies.push(response.text().catch(() => ''))
+    })
+    await page.goto(`/area/${WORLD.areas.pintura}`, { waitUntil: 'networkidle' })
+    const all = (await Promise.all(bodies)).join(' ')
+    expect(all.length).toBeGreaterThan(0)
+    // textos que solo existen en el editor (EditBar, UnsavedGuard)
+    for (const marker of [
+      'data-unsaved-dialog',
+      'Editá desde una computadora',
+      'Ver como visitante',
+    ]) {
+      expect(all.includes(marker), marker).toBe(false)
+    }
+  })
 })

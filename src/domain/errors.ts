@@ -13,10 +13,13 @@ export type DomainErrorCode =
   | 'R-18_VIOLATION'
   | 'GRID_OUT_OF_BOUNDS'
   | 'GRID_OVERLAP'
+  | 'SHELF_TOO_NARROW'
   | 'WORK_PUBLISH_NO_IMAGES'
   | 'SERIES_PUBLISH_EMPTY'
   | 'MEDIA_IN_USE'
   | 'THEME_CONTRAST'
+  /** A-44': la sala cambió desde que se abrió el editor (`layoutVersion` distinta). */
+  | 'CONFLICT'
 
 export type DomainErrorDetails = Record<string, unknown>
 

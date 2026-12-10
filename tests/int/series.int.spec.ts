@@ -85,7 +85,7 @@ describe('series hooks', () => {
     expect(work.id).toBe(w.id)
   })
 
-  it('AC-dom-18: A-11 changing series.works re-reconciles the items of its shelves', async () => {
+  it('AC-dom-18: A-11 D-14 changing series.works re-reconciles the items of its shelves (new ones at the end)', async () => {
     const a = await f.area()
     const [w1, w2, w3] = [
       await f.work('O1', a.id),
@@ -104,12 +104,32 @@ describe('series hooks', () => {
         ],
       },
     })
-    // agregar w3, quitar w1 y reordenar
+    // agregar w3 (al principio de la serie) y quitar w1: w3 entra al FINAL del estante
     await payload.update({ collection: 'series', id: s.id, data: { works: [w3.id, w2.id] } })
     const after = await payload.findByID({ collection: 'shelves', id: shelf.id, depth: 0 })
     expect(after.items?.map((i) => [i.work, i.scale])).toEqual([
-      [w3.id, 1],
       [w2.id, 0.5],
+      [w3.id, 1],
     ])
+  })
+
+  it('AC-dom-18: D-14 reordering the series does not change the order of its shelves', async () => {
+    const a = await f.area()
+    const [w1, w2] = [await f.work('O1', a.id), await f.work('O2', a.id)]
+    const s = await f.series('S', { works: [w1.id, w2.id] })
+    const shelf = await f.seriesShelf(a.id, s.id)
+    await payload.update({
+      collection: 'shelves',
+      id: shelf.id,
+      data: { items: [{ work: w2.id }, { work: w1.id }] },
+    })
+    await payload.update({
+      collection: 'series',
+      id: s.id,
+      data: { works: [w1.id, w2.id].reverse() },
+    })
+    await payload.update({ collection: 'series', id: s.id, data: { works: [w1.id, w2.id] } })
+    const after = await payload.findByID({ collection: 'shelves', id: shelf.id, depth: 0 })
+    expect(after.items?.map((i) => i.work)).toEqual([w2.id, w1.id])
   })
 })

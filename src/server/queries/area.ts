@@ -1,22 +1,38 @@
-/** Consulta de la sala de un área `/area/[slug]` (spec `page-area.md`). */
+/**
+ * Consulta de la sala de un área `/area/[slug]` (spec `page-area.md`).
+ *
+ * `readAreaSource` lee los campos CRUDOS (estantes como `EditShelf` + un catálogo resuelto en lote) y
+ * lo comparten `loadArea` (lo que se dibuja, cacheado por la página) y `loadAreaEditState` (modo
+ * edición, `area-edit.ts`). Lo que se dibuja sale SIEMPRE de `projectShelf` (A-43).
+ */
 
 import type { Payload } from 'payload'
 
 import { readingOrder } from '@/domain/grid'
-import { applyMaxVisible, reconcileItems, visibleWorksOfSeries } from '@/domain/series'
 import type { GridRect, ShelfItem } from '@/domain/types'
-import { isAreaVisible, isSeriesVisible, isWorkVisible } from '@/domain/visibility'
+import { isAreaVisible } from '@/domain/visibility'
 import { relId } from '@/hooks/relId'
 import { areaNotFoundTags, areaPageTags } from '@/lib/page-tags'
 import type { Area, Series, Shelf, Work } from '@/payload-types'
 
+import {
+  autoDescription,
+  projectShelf,
+  textHasContent,
+  type CatalogSeries,
+  type CatalogWork,
+  type EditShelf,
+  type EditShelfText,
+  type ProjectionCatalog,
+  type RichTextValue,
+  type ShelfView,
+} from './project-shelf'
 import {
   fetchMedia,
   fetchVisuals,
   ids,
   isDrawable,
   isEditor,
-  isRichTextEmpty,
   readOptions,
   rows,
   toWorkCard,
@@ -29,54 +45,18 @@ import {
   type Row,
   type Viewer,
   type VisualView,
-  type WorkCard,
 } from './shared'
 
+// Los tipos de lo que se dibuja viven en `project-shelf.ts` (el cliente también los usa).
+export type {
+  SeriesShelfView,
+  ShelfTextView,
+  ShelfView,
+  ShelfWork,
+  WorkShelfView,
+} from './project-shelf'
+
 type RichText = NonNullable<Area['intro']>
-
-/** Obra dentro de un estante: la tarjeta más el ajuste visual de `items` (A-11). */
-export interface ShelfWork extends WorkCard {
-  scale: number
-  offsetX: number
-  offsetY: number
-}
-
-export interface ShelfTextView {
-  mode: 'auto' | 'custom'
-  /** `auto`: descripción corta de la obra o la serie. */
-  shortDescription: string | null
-  /** `custom`: richText. */
-  custom: RichText | null
-  anchor: 'left' | 'right' | 'below' | 'free'
-  span: number | null
-  freeGrid: Partial<GridRect> | null
-}
-
-interface ShelfBase {
-  id: number
-  grid: GridRect
-  /** `shelf.shelfType` → `area.defaultShelfType`; `null` = tabla por código. */
-  shelfType: VisualView | null
-  /** `null` = estante sin cartela (texto vacío). */
-  text: ShelfTextView | null
-}
-
-export interface WorkShelfView extends ShelfBase {
-  kind: 'work'
-  work: ShelfWork
-}
-
-export interface SeriesShelfView extends ShelfBase {
-  kind: 'series'
-  series: { id: number; title: string; slug: string; status: Series['status'] }
-  /** D-14: las primeras `maxVisible` de las visibles. */
-  works: ShelfWork[]
-  /** Total de obras visibles (el N de "ver toda la serie (N)"). */
-  total: number
-  hasMore: boolean
-}
-
-export type ShelfView = WorkShelfView | SeriesShelfView
 
 export interface AreaData {
   id: number
@@ -87,6 +67,26 @@ export interface AreaData {
   background: VisualView | null
   /** En orden de lectura (D-03). */
   shelves: ShelfView[]
+}
+
+/** Lo leído de la base para una sala, antes de proyectar (compartido con el modo edición). */
+export interface AreaSource {
+  area: {
+    id: number
+    name: string
+    slug: string
+    status: NonNullable<Area['status']>
+    intro: RichText | null
+    /** A-44': versión del layout (compare-and-swap al guardar). */
+    layoutVersion: number
+    background: VisualView | null
+  }
+  /** En el orden de la base (la página los ordena para leer, D-03). */
+  shelves: EditShelf[]
+  catalog: ProjectionCatalog
+  /** Para las etiquetas: lo LEÍDO, aunque no se dibuje. */
+  seriesIds: number[]
+  workIds: number[]
 }
 
 const SERIES_SELECT = {
@@ -113,46 +113,70 @@ function toItems(raw: Shelf['items']): ShelfItem[] {
   return out
 }
 
-function toText(shelf: Row<Shelf>, auto: string | null): ShelfTextView | null {
-  const mode = shelf.text?.mode === 'custom' ? 'custom' : 'auto'
-  const custom = (shelf.text?.custom as RichText | null | undefined) ?? null
-  // Texto vacío → sin cartela
-  if (mode === 'auto' ? !auto : isRichTextEmpty(custom)) return null
+/** Cartela con sus campos crudos; `hasContent` se completa con el catálogo. */
+function toEditText(shelf: Row<Shelf>): EditShelfText {
+  const t = shelf.text
   return {
-    mode,
-    shortDescription: mode === 'auto' ? auto : null,
-    custom: mode === 'custom' ? custom : null,
-    anchor: shelf.text?.anchor ?? 'below',
-    span: shelf.text?.span ?? null,
-    freeGrid: shelf.text?.freeGrid
-      ? {
-          x: shelf.text.freeGrid.x ?? undefined,
-          y: shelf.text.freeGrid.y ?? undefined,
-          w: shelf.text.freeGrid.w ?? undefined,
-          h: shelf.text.freeGrid.h ?? undefined,
-        }
-      : null,
+    mode: t?.mode === 'custom' ? 'custom' : 'auto',
+    hasContent: false,
+    custom: (t?.custom as RichTextValue | null | undefined) ?? null,
+    anchor: t?.anchor ?? 'below',
+    span: t?.span ?? null,
+    freeGrid: toFreeGrid(t?.freeGrid),
   }
 }
 
 /**
- * R-14 / R-16: área no `active` → `null` (404) para el visitante. Estante de obra con la obra oculta
- * o de serie no publicada → no se dibuja. R-12: obras archivadas o en borrador de una serie se
- * ocultan sin perder su lugar. R-17: obras de áreas deshabilitadas dentro de una serie se muestran.
- * A-11 / D-14: `series.works` + `reconcileItems` + `applyMaxVisible`. D-03: orden de lectura.
- * En modo edición ve todo y cada elemento trae su `status`.
+ * Caja de la cartela libre: solo las claves cargadas; sin ninguna, `null`. Payload devuelve el grupo
+ * con `null` en cada campo aunque nunca se haya usado, y `layoutDiff` contaría esas claves vacías
+ * como un cambio. `textRect` completa lo que falta.
  */
-export async function loadArea(
+function toFreeGrid(raw: Partial<Record<keyof GridRect, number | null>> | null | undefined) {
+  const out: Partial<GridRect> = {}
+  for (const key of ['x', 'y', 'w', 'h'] as const) {
+    const value = raw?.[key]
+    if (typeof value === 'number') out[key] = value
+  }
+  return Object.keys(out).length > 0 ? out : null
+}
+
+function toEditShelf(shelf: Row<Shelf>): EditShelf {
+  const grid: GridRect = {
+    x: shelf.grid?.x ?? 0,
+    y: shelf.grid?.y ?? 0,
+    w: shelf.grid?.w ?? 1,
+    h: shelf.grid?.h ?? 1,
+  }
+  return {
+    id: shelf.id,
+    kind: shelf.kind === 'series' ? 'series' : 'work',
+    work: relId(shelf.work),
+    series: relId(shelf.series),
+    grid,
+    text: toEditText(shelf),
+    items: toItems(shelf.items),
+    maxVisible: shelf.maxVisible ?? null,
+    shelfType: relId(shelf.shelfType),
+  }
+}
+
+/**
+ * Lee una sala con sus estantes, series, obras, tipos de estante y medios, en lote (sin N+1).
+ * R-14 / R-16: para el visitante, un área no `active` es `null`; el editor ve cualquiera.
+ * `extraVisualIds`: objetos visuales que también hay que resolver (el selector de tipos del editor).
+ */
+export async function readAreaSource(
   payload: Payload,
-  args: { slug: string },
+  slug: string,
   viewer?: Viewer,
-): Promise<LoadResult<AreaData>> {
+  extraVisualIds: number[] = [],
+): Promise<AreaSource | null> {
   const opts = readOptions(viewer)
   const editor = isEditor(viewer)
 
   const areaRes = await payload.find({
     collection: 'areas',
-    where: { slug: { equals: args.slug } },
+    where: { slug: { equals: slug } },
     limit: 1,
     depth: 0,
     select: {
@@ -162,13 +186,14 @@ export async function loadArea(
       intro: true,
       background: true,
       defaultShelfType: true,
+      layoutVersion: true,
     },
     ...opts,
   })
   const area = rows<Area>(areaRes)[0]
   // R-16: el acceso ya filtra; el dominio lo repite por defensa en profundidad
   if (!area || (!editor && !isAreaVisible({ id: area.id, status: area.status ?? 'disabled' }))) {
-    return { data: null, tags: areaNotFoundTags() }
+    return null
   }
 
   // 2. estantes (depth 0)
@@ -189,7 +214,7 @@ export async function loadArea(
     },
     ...opts,
   })
-  const shelves = rows<Shelf>(shelfRes)
+  const shelves = rows<Shelf>(shelfRes).map(toEditShelf)
 
   // 3. series de los estantes
   const seriesIds = ids(shelves.filter((s) => s.kind === 'series').map((s) => s.series))
@@ -205,7 +230,6 @@ export async function loadArea(
         }),
       )
     : []
-  const seriesById = new Map(seriesDocs.map((s) => [s.id, s]))
 
   // 4. obras (de estantes de obra y de esas series), en lote
   const shelfWorkIds = ids(shelves.filter((s) => s.kind === 'work').map((s) => s.work))
@@ -222,108 +246,91 @@ export async function loadArea(
         }),
       )
     : []
-  const workById = new Map(workDocs.map((w) => [w.id, w]))
 
   // 5. tipos de estante, fondo y medios
   const visuals = await fetchVisuals(payload, [
     ...ids([area.background, area.defaultShelfType]),
     ...ids(shelves.map((s) => s.shelfType)),
+    ...extraVisualIds,
   ])
   const media = await fetchMedia(payload, [...workMediaIds(workDocs)])
+  const drawable: Record<number, VisualView> = {}
+  for (const [id, v] of visuals) if (isDrawable(v)) drawable[id] = v
   const visualOf = (value: unknown): VisualView | null => {
     const id = relId(value)
-    const v = id === null ? undefined : visuals.get(id)
-    return isDrawable(v) ? v : null
-  }
-  const defaultShelfType = visualOf(area.defaultShelfType)
-  const areaRef = { id: area.id, status: area.status ?? 'disabled' }
-
-  const cardOf = (id: number, item: ShelfItem): ShelfWork | null => {
-    const w = workById.get(id)
-    return w ? { ...toWorkCard(w, media), ...pickItem(item) } : null
+    return id === null ? null : (drawable[id] ?? null)
   }
 
-  const views: ShelfView[] = []
+  const works: Record<number, CatalogWork> = {}
+  for (const w of workDocs) works[w.id] = { ...toWorkCard(w, media), area: relId(w.area) }
+  const series: Record<number, CatalogSeries> = {}
+  for (const s of seriesDocs) {
+    series[s.id] = {
+      id: s.id,
+      title: s.title ?? '',
+      slug: s.slug ?? '',
+      status: s.status ?? 'draft',
+      works: ids(s.works ?? []),
+      shortDescription: s.shortDescription ?? null,
+    }
+  }
+  const status = area.status ?? 'disabled'
+  const catalog: ProjectionCatalog = {
+    area: { id: area.id, status },
+    works,
+    series,
+    visuals: drawable,
+    defaultShelfType: visualOf(area.defaultShelfType),
+  }
+  // "cartela vacía = sin cartela": se sabe recién con el catálogo (descripción de obra o serie)
   for (const shelf of shelves) {
-    const grid: GridRect = {
-      x: shelf.grid?.x ?? 0,
-      y: shelf.grid?.y ?? 0,
-      w: shelf.grid?.w ?? 1,
-      h: shelf.grid?.h ?? 1,
-    }
-    const base = {
-      id: shelf.id,
-      grid,
-      shelfType: visualOf(shelf.shelfType) ?? defaultShelfType,
-    }
-    const items = toItems(shelf.items)
-
-    if (shelf.kind === 'work') {
-      const id = relId(shelf.work)
-      const w = id === null ? undefined : workById.get(id)
-      if (!w) continue
-      // R-16: borrador o archivada no se dibuja (el editor la ve con su status)
-      const visible =
-        editor ||
-        isWorkVisible({
-          work: { id: w.id, area: relId(w.area) ?? area.id, status: w.status ?? 'draft' },
-          area: areaRef,
-          seriesOfWork: [],
-        }).visible
-      if (!visible) continue
-      const item = reconcileItems([w.id], items)[0]!
-      views.push({
-        ...base,
-        kind: 'work',
-        work: cardOf(w.id, item)!,
-        text: toText(shelf, w.shortDescription ?? null),
-      })
-    } else {
-      const id = relId(shelf.series)
-      const s = id === null ? undefined : seriesById.get(id)
-      // R-16: serie no publicada no se dibuja
-      if (!s || (!editor && !isSeriesVisible({ status: s.status ?? 'draft' }))) continue
-      const seriesWorkIds = ids(s.works ?? [])
-      const refs = seriesWorkIds.flatMap((wid) => {
-        const w = workById.get(wid)
-        return w ? [{ id: w.id, area: relId(w.area) ?? 0, status: w.status ?? 'draft' }] : []
-      })
-      // R-12: visibles en el orden de la serie (el editor ve también las no publicadas)
-      const visibleIds = editor
-        ? refs.map((r) => r.id)
-        : visibleWorksOfSeries(
-            { id: s.id, status: s.status ?? 'draft', works: seriesWorkIds },
-            refs,
-          )
-      // A-11 / D-14
-      const { shown, total, hasMore } = applyMaxVisible(
-        reconcileItems(visibleIds, items),
-        shelf.maxVisible,
-      )
-      views.push({
-        ...base,
-        kind: 'series',
-        series: {
-          id: s.id,
-          title: s.title ?? '',
-          slug: s.slug ?? '',
-          status: s.status ?? 'draft',
-        },
-        works: shown.flatMap((item) => cardOf(item.work, item) ?? []),
-        total,
-        hasMore,
-        text: toText(shelf, s.shortDescription ?? null),
-      })
-    }
+    shelf.text.hasContent = textHasContent(shelf.text, autoDescription(shelf, catalog))
   }
 
-  const ordered = readingOrder(views) // D-03
-  const background = visualOf(area.background)
+  return {
+    area: {
+      id: area.id,
+      name: area.name ?? '',
+      slug: area.slug ?? '',
+      status,
+      intro: (area.intro as RichText | null | undefined) ?? null,
+      layoutVersion: area.layoutVersion ?? 0,
+      background: visualOf(area.background),
+    },
+    shelves,
+    catalog,
+    seriesIds,
+    workIds,
+  }
+}
+
+/**
+ * R-14 / R-16: área no `active` → `null` (404) para el visitante. Estante de obra con la obra oculta
+ * o de serie no publicada → no se dibuja. R-12: obras archivadas o en borrador de una serie se
+ * ocultan sin perder su lugar. R-17: obras de áreas deshabilitadas dentro de una serie se muestran.
+ * A-11 / D-14: `series.works` + `reconcileItems` + `applyMaxVisible`. D-03: orden de lectura.
+ * En modo edición ve todo y cada elemento trae su `status`.
+ */
+export async function loadArea(
+  payload: Payload,
+  args: { slug: string },
+  viewer?: Viewer,
+): Promise<LoadResult<AreaData>> {
+  const source = await readAreaSource(payload, args.slug, viewer)
+  if (!source) return { data: null, tags: areaNotFoundTags() }
+  const { area, catalog } = source
+
+  // A-43: lo que se dibuja sale de la misma proyección que usa el modo edición
+  const projected = source.shelves.flatMap(
+    (shelf) => projectShelf(shelf, catalog, isEditor(viewer) ? 'editor' : 'visitor') ?? [],
+  )
+  const ordered = readingOrder(projected) // D-03
+  const background = area.background
 
   // Etiquetas: lo que se LEYÓ, incluso lo que el visitante no ve (publicar una serie o restaurar
   // una obra solo emite su propia etiqueta).
   const drawnVisuals = unique(
-    [background, defaultShelfType, ...ordered.map((v) => v.shelfType)].filter(
+    [background, catalog.defaultShelfType, ...ordered.map((v) => v.shelfType)].filter(
       (v): v is VisualView => v !== null,
     ),
   )
@@ -337,23 +344,19 @@ export async function loadArea(
   return {
     data: {
       id: area.id,
-      name: area.name ?? '',
-      slug: area.slug ?? '',
-      status: area.status ?? 'disabled',
-      intro: (area.intro as RichText | null | undefined) ?? null,
+      name: area.name,
+      slug: area.slug,
+      status: area.status,
+      intro: area.intro,
       background,
       shelves: ordered,
     },
     tags: areaPageTags({
       areaId: area.id,
-      seriesIds,
-      workIds,
+      seriesIds: source.seriesIds,
+      workIds: source.workIds,
       visualIds: drawnVisuals.map((v) => v.id),
       mediaIds,
     }),
   }
-}
-
-function pickItem(item: ShelfItem) {
-  return { scale: item.scale, offsetX: item.offsetX, offsetY: item.offsetY }
 }

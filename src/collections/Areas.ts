@@ -21,6 +21,12 @@ export const Areas: CollectionConfig = {
     defaultColumns: ['name', 'status', 'slug', 'updatedAt'],
     // R-14: las archivadas no salen en el listado salvo que se filtre por Estado
     baseFilter: hideArchivedByDefault,
+    components: {
+      edit: {
+        // A-41': botón "Editar en el museo" en la ficha (solo con el área ya guardada).
+        beforeDocumentControls: ['/components/admin/EditInMuseum/EditInMuseum#EditAreaInMuseum'],
+      },
+    },
   },
   hooks: {
     afterChange: [revalidateAfterChange('areas')],
@@ -77,12 +83,20 @@ export const Areas: CollectionConfig = {
     mascotSpotsField,
     { name: 'mascotEnabled', type: 'checkbox', label: 'Bichito habilitado', defaultValue: true },
     {
-      // A-44': control de concurrencia del layout
+      // A-44': control de concurrencia del layout. Solo la mueven el CAS de `saveAreaLayout` y
+      // `bumpLayoutVersion` (SQL directo); el formulario del admin la manda con el valor que tenía al
+      // abrirse, así que una edición del área nunca la cambia (si no, podría volver atrás).
       name: 'layoutVersion',
       type: 'number',
       label: 'Versión del layout',
       defaultValue: 0,
       admin: { readOnly: true, position: 'sidebar' },
+      hooks: {
+        beforeChange: [
+          ({ value, originalDoc, operation }) =>
+            operation === 'update' ? (originalDoc?.layoutVersion ?? value) : value,
+        ],
+      },
     },
   ],
 }

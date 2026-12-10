@@ -93,7 +93,7 @@ Ya existe (S-1). Se agrega `credit` (opcional). El borrado queda bloqueado si el
 
 ## Scripts (P1.T8)
 
-- `pnpm seed:placeholders`: carga los dibujos provisorios (V-09): un objeto visual por categoría (puerta, estante en 3 partes, fondo, bichito) desde `scripts/assets/placeholders/` (WebP/PNG propios o CC0, **sin SVG**), más 2 áreas de ejemplo. Idempotente.
+- `pnpm seed` (antes `seed:placeholders`): carga los dibujos provisorios (V-09): un objeto visual por categoría (puerta, estante en 3 partes, fondo, bichito) desde `scripts/seed/assets/placeholders/` (WebP/PNG propios o CC0, **sin SVG**), más 2 áreas de ejemplo. Idempotente.
 - `pnpm seed:import <dir> [--dry-run]` (A-24): estructura `area/obra/*.jpg` + `obra.yml` validado con zod. Idempotente por slug. Rutas con `path.join`.
 - Los dos usan `context.disableRevalidate` y la Local API.
 
@@ -109,7 +109,7 @@ Ya existe (S-1). Se agrega `credit` (opcional). El borrado queda bloqueado si el
 | AC-cm-06 | A-51: "olvidé mi contraseña" genera un token y con él se cambia la contraseña                                           | `users.int.spec.ts`                                    |
 | AC-cm-07 | A-51: sin sesión no se puede crear un usuario si ya existe uno                                                          | `users.int.spec.ts`                                    |
 | AC-cm-08 | Migraciones aplican sobre una base vacía sin drift                                                                      | CI `migrations`                                        |
-| AC-cm-09 | `seed:placeholders` dos veces seguidas no duplica nada                                                                  | `seed.int.spec.ts`                                     |
+| AC-cm-09 | `pnpm seed` dos veces seguidas no duplica nada (provisorios y sala de demostración)                                     | `seed.int.spec.ts`                                     |
 | AC-cm-10 | `seed:import --dry-run` informa qué crearía sin escribir; un `obra.yml` inválido falla con el archivo y campo           | `import.int.spec.ts`                                   |
 | AC-cm-11 | E2E: el admin está en español y muestra las colecciones agrupadas (Museo, Biblioteca, Ajustes, Sistema)                 | `tests/e2e/admin.e2e.spec.ts`                          |
 | AC-cm-12 | R-14: el listado de áreas del admin oculta las archivadas, salvo que se filtre por Estado (p. ej. `Estado = Archivada`) | `admin-filters.test.ts`, `tests/e2e/admin.e2e.spec.ts` |

@@ -105,7 +105,21 @@ export const Works: CollectionConfig = {
       name: 'shortDescription',
       type: 'textarea',
       label: 'Descripción corta',
-      admin: { description: 'Texto por defecto del estante.' },
+      admin: {
+        description:
+          'Descriptor corto: es el texto de la cartela en la sala (si no entra, se recorta).',
+      },
+    },
+    {
+      // D-16
+      name: 'showAbstract',
+      type: 'checkbox',
+      label: 'Mostrar la descripción corta como resumen en la ficha',
+      defaultValue: false,
+      admin: {
+        description:
+          'Si está marcada, la página de la obra muestra la descripción corta (el texto de la cartela en la sala) como resumen, arriba de la descripción completa.',
+      },
     },
     { name: 'description', type: 'richText', label: 'Descripción' },
     {

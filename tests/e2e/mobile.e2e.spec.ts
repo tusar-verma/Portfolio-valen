@@ -80,7 +80,7 @@ test.describe('mobile', () => {
     expect(tops).toEqual([...tops].sort((a, b) => a - b))
   })
 
-  test('AC-area-15: the works of a series shelf scroll sideways inside it and the page has no horizontal scroll', async ({
+  test('AC-area-15 AC-car-07: the works of a series shelf scroll sideways inside it and the page has no horizontal scroll', async ({
     page,
   }) => {
     await page.goto(`/area/${areas.pintura}`)
@@ -89,13 +89,28 @@ test.describe('mobile', () => {
       cw: document.documentElement.clientWidth,
     }))
     expect(doc.sw).toBeLessThanOrEqual(doc.cw)
-    const scrolls = await page
-      .locator('[data-series] [data-mode="scroll"]')
-      .evaluate((root) =>
-        [...root.querySelectorAll<HTMLElement>('*')].some(
-          (el) => getComputedStyle(el).overflowX === 'auto' && el.scrollWidth > el.clientWidth + 1,
-        ),
+    // D-18: las obras tienen su tamaño propio; la fila se desplaza de costado cuando no entran.
+    // El mundo trae 2 obras que entran: se agrandan (como haría `scale`) para forzar el desborde.
+    const scrolls = await page.locator('[data-series] [data-mode="scroll"]').evaluate((root) => {
+      const row = [...root.querySelectorAll<HTMLElement>('*')].find(
+        (el) => getComputedStyle(el).overflowX === 'auto',
       )
-    expect(scrolls).toBe(true)
+      if (!row) return 'sin fila desplazable'
+      for (const li of row.querySelectorAll<HTMLElement>('[data-shelf-item]')) {
+        li.style.setProperty('--work-rows', '9.75')
+      }
+      return row.scrollWidth > row.clientWidth + 1 ? 'desborda' : 'no desborda'
+    })
+    expect(scrolls).toBe('desborda')
+    // AC-car-07 (D-03): en celular no hay flechas del carrusel (se desliza con el dedo)
+    await page.waitForTimeout(300)
+    for (const arrow of await page.locator('[data-carousel-control]').all()) {
+      await expect(arrow).toBeHidden()
+    }
+    const after = await page.evaluate(() => ({
+      sw: document.documentElement.scrollWidth,
+      cw: document.documentElement.clientWidth,
+    }))
+    expect(after.sw).toBeLessThanOrEqual(after.cw)
   })
 })

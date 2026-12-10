@@ -22,9 +22,9 @@ const toItem = (raw: RawItem): ShelfItem | null => {
 
 /**
  * A-11: `items` solo guarda el ajuste visual. Qué obras hay lo dicen `work` (estante de obra:
- * a lo sumo un item) o `series.works` (estante de serie: un item por miembro, en el orden de
- * la serie). Conserva escala/offset, agrega los que faltan con valores por defecto y descarta
- * los que ya no corresponden. Corre después de validar, así que `work`/`series` ya son coherentes.
+ * a lo sumo un item) o `series.works` (estante de serie: un item por miembro, en el **orden del
+ * estante**; los miembros nuevos van al final, D-14 / AC-dom-16). Conserva escala/offset, agrega
+ * los que faltan con valores por defecto y descarta los que ya no corresponden. Corre después de validar, así que `work`/`series` ya son coherentes.
  * La consulta de la serie lleva `req`: misma transacción.
  */
 export const reconcileShelfItems: CollectionBeforeChangeHook = async ({

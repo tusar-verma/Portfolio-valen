@@ -2,6 +2,10 @@ import type { CollectionConfig } from 'payload'
 
 import { authenticated } from '@/access/authenticated'
 import { readShelves } from '@/access/visibility'
+import {
+  bumpLayoutVersionAfterChange,
+  bumpLayoutVersionAfterDelete,
+} from '@/hooks/shelves/bumpLayoutVersion'
 import { reconcileShelfItems } from '@/hooks/shelves/reconcileItems'
 import { setShelfLabel } from '@/hooks/shelves/setLabel'
 import { validateShelfHook } from '@/hooks/shelves/validateShelf'
@@ -32,8 +36,10 @@ export const Shelves: CollectionConfig = {
   hooks: {
     // El orden importa: primero se valida (el título y los items necesitan una obra o serie existente)
     beforeChange: [validateShelfHook, setShelfLabel, reconcileShelfItems],
-    afterChange: [revalidateAfterChange('shelves')],
-    afterDelete: [revalidateAfterDelete('shelves')],
+    // A-44': toda escritura del layout fuera de saveAreaLayout sube `layoutVersion` del área;
+    // la caché, última (A-15)
+    afterChange: [bumpLayoutVersionAfterChange, revalidateAfterChange('shelves')],
+    afterDelete: [bumpLayoutVersionAfterDelete, revalidateAfterDelete('shelves')],
   },
   fields: [
     {

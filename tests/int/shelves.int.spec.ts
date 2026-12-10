@@ -297,7 +297,7 @@ describe('shelves hooks', () => {
     expect(s.works).toEqual([work.id])
   })
 
-  it('AC-dom-16: A-11 a series shelf keeps one item per series member, in series order, keeping settings', async () => {
+  it('AC-dom-16: A-11 D-14 a series shelf keeps one item per series member, in shelf order, keeping settings', async () => {
     const a = await f.area()
     const [w1, w2, w3] = [
       await f.work('O1', a.id),
@@ -311,7 +311,8 @@ describe('shelves hooks', () => {
       [w1.id, 1, 0, 0],
       [w2.id, 1, 0, 0],
     ])
-    // items a mano: conserva escala/offset de los miembros, descarta los ajenos y reordena
+    // items a mano: conserva escala/offset y el orden del estante, descarta los ajenos y agrega al
+    // final (en el orden de la serie) los miembros que faltan
     const updated = await payload.update({
       collection: 'shelves',
       id: shelf.id,
@@ -323,9 +324,16 @@ describe('shelves hooks', () => {
       },
     })
     expect(updated.items?.map((i) => [rid(i.work), i.scale, i.offsetX, i.offsetY])).toEqual([
-      [w1.id, 1, 0, 0],
       [w2.id, 1.5, 10, -5],
+      [w1.id, 1, 0, 0],
     ])
+    // el orden elegido sobrevive a otro guardado
+    const again = await payload.update({
+      collection: 'shelves',
+      id: shelf.id,
+      data: { maxVisible: 1 },
+    })
+    expect(again.items?.map((i) => rid(i.work))).toEqual([w2.id, w1.id])
   })
 
   it('AC-dom-17: A-11 a work shelf has at most one item, for its own work', async () => {
@@ -344,5 +352,119 @@ describe('shelves hooks', () => {
       ],
     })
     expect(shelf.items?.map((i) => rid(i.work))).toEqual([w.id])
+  })
+
+  describe("AC-save-15: A-44' every layout write outside saveAreaLayout bumps layoutVersion", () => {
+    /** La versión del área, leída de la base. */
+    const version = async (id: number) =>
+      Number((await payload.findByID({ collection: 'areas', id, depth: 0 })).layoutVersion ?? 0)
+
+    it('AC-save-15: creating, moving and deleting a shelf from the admin bumps its area', async () => {
+      const a = await f.area()
+      const work = await f.work('O', a.id)
+      expect(await version(a.id)).toBe(0)
+      const shelf = await f.workShelf(a.id, work.id)
+      expect(await version(a.id)).toBe(1)
+      await payload.update({
+        collection: 'shelves',
+        id: shelf.id,
+        data: { grid: { x: 2, y: 0, w: 6, h: 4 } },
+      })
+      expect(await version(a.id)).toBe(2)
+      await payload.update({ collection: 'shelves', id: shelf.id, data: { maxVisible: null } })
+      // nada del layout cambió: no sube
+      expect(await version(a.id)).toBe(2)
+      await payload.update({
+        collection: 'shelves',
+        id: shelf.id,
+        data: { text: { anchor: 'right', span: 3 } },
+      })
+      expect(await version(a.id)).toBe(3)
+      await payload.update({
+        collection: 'shelves',
+        id: shelf.id,
+        data: { items: [{ work: work.id, scale: 2, offsetX: 5, offsetY: 0 }] },
+      })
+      expect(await version(a.id)).toBe(4)
+      await payload.delete({ collection: 'shelves', id: shelf.id })
+      expect(await version(a.id)).toBe(5)
+    })
+
+    it('AC-save-15: moving a series shelf to another area bumps both areas', async () => {
+      const a1 = await f.area('A1')
+      const a2 = await f.area('A2')
+      const series = await f.series('S')
+      const shelf = await f.seriesShelf(a1.id, series.id)
+      expect([await version(a1.id), await version(a2.id)]).toEqual([1, 0])
+      await payload.update({ collection: 'shelves', id: shelf.id, data: { area: a2.id } })
+      expect([await version(a1.id), await version(a2.id)]).toEqual([2, 1])
+    })
+
+    it('AC-save-15: a title change (only the label) does not bump; a series membership change does', async () => {
+      const a = await f.area()
+      const w1 = await f.work('O1', a.id)
+      const w2 = await f.work('O2', a.id)
+      const series = await f.series('S', { works: [w1.id] })
+      await f.workShelf(a.id, w1.id)
+      await f.seriesShelf(a.id, series.id, { x: 8, y: 0, w: 6, h: 4 })
+      expect(await version(a.id)).toBe(2)
+      await payload.update({ collection: 'works', id: w1.id, data: { title: 'Nuevo título' } })
+      await payload.update({ collection: 'series', id: series.id, data: { title: 'Serie nueva' } })
+      expect(await version(a.id)).toBe(2)
+      // AC-dom-18: reconciliar items al cambiar las obras de la serie sí cuenta (decisión 2)
+      await payload.update({ collection: 'series', id: series.id, data: { works: [w1.id, w2.id] } })
+      expect(await version(a.id)).toBe(3)
+    })
+
+    it('AC-save-15: writes with context.layoutSave (saveAreaLayout) do not bump', async () => {
+      const a = await f.area()
+      const work = await f.work('O', a.id)
+      const shelf = await f.workShelf(a.id, work.id)
+      expect(await version(a.id)).toBe(1)
+      await payload.update({
+        collection: 'shelves',
+        id: shelf.id,
+        data: { grid: { x: 4, y: 0, w: 6, h: 4 } },
+        context: { layoutSave: true },
+      })
+      await payload.delete({ collection: 'shelves', id: shelf.id, context: { layoutSave: true } })
+      expect(await version(a.id)).toBe(1)
+    })
+
+    it("AC-save-15: A-44' saving the area form (stale layoutVersion) never rolls the version back", async () => {
+      const a = await f.area()
+      const work = await f.work('O', a.id)
+      await f.workShelf(a.id, work.id)
+      expect(await version(a.id)).toBe(1)
+      await payload.update({
+        collection: 'areas',
+        id: a.id,
+        data: { name: 'Sala renombrada', layoutVersion: 0 },
+      })
+      expect(await version(a.id)).toBe(1)
+    })
+
+    it('AC-save-15: the bump is part of the write transaction (a failed write does not bump)', async () => {
+      const a = await f.area()
+      const work = await f.work('O', a.id)
+      const shelf = await f.workShelf(a.id, work.id)
+      await f.workShelf(a.id, (await f.work('P', a.id)).id, { x: 12, y: 0, w: 6, h: 4 })
+      const before = await version(a.id)
+      // se pisa con el otro estante: el hook de validación rechaza y nada sube
+      await rejectsWith(
+        payload.update({
+          collection: 'shelves',
+          id: shelf.id,
+          data: { grid: { x: 12, y: 0, w: 6, h: 4 } },
+        }),
+        'GRID_OVERLAP',
+      )
+      expect(await version(a.id)).toBe(before)
+      // la columna se puede leer como número también con SQL (numeric → string en node-postgres)
+      const res = (await payload.db.drizzle.execute(
+        sql`SELECT layout_version FROM areas WHERE id = ${a.id}`,
+      )) as unknown as { rows: { layout_version: string }[] }
+      expect(Number(res.rows[0].layout_version)).toBe(before)
+    })
   })
 })

@@ -331,9 +331,13 @@ export interface Work {
   materials?: string | null;
   dimensions?: string | null;
   /**
-   * Texto por defecto del estante.
+   * Descriptor corto: es el texto de la cartela en la sala (si no entra, se recorta).
    */
   shortDescription?: string | null;
+  /**
+   * Si está marcada, la página de la obra muestra la descripción corta (el texto de la cartela en la sala) como resumen, arriba de la descripción completa.
+   */
+  showAbstract?: boolean | null;
   description?: {
     root: {
       type: string;
@@ -660,6 +664,7 @@ export interface WorksSelect<T extends boolean = true> {
   materials?: T;
   dimensions?: T;
   shortDescription?: T;
+  showAbstract?: T;
   description?: T;
   tags?: T;
   series?: T;
@@ -939,6 +944,19 @@ export interface Site {
     description?: string | null;
     image?: (number | null) | Media;
   };
+  /**
+   * Protegen el guardado del modo edición: un pedido que se pasa se rechaza con el motivo.
+   */
+  limits?: {
+    /**
+     * Cuántos estantes puede tener una sala en un guardado. Entre 1 y 1000; vacío = 300.
+     */
+    maxShelvesPerArea?: number | null;
+    /**
+     * Cuántas obras (items) puede tener un estante en un guardado. Entre 1 y 1000; vacío = 500.
+     */
+    maxItemsPerShelf?: number | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1128,6 +1146,12 @@ export interface SiteSelect<T extends boolean = true> {
     | {
         description?: T;
         image?: T;
+      };
+  limits?:
+    | T
+    | {
+        maxShelvesPerArea?: T;
+        maxItemsPerShelf?: T;
       };
   updatedAt?: T;
   createdAt?: T;

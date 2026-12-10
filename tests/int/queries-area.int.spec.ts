@@ -125,11 +125,12 @@ describe('loadArea', () => {
     const r = await loadArea(payload, { slug: a.slug as string })
     const view = r.data?.shelves[0]
     if (view?.kind !== 'series') throw new Error('expected series shelf')
-    expect(view.works.map((w) => w.title)).toEqual(['O1', 'O2', 'O3'])
+    // AC-dom-13: el orden es el del estante (O2 estaba en items); las demás, al final en orden de serie
+    expect(view.works.map((w) => w.title)).toEqual(['O2', 'O1', 'O3'])
     expect(view.total).toBe(5)
     expect(view.hasMore).toBe(true)
-    expect(view.works[1]).toMatchObject({ scale: 1.5, offsetX: 4, offsetY: -2 })
-    expect(view.works[0]).toMatchObject({ scale: 1, offsetX: 0, offsetY: 0 })
+    expect(view.works[0]).toMatchObject({ scale: 1.5, offsetX: 4, offsetY: -2 })
+    expect(view.works[1]).toMatchObject({ scale: 1, offsetX: 0, offsetY: 0 })
   })
 
   it('AC-area-07 D-03: shelves come in reading order; tags include area, list, works, visuals and media', async () => {

@@ -13,6 +13,7 @@ Portfolio artístico con forma de museo interactivo. **Next.js 16 + Payload CMS 
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `pnpm db:up` / `pnpm db:test:up`              | Postgres local (:5434 dev, :5433 test, tmpfs)                                                    |
 | `pnpm dev`                                    | App en http://localhost:3000 (admin en `/admin`)                                                 |
+| `pnpm seed`                                   | Datos de ejemplo: provisorios + sala "Pruebas" (preview: `docs/setup/environment.md` §5)         |
 | `pnpm lint` · `pnpm typecheck`                | Calidad estática                                                                                 |
 | `pnpm test:unit`                              | Dominio y lib (`src/**/*.test.ts`), sin DB                                                       |
 | `pnpm test:comp`                              | Componentes (`src/**/*.test.tsx`, jsdom)                                                         |
@@ -26,6 +27,21 @@ Portfolio artístico con forma de museo interactivo. **Next.js 16 + Payload CMS 
 | `pnpm vercel-build`                           | Lo que corre Vercel: `migrate:prod` (URL sin pooling) + `build`                                  |
 
 Requiere **Node ≥ 26.13.1** (`.nvmrc`; con fnm: `fnm use`) y Docker Desktop.
+
+### Correr tests mientras se trabaja (obligatorio para agentes)
+
+La suite completa (sobre todo E2E) tarda mucho. **Mientras se itera, correr solo lo afectado; la suite completa, una sola vez al final**, antes de reportar.
+
+| Comando                                     | Cuándo                                                                                                                     |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm test:unit <archivo o carpeta>`        | Un test puntual (también `test:comp` / `test:int`; filtro por nombre con `-t "AC-edit"`)                                   |
+| `pnpm test:related <src/...> --project <p>` | Los tests que importan los archivos tocados (`unit`, `comp` o `int`)                                                       |
+| `pnpm test:changed`                         | Vitest de todo lo afectado por los cambios sin commitear (todos los proyectos; int usa DB)                                 |
+| `pnpm test:e2e <spec> --project=desktop`    | Un spec E2E puntual, solo escritorio (los de `a11y`/`theme`/`empty`/`live` van en su proyecto `serial-*`, con `--no-deps`) |
+| `pnpm test:e2e:changed`                     | Solo los specs E2E modificados (no sigue dependencias del código de la app)                                                |
+| `pnpm test:e2e:failed`                      | Volver a correr solo los E2E que fallaron la última vez                                                                    |
+
+Al final: `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` (sanidad). Si algo falla, iterar con `test:e2e:failed` y repetir la suite completa una vez más.
 
 ## Mapa del repo
 

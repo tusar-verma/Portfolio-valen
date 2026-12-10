@@ -159,115 +159,26 @@ Además: mover `ideas.md` a `docs/design.md` en P0.T2, y copiar este plan a `doc
 
 **Entregable:** el artista mueve, redimensiona y quita estantes, ajusta obras y textos, usa deshacer/rehacer, guarda de forma atómica y recibe aviso de conflicto.
 
-- **P3.T1 Specs.** `edit-mode`, `layout-save`.
+- **P3.T1 Specs.** `edit-mode`, `layout-save` (aprobadas 2026-12-08), `shelf-carousel` (D-17); se tocan `domain-rules` (AC-dom-13/16/18), `page-work` (resumen, D-16) y `design.md` §13 (D-16, D-17).
 - **P3.T2 Auth.**
   - `src/server/auth.ts` `requireEditor()` (`payload.auth({headers})`); toda acción lo llama primero.
   - Rutas `editar/entrar` y `editar/salir` (draftMode).
   - Link "Editar en el museo" en el admin.
   - Tests: toda acción sin sesión responde `UNAUTHORIZED`.
+  - _Precisado por las specs (2026-12-08):_ `editorFromHeaders`/`getEditor`/`requireEditor`; `safeReturnPath`; "Salir" por `POST` (formulario, no `<Link>`); botones del admin con `beforeDocumentControls` (Areas) y `afterNavLinks` + `pnpm generate:importmap`. Rama de edición en `/area/[slug]` (`draftMode()` dentro del `<Suspense>`) y `loadAreaEditState` + `projectShelf` compartida con `loadArea`.
+  - _Estado (2026-12-08):_ **hecho** `auth.ts` (`editorFromHeaders`/`getEditor`/`requireEditor`, `ActionError` `UNAUTHORIZED`), `safeReturnPath`, `/editar/entrar` y `/editar/salir`, botones del admin (AC-edit-01…04, AC-save-02; `docs/implementation/auth.md`). **Pasa a P3.T3/T4:** la rama de edición en `/area/[slug]`, `loadAreaEditState` + `projectShelf` (AC-edit-09) y la `EditBar` con "Salir" / "Tu sesión venció" (AC-edit-06). "Toda acción sin sesión responde `UNAUTHORIZED`" se prueba con cada acción (la primera, `saveAreaLayout`, en P3.T5: AC-save-01).
 - **P3.T3 Capa de edición** (`src/components/editor`): `EditModeProvider` (reducer de historial), `EditBar`, guarda de cambios sin guardar, badges "no publicado", bloqueo por debajo de 1024 px (D-15).
-- **P3.T4 `GridEditor`.** react-grid-layout 2.4.x (`useContainerWidth`, `noCompactor`, `preventCollision`), mismos `<Shelf>`, manijas del texto, `ItemAdjuster` (offset con arrastre de Motion, escala de 0.2 a 3), selector de `maxVisible` y de qué obras se muestran (D-14).
+  - _Estado (2026-12-08):_ **hecho** rama de edición en `/area/[slug]` (`draftMode()` → `getEditor()` → `loadAreaEditState`), `projectShelf` compartido (AC-edit-09), `EditModeProvider` (historial de 100, validación con el dominio, `dirty` por `layoutDiff`, borrador local), `EditBar`, `UnsavedGuard`, badges y "Ver como visitante", D-15, teclado; el editor carga diferido (`EditorEntry`) y el visitante no lo baja (AC-edit-05…07, 09…16, 22, 23, 42; `docs/implementation/editor.md`). **Pasa a P3.T4:** `editorRegistry` (AC-edit-44), arrastre/redimensión con el mouse, panel del estante. **A P3.T5:** `onSave` real y diálogo de conflicto.
+- **P3.T4 `GridEditor`.** Antes, la grilla pública pasa a filas fijas con la cartela recortada (D-16, `ShelfGrid.module.css`); el editor avisa cuando el texto no entra. Después, react-grid-layout 2.4.x (`useContainerWidth`, `noCompactor`, `preventCollision`), mismos `<Shelf>`, manijas del texto, `ItemAdjuster` (offset con arrastre de Motion, escala de 0.2 a 3), selector de `maxVisible` y de qué obras se muestran (D-14).
+  - _Estado (2026-12-08):_ **hecho** D-18 (`work-size.ts`, obra de alto propio en filas, AC-dom-66/67), filas fijas y cartela recortada (D-16), `GridEditor` con react-grid-layout 2.4 (arrastre/redimensión validados por el dominio, cartelas ancladas acompañan, libres con caja propia), `ItemAdjuster`, `ShelfPanel` (tipo, cartela, obras, `SeriesControls`, quitar), `editorRegistry`, avisos medidos y `reconcileItems` en orden del estante (AC-edit-20…23, 30…32, 34…36, 44; `docs/implementation/editor.md`). **Pasa a P3.T7:** el carrusel por desborde.
 - **P3.T5 `saveAreaLayout(areaId, expectedVersion, shelves[])`.** Pasos: validar con el dominio → transacción → compare-and-swap → aplicar el diff con `req` → commit → `updateTag`.
   - Tests primero: rollback ante una violación a mitad de lote; `CONFLICT` con versión vieja; R-11.
-- **P3.T6 E2E.** Editar → guardar → visible como visitante; F-06; conflicto entre dos pestañas; paridad de capturas entre edición y público.
-
-## Fase 4: flujos de contenido en el lugar (F-01…F-09)
-
-**Entregable:** crear, ubicar, archivar y restaurar sin código.
-
-- **P4.T1** Specs `flow-F-xx`.
-- **P4.T2** `src/lib/upload.ts` según el resultado de S-1: múltiples archivos, progreso, validación de tipo y tamaño (A-23).
-- **P4.T3 Acciones** (`src/server/actions/content.ts`), tests primero:
-
-| Acción              | Flujo / regla |
-| ------------------- | ------------- |
-| `createWorkAt`      | F-01          |
-| `createSeriesAt`    | F-02          |
-| `placeSeries`       | F-05          |
-| `placeWork`         | F-03/F-08     |
-| `updateSeriesWorks` | F-04          |
-| `archiveWork`       | F-07          |
-| `restoreWork`       | F-08          |
-
-- **P4.T4 UI.** "+ acá", `WorkQuickForm` ("Más datos" lleva al admin), `SeriesQuickForm`, `SeriesWorksEditor` (Reorder de Motion). Los formularios rápidos se desactivan si el layout tiene cambios sin guardar.
-- **P4.T5 E2E.** Crear obra, series, archivar y restaurar (respeta `showInStorage`).
-
-## Fase 5: editor de escenas, sala principal y bichito
-
-**Entregable:** F-10, F-13, F-14 y el bichito vivo.
-
-- **P5.T1** Specs `scenes` y `mascot`.
-- **P5.T2 `SceneEditor`.** Arrastre en %, capas y z. Acciones `saveHallLayout` (compare-and-swap con `Hall.layoutVersion`, posiciones de las áreas y del depósito) y `saveEntranceScene`. Las áreas nuevas caen en un hueco libre.
-- **P5.T3** Editor de escondites (F-14, D-08).
-- **P5.T4 Bichito.**
-  - `src/domain/mascot.ts`: planificador con RNG y reloj inyectados (D-08, D-10), TDD.
-  - `Mascot.tsx`: solo escondites visibles (IntersectionObserver); clic → `flee` (D-09).
-  - Audio solo después de la primera interacción, con silencio persistente (D-11).
-  - Tests con temporizadores simulados.
-- **P5.T5** E2E de la sala principal y del bichito.
-
-## Fase 6: admin a medida y mantenimiento
-
-Depende de la Fase 1. T2 depende de P3.T2. Puede correr en paralelo a las fases 2 a 5.
-
-- **P6.T1 Vistas del admin.** `/admin/sin-ubicar` (R-11), medios sin usar, objetos visuales sin usar, con banners de conteo. Correr `generate:importmap`.
-- **P6.T2 Zona de peligro** con confirmación tipeada: `hardDeleteWork` (R-13) y `hardDeleteArea` (R-15, mover o borrar obras). Integración + E2E.
-- **P6.T3** Panel de usos del objeto visual (R-18).
-- **P6.T4** Botones "Ver en el museo" y "Agregar a su sala" (F-03).
-- **P6.T5 Scripts.**
-  - `convert:frames <dir>` (sharp animado; alternativa `img2webp`).
-  - `cleanup:orphans [--apply]` (simulación por defecto; incluye claves de R2 sin documento).
-  - `backup:db`: `pg_dump` semanal a R2 con un GitHub Action.
-
-## Fase 7: pulido y lanzamiento
-
-- **P7.T1** Bisagra de puerta (V-03), inclinación de cuadros, hover (V-06), View Transitions, auditoría de movimiento reducido.
-- **P7.T2** Carga diferida, precarga de estados hover, presupuesto de peso en el celular, sitemap y robots.
-- **P7.T3** `docs/artist-guide.md` (§9.5 de `ideas.md` + capturas) y una sesión de recorrido con el artista.
-- **P7.T4** Subdominio de medios, CORS de producción, revisión final de ADRs, tag `v1.0.0`.
-
-## Dependencias y paralelismo
-
-```
-P0 ─► P1 ─┬─► P2 ─► P3 ─► P4 ─► P5 ─► P7
-          └─► P6 (T2 espera P3.T2) ─────► P7
-```
-
-**Se puede paralelizar con subagentes:**
-
-- archivos de P1.T2;
-- P1.T3 en paralelo con P1.T8;
-- componentes de P2.T3;
-- acciones y UI de P4, una vez fijadas las firmas en la spec;
-- P5.T2 en paralelo con P5.T4;
-- toda la Fase 6.
-
-**Cuellos de botella seriales:** `payload.config.ts`, migraciones, `generate:types`. Un solo dueño por fase.
-
-## Riesgos principales
-
-| Riesgo                                      | Mitigación                                                        |
-| ------------------------------------------- | ----------------------------------------------------------------- |
-| Sin tamaños tras la subida directa en v3    | S-1 + fallback con `afterChange` y sharp                          |
-| Docs de v4 usados por error                 | Versiones fijadas + regla en `CLAUDE.md` + ADR-0001               |
-| Node 22.21                                  | P0.T1                                                             |
-| Checksum o CORS de R2                       | S-1 sobre R2 real; `WHEN_REQUIRED`                                |
-| Memoria y tiempo de sharp en Vercel         | Medido en S-1; aviso por encima de 25 MB                          |
-| Editor distinto del sitio público           | Mismos `<Shelf>` + E2E de paridad                                 |
-| Caché vieja o revalidación antes del commit | Etiquetas después del commit; `updateTag`; modo edición sin caché |
-| Desvío de migraciones                       | Job `migrations` en CI; nunca push a Neon                         |
-| Hooks fuera de la transacción               | Pasar `req` siempre; tests de rollback                            |
-| Windows (Docker, CRLF, rutas)               | WSL2, `.gitattributes`, `path.join`, CI en Ubuntu                 |
-
-## Verificación final (de punta a punta)
-
-- [ ] `pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test:comp && pnpm test:int && pnpm test:e2e` en verde, y `pnpm trace` sin R-xx sin test ni F-xx sin spec.
-- [ ] Clon limpio en Windows: `pnpm i && pnpm db:up && pnpm dev && pnpm seed:placeholders` muestra un museo funcional.
-- [ ] Producción: el recorrido completo, incluidas las flechas con `?serie=`, en escritorio y en un celular real.
-- [ ] Sin sesión: no hay UI de edición; las acciones responden `UNAUTHORIZED`; borradores y áreas deshabilitadas dan 404, salvo la excepción de R-17.
-- [ ] Con sesión: guardado atómico, aviso de conflicto, deshacer/rehacer, confirmación al salir con cambios. Por debajo de 1024 px se bloquea la edición.
-- [ ] F-01…F-14 hechos en producción sin código. F-11 se refleja en todo el sitio sin deploy.
-- [ ] Una foto de 20 MB genera 4 tamaños WebP; un WebP animado de 2 MB conserva sus cuadros.
-- [ ] El borrado definitivo pide escribir el título; los medios compartidos sobreviven; R-18 bloquea con la lista de usos.
-- [ ] Con movimiento reducido no hay parallax y se ven los posters. El audio del bichito espera la primera interacción y el silencio persiste.
-- [ ] La sala pesa < 1,5 MB en la primera carga; accesibilidad ≥ 95. Backup semanal activo. Guía del artista revisada con él.
+  - _Estado (2026-12-09):_ **hecho** acción `saveAreaLayout` (`src/server/actions/layout.ts`) + core (`src/server/layout/`: zod estricto, CAS en la conexión de la transacción, validación completa, diff con `req`, `alreadySaved`, `CONFLICT`), `bumpLayoutVersion` en `shelves` (y `Areas.layoutVersion` protegido del formulario), `site.limits` + `src/lib/limits.ts` + migración `site_limits` (aditiva), `updateTag('area:{id}')` tras el commit; cliente: Guardar/Ctrl+S, `ConflictDialog` ("Recargar la sala" · "Cancelar"), mensaje con lo que quedó sin ubicar (AC-save-01, 03…19; `docs/implementation/layout-save.md`). Adelanta de P3.T6 los e2e de guardar → visitante (AC-edit-40), F-06 (AC-edit-33) y conflicto entre pestañas (AC-edit-41): `tests/e2e/edit-flow.e2e.spec.ts`, `edit-conflict.e2e.spec.ts`. Desvío: la entrada acepta corrimientos de ±`OFFSET_LIMIT` (decisión 12 de `edit-mode.md`), no ±100.
+  - _Precisado por `layout-save.md` (2026-12-08):_ el orden real es forma (zod) → transacción → **CAS primero** (SQL `UPDATE … WHERE layout_version = $expected` en la conexión de la transacción, que bloquea la fila) → validar el layout completo con el dominio → aplicar el diff → commit → `updateTag`. Se agregan: código `CONFLICT` en `DomainErrorCode`; hook `bumpLayoutVersion` en `shelves` (toda escritura de layout fuera de la acción sube la versión); reintento idempotente (`alreadySaved`). `reconcileItems` conserva el orden del estante y agrega al final las obras nuevas (decidido 2026-12-08; cambian AC-dom-13/16/18, ver `domain-rules.md`). Límites configurables en el global `site` (grupo `limits`) con defaults y rangos en `src/lib/limits.ts` + migración.
+- **P3.T6 E2E.** Editar → guardar → visible como visitante; F-06; conflicto entre dos pestañas; paridad de capturas entre edición y público. Incluye `draft.e2e` (AC-pub-19, pendiente de la Fase 2) y el chequeo de que el visitante no descarga el código del editor.
+  - _Estado (2026-12-09):_ **hecho** (el avance del carrusel se cerró con P3.T7): `tests/e2e/edit-parity.e2e.spec.ts` (AC-edit-24, AC-edit-34: cajas de estantes, cartelas y obras ±1 px a 1280 y 1440 px), `tests/e2e/draft.e2e.spec.ts` (AC-edit-08, AC-pub-19) y lo adelantado en P3.T5 (AC-edit-40, AC-edit-33, AC-edit-41; AC-edit-07 en `budget.e2e`). La paridad encontró un bug real: la cartela con `box-sizing: content-box` crecía por su relleno (9,75 px de más en edición a 1280 px, y 16 px de ancho de más en público); arreglo en `ShelfGrid.module.css` (`docs/implementation/editor.md`, "P3.T6").
+- **P3.T7 Carrusel de estante de serie (D-17 reescrita por D-18, `shelf-carousel.md`).** Carrusel **por desborde** y solo con CSS: en escritorio la fila de un estante de serie es `overflow-x: auto` (sin `scroll-snap` desde el 2026-12-09), con márgenes automáticos (reparto parejo sin cortar el principio) y `--row-headroom` para que las obras altas sigan sobresaliendo; `ShelfCarouselControls` (cliente) dibuja las flechas solo si `scrollWidth > clientWidth` y avanza una página visible. Ya **no** depende de los límites de P3.T5 (`shelfMaxWorks` se eliminó). Va **antes de P3.T6**: la paridad de capturas tiene que incluirlo.
+  - _Estado (2026-12-09):_ **hecho** `ShelfFrame` (fila `overflow-x: auto` + `scroll-snap` solo en escritorio, `--row-headroom` / `--row-footroom`), `ShelfCarouselControls` + `ShelfCarouselLayer` (flechas, `aria-roledescription`, movimiento reducido), flechas del editor fuera del contenido `inert`, `availableRows` y `sinkRows` en `work-size.ts` (AC-car-01…09; `docs/implementation/components.md`, `editor.md`). Completa el avance del carrusel de P3.T6 (`edit-parity.e2e`) y suma `tests/e2e/carousel.e2e.spec.ts`.
+  - _Largo automático (2026-12-09, bug del dueño):_ mover una obra de un carrusel traía todas a la página visible (el área era la caja visible y `FIT_ITEMS` corría las de fuera de la vista). Ahora el área a lo ancho es la **pista** del carrusel (sin final; arrastrar contra el borde desplaza la fila y alarga la pista), sin `scroll-snap`; flechas a la altura de la tabla y barra fina del tema (AC-car-10…13; `tests/e2e/edit-carousel.e2e.spec.ts`; `docs/implementation/editor.md`, `components.md`).
+- **P3.T8 Resumen en la ficha (D-16, `page-work.md`).** Casilla `Work.showAbstract` + migración; `loadWork` y `WorkPage` muestran `shortDescription` como resumen; ayuda nueva de `shortDescription` en el admin. Es chico (un campo y unas líneas), por eso entra en la Fase 3.
+  - _Estado (2026-12-09):_ **hecho** `Work.showAbstract` (+ migración aditiva `work_show_abstract`), `loadWork` lo devuelve, `WorkPage` muestra el resumen arriba de la descripción; AC-work-15 (`WorkPage.test`, `queries-work.int`).

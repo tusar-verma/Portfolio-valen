@@ -1,0 +1,89 @@
+/*
+ * Andamiaje del modo edición sobre la sala pública: el estante enfocable/seleccionable, sus badges
+ * y el aviso de sala cerrada. La celda del estante (y por lo tanto la grilla) es la de `ShelfGrid`:
+ * esto solo llena la celda, no la mueve (paridad, A-43).
+ */
+.room {
+  outline: none;
+}
+
+.shelf {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-plaque);
+  outline: 1px dashed color-mix(in srgb, var(--ctx-muted) 70%, transparent);
+  outline-offset: -1px;
+  cursor: pointer;
+}
+
+.shelf:hover {
+  outline-color: var(--ctx-link);
+}
+
+.shelf:focus-visible {
+  outline: var(--focus-width) solid var(--ctx-link);
+  outline-offset: 2px;
+}
+
+/* Seleccionado: contorno con --focus-width y --ctx-link (spec, Selección). */
+.shelf[data-selected] {
+  outline: var(--focus-width) solid var(--ctx-link);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 calc(var(--focus-width) * 2)
+    color-mix(in srgb, var(--ctx-link) 25%, transparent);
+}
+
+.content {
+  width: 100%;
+  height: 100%;
+}
+
+/* D-17: las flechas del carrusel de adentro serían inertes; el estante dibuja las suyas afuera. */
+.content :global([data-carousel-layer]) {
+  display: none;
+}
+
+/* Badges del estante: estado (R-16) y avisos medidos (D-16, D-18). */
+.shelfBadges {
+  position: absolute;
+  top: var(--space-1);
+  left: var(--space-1);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  pointer-events: none;
+}
+
+.shelfBadges:empty {
+  display: none;
+}
+
+/* D-18: una obra pisa otro estante o una cartela (aviso, no bloquea). */
+.shelf[data-overhang] {
+  outline-color: var(--ctx-accent);
+}
+
+.workBadge {
+  position: absolute;
+  z-index: 2;
+  margin: var(--space-1);
+  pointer-events: none;
+}
+
+.banner {
+  display: block;
+  max-width: 40rem;
+  margin: 0 0 var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-left: var(--focus-width) solid var(--ctx-accent);
+  font-family: var(--font-text);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shelf {
+    transition: outline-color var(--dur-fast);
+  }
+}

@@ -24,6 +24,7 @@ function data(over: Partial<WorkData> = {}): WorkData {
     materials: null,
     dimensions: '60 × 45 cm',
     shortDescription: 'Corta',
+    showAbstract: false,
     description: null,
     series: [{ id: 9, title: 'Estudios', slug: 'estudios', status: 'published' }],
     ...over,
@@ -36,6 +37,65 @@ describe('WorkPage', () => {
     expect(screen.getByText('Óleo')).toBeTruthy()
     expect(screen.getByText('marzo de 2024')).toBeTruthy()
     expect(container.textContent?.toLowerCase()).not.toContain('etiqueta')
+  })
+
+  it('AC-work-15 D-16: with showAbstract and shortDescription the plaque shows the abstract above the description', () => {
+    const { container } = render(
+      <WorkPage
+        work={data({
+          showAbstract: true,
+          shortDescription: 'Un resumen',
+          description: {
+            root: {
+              type: 'root',
+              version: 1,
+              direction: null,
+              format: '',
+              indent: 0,
+              children: [
+                {
+                  type: 'paragraph',
+                  version: 1,
+                  direction: null,
+                  format: '',
+                  indent: 0,
+                  textFormat: 0,
+                  children: [
+                    {
+                      type: 'text',
+                      version: 1,
+                      text: 'Completa',
+                      format: 0,
+                      detail: 0,
+                      mode: 'normal',
+                      style: '',
+                    },
+                  ],
+                },
+              ],
+            },
+          } as unknown as WorkData['description'],
+        })}
+      />,
+    )
+    const abs = container.querySelector('[data-work-abstract]')!
+    expect(abs.textContent).toBe('Un resumen')
+    expect(screen.getByText('Completa')).toBeTruthy()
+    expect(
+      abs.compareDocumentPosition(screen.getByText('Completa')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it('AC-work-15 D-16: no abstract without the checkbox, or without text; no duplicated text', () => {
+    const { container, rerender } = render(<WorkPage work={data({ showAbstract: false })} />)
+    expect(container.querySelector('[data-work-abstract]')).toBeNull()
+    rerender(<WorkPage work={data({ showAbstract: true, shortDescription: '  ' })} />)
+    expect(container.querySelector('[data-work-abstract]')).toBeNull()
+    rerender(<WorkPage work={data({ showAbstract: true, shortDescription: null })} />)
+    expect(container.querySelector('[data-work-abstract]')).toBeNull()
+    // sin descripción completa, el resumen no se repite como descripción
+    rerender(<WorkPage work={data({ showAbstract: true, shortDescription: 'Único' })} />)
+    expect(screen.getAllByText('Único')).toHaveLength(1)
   })
 
   it('AC-work-08: "Ver su sala" only when the area can be linked (R-17)', () => {

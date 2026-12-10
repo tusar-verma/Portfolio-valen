@@ -6,6 +6,8 @@ import * as migration_20261204_162828_shelves_kind_check from './20261204_162828
 import * as migration_20261204_165432_users_accounts from './20261204_165432_users_accounts';
 import * as migration_20261204_210134_theme_global from './20261204_210134_theme_global';
 import * as migration_20261204_221119_media_poster from './20261204_221119_media_poster';
+import * as migration_20261209_154608_site_limits from './20261209_154608_site_limits';
+import * as migration_20261209_200220_work_show_abstract from './20261209_200220_work_show_abstract';
 
 export const migrations = [
   {
@@ -46,6 +48,16 @@ export const migrations = [
   {
     up: migration_20261204_221119_media_poster.up,
     down: migration_20261204_221119_media_poster.down,
-    name: '20261204_221119_media_poster'
+    name: '20261204_221119_media_poster',
+  },
+  {
+    up: migration_20261209_154608_site_limits.up,
+    down: migration_20261209_154608_site_limits.down,
+    name: '20261209_154608_site_limits',
+  },
+  {
+    up: migration_20261209_200220_work_show_abstract.up,
+    down: migration_20261209_200220_work_show_abstract.down,
+    name: '20261209_200220_work_show_abstract'
   },
 ];

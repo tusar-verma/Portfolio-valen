@@ -1,0 +1,25 @@
+/* Diálogo "Tenés cambios sin guardar" (cartela modal, solo tokens del tema). */
+.dialog {
+  max-width: 28rem;
+  padding: var(--space-5);
+  border: 0;
+  font-family: var(--font-text);
+}
+
+.dialog::backdrop {
+  background-color: color-mix(in srgb, var(--shadow-color) 55%, transparent);
+}
+
+.title {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}

@@ -30,13 +30,27 @@ describe('series', () => {
     expect(visibleWorksOfSeries(series, [w(1), w(2)])).toEqual([2, 1])
   })
 
-  it('AC-dom-13 A-11: reconcileItems keeps settings, adds new with defaults, drops absent', () => {
+  it('AC-dom-13 A-11 D-14: reconcileItems keeps the shelf order and settings, appends new members, drops absent', () => {
     const items = [item(5, 2, 10, -3), item(1, 0.5, 1, 1), item(7, 3, 0, 0)]
+    // 5 y 1 conservan el orden del estante; 2 (nueva) va al final; 7 (ya no es miembro) sale
     expect(reconcileItems([1, 2, 5], items)).toEqual([
+      item(5, 2, 10, -3),
       item(1, 0.5, 1, 1),
       item(2, 1, 0, 0),
-      item(5, 2, 10, -3),
     ])
+  })
+
+  it('AC-dom-13 D-14: several new members are appended in the order received (the series order)', () => {
+    expect(reconcileItems([9, 3, 4, 8], [item(4), item(3)])).toEqual([
+      item(4),
+      item(3),
+      item(9),
+      item(8),
+    ])
+  })
+
+  it('AC-dom-13: a repeated item keeps only its first appearance', () => {
+    expect(reconcileItems([1, 2], [item(2, 2), item(1), item(2, 3)])).toEqual([item(2, 2), item(1)])
   })
 
   it('A-11: reconcileItems with no items creates defaults in series order', () => {

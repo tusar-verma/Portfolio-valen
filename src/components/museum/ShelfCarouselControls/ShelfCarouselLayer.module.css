@@ -1,0 +1,35 @@
+/*
+ * Capa de las flechas del carrusel (D-17): cubre el estante, no recibe el puntero (solo los botones)
+ * y queda por encima de la capa de manijas del `ItemAdjuster` (`z-index: 3`). `--shelf-rows` y
+ * `--support-y` los pone el componente.
+ *
+ * AC-car-12 (pedido del dueño, 2026-12-09): las flechas van **a la altura de la tabla**, en sus
+ * puntas: en la franja que queda debajo de la línea de apoyo (`--plank-zone`, la parte de la pista
+ * del estante por debajo de donde se apoyan las obras), nunca en el área de las obras. Es un
+ * contenedor de tamaño para medir esa franja con `cqh` (alto del estante). La flecha mide lo que la
+ * franja, entre 24 px (blanco mínimo) y 2,25rem; si la franja es más baja que 24 px, la flecha
+ * arranca en la línea de apoyo y sobresale por abajo del estante (nunca hacia las obras).
+ */
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  container-type: size;
+  --track-share: 0.3;
+  --plank-zone: calc(var(--track-share) * (100 - var(--support-y)) * 1cqh);
+  --arrow-size: clamp(24px, var(--plank-zone), 2.25rem);
+  --arrow-top: calc(
+    100cqh - var(--plank-zone) + max(0px, (var(--plank-zone) - var(--arrow-size)) / 2)
+  );
+}
+
+.layer > * {
+  pointer-events: auto;
+}
+
+/* Con "ver toda la serie (N)" abajo a la derecha (D-14), "siguientes" va al lado de "anteriores". */
+.layer[data-more] :global([data-carousel-control='next']) {
+  right: auto;
+  left: calc(var(--space-2) * 2 + var(--arrow-size));
+}
