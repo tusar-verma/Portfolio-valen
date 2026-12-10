@@ -64,7 +64,7 @@ describe('placing mode (PlacingBanner, F-03 / F-08)', () => {
     // el fantasma con el tamaño de la obra y su nombre
     fireEvent.mouseMove(canvas(container), at(20, 12))
     expect(ghost(container)?.dataset.addGhost).toBe('17,10,6,4')
-    expect(ghost(container)?.textContent).toBe('Ubicar «Mar» acá')
+    expect(ghost(container)?.textContent).toBe('Ubicar «Mar» aquí')
     // un lugar inválido no hace nada
     fireEvent.click(canvas(container), at(3, 10))
     expect(api.placeWork).not.toHaveBeenCalled()

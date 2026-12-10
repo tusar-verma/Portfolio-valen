@@ -75,7 +75,13 @@ export interface MediaView {
   poster: MediaSizeView | null
 }
 
+// `prefix` y `_objectKey` hacen falta aunque no se usen: el afterRead de storage-s3 rearma cada URL
+// con la carpeta del objeto (`prefix/_objectKey/archivo`). Las subidas desde el navegador
+// (clientUploads, P4.T2) guardan el archivo en una carpeta `_objectKey`; sin estos campos en el
+// `select`, la URL sale sin la carpeta y la imagen da 404 en R2.
 const MEDIA_SELECT = {
+  prefix: true,
+  _objectKey: true,
   alt: true,
   credit: true,
   url: true,

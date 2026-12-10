@@ -27,7 +27,7 @@ import styles from './AddHere.module.css'
 
 export interface GhostConfig {
   size: Size
-  /** Lo que dice el fantasma ("+ acá", "Ubicar «X» acá"). */
+  /** Lo que dice el fantasma ("Agregar aquí", "Ubicar «X» aquí"; pedido del dueño 2026-12-10). */
   label: string
   /** Celdas ocupadas de la sala (estantes y cartelas dibujadas). */
   occupied: GridRect[]
@@ -117,7 +117,7 @@ export function useAddGhost(config: GhostConfig | undefined, width: number, rowH
     const ghost = ghostAt(cell, config.size, config.occupied)
     node = (
       <GhostBox grid={ghost.grid} width={width} invalid={!ghost.valid}>
-        {ghost.valid ? config.label : 'No entra acá'}
+        {ghost.valid ? config.label : 'No entra aquí'}
       </GhostBox>
     )
   }

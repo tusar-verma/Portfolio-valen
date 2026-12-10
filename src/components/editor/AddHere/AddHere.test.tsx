@@ -59,7 +59,7 @@ describe('"+ acá" (AddHere, decision 2)', () => {
     // centrado en la celda del puntero: x = 20 − 3, y = 12 − 2
     expect(ghost(container)?.dataset.addGhost).toBe('17,10,6,4')
     expect(ghost(container)?.hasAttribute('data-invalid')).toBe(false)
-    expect(ghost(container)?.textContent).toBe('+ acá')
+    expect(ghost(container)?.textContent).toBe('Agregar aquí')
     // la cartela debajo (2 filas)
     expect(ghost(container)?.parentElement?.children).toHaveLength(2)
     hover(container, 21, 12)
@@ -73,7 +73,7 @@ describe('"+ acá" (AddHere, decision 2)', () => {
     // (0,8) es el estante de la serie
     hover(container, 3, 10)
     expect(ghost(container)?.hasAttribute('data-invalid')).toBe(true)
-    expect(ghost(container)?.textContent).toBe('No entra acá')
+    expect(ghost(container)?.textContent).toBe('No entra aquí')
     clickCell(container, 3, 10)
     expect(menu()).toBeNull()
     // sobre un estante no hay fantasma

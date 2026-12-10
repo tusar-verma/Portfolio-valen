@@ -63,7 +63,8 @@ async function thumbs(
     where: { id: { in: wanted } },
     depth: 0,
     pagination: false,
-    select: { url: true, width: true, height: true, sizes: true },
+    // prefix y _objectKey: la URL de R2 incluye la carpeta del objeto (ver MEDIA_SELECT en queries/shared.ts)
+    select: { prefix: true, _objectKey: true, url: true, width: true, height: true, sizes: true },
     overrideAccess: false,
     user,
   })

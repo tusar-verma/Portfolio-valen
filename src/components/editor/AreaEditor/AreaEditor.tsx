@@ -314,7 +314,7 @@ export function AreaEditor() {
     if (!placing && selection !== null) return undefined
     return {
       size: placing?.size ?? ADD_SIZE,
-      label: placing ? `Ubicar «${placing.title}» acá` : '+ acá',
+      label: placing ? `Ubicar «${placing.title}» aquí` : 'Agregar aquí',
       occupied: occupiedOf(layout),
       onEmptyCell: placing ? flows.placeAt : flows.addAt,
       pinned: flows.pinned,
