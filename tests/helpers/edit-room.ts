@@ -7,6 +7,7 @@
 
 import { getPayload } from 'payload'
 
+import { slugify } from '../../src/domain/slug'
 import config from '../../src/payload.config.js'
 import { writeOpts } from '../../scripts/seed/seed-lib'
 import { assertTestDatabase } from './world'
@@ -74,6 +75,13 @@ export async function seedEditRoom(
     data: { name, slug, status: options.status ?? 'disabled' },
     ...opts,
   })
+  // Slugs propios de esta siembra (el título no cambia): la caché de Next vive en el servidor y
+  // NO se entera de lo que este proceso escribe con la API local (sus `revalidateTag` corren acá).
+  // Con un título fijo, cada reintento recreaba la obra con el MISMO slug y el servidor seguía
+  // sirviendo una página vieja (en CI, un 404 en caché de `/obra/…`). Igual que `live.e2e`:
+  // contenido nuevo, slugs nuevos.
+  const run = Math.random().toString(36).slice(2, 8)
+  const slugOf = (title: string) => `${slugify(title)}-${run}`
   const titles = {
     draftWork: `${name} · obra borrador`,
     work: `${name} · obra publicada`,
@@ -85,6 +93,7 @@ export async function seedEditRoom(
       collection: 'works',
       data: {
         title,
+        slug: slugOf(title),
         area: area.id,
         status,
         shortDescription,
@@ -109,6 +118,7 @@ export async function seedEditRoom(
     collection: 'series',
     data: {
       title: titles.series,
+      slug: slugOf(titles.series),
       status: 'published',
       works: [inSeries.id, draftInSeries.id, ...extra],
     },
