@@ -74,6 +74,14 @@ export type ContentResult<T> =
       /** `loadAreaEditState` de la sala después del commit (si hubo sala): el punto de partida nuevo. */
       state: AreaEditState | null
       tags: string[]
+      /**
+       * Etiquetas que mandaron los hooks de las cascadas (`revalidateTags` con
+       * `context.collectTags`): la acción las invalida con `updateTag`, igual que `tags`. Sin esto
+       * los hooks harían `revalidateTag(…, 'max')` en un `after()` DESPUÉS del `updateTag` de la
+       * acción y la etiqueta quedaría "vieja pero servible": el visitante siguiente vería la sala
+       * vieja una vez (bug encontrado en P4.T6, AC-flow-37).
+       */
+      cascadeTags?: string[]
     }
   | ContentFailure
 
@@ -239,8 +247,10 @@ export async function runContentTx<T>({
 
   let req: PayloadRequest | null = null
   try {
-    // a. transacción propia; `contentAction` queda en el contexto para los logs de los hooks
-    req = await createLocalReq({ user, context: { contentAction: action } }, payload)
+    // a. transacción propia; `contentAction` queda en el contexto para los logs de los hooks y
+    // `collectTags` junta las etiquetas de los hooks (se invalidan con `updateTag`, ver `cascadeTags`)
+    const collectTags = new Set<string>()
+    req = await createLocalReq({ user, context: { contentAction: action, collectTags } }, payload)
     await initTransaction(req)
 
     // b. CAS: bloquea la fila del área hasta el commit (AC-save-17: la conexión de la transacción)
@@ -282,7 +292,9 @@ export async function runContentTx<T>({
         ms: Date.now() - started,
       }),
     )
-    return { ok: true, data: outcome.data, state, tags: [...new Set(outcome.tags)] }
+    const tags = [...new Set(outcome.tags)]
+    const cascadeTags = [...collectTags].filter((t) => !tags.includes(t))
+    return { ok: true, data: outcome.data, state, tags, cascadeTags }
   } catch (error) {
     if (req) await killTransaction(req)
     const failure = toContentFailure(error, action)

@@ -96,7 +96,7 @@ describe('searchWorks', () => {
 })
 
 describe('listUnplaced', () => {
-  it('AC-flow-18 R-11 decisión 14: only published works of the area without own shelf (with their series) and published series without a shelf in that room', async () => {
+  it('AC-flow-18 R-11 decisión 14 F-05: only published works of the area without own shelf (with their published series) and published + draft series without a shelf in that room', async () => {
     const sala = await f.area('Sala')
     const otra = await f.area('Otra')
     const placed = await publishedWork(f, mediaId, 'Ubicada', sala.id)
@@ -108,7 +108,8 @@ describe('listUnplaced', () => {
     const shown = await f.series('Mostrada', { status: 'published', works: [placed.id] })
     await f.seriesShelf(sala.id, shown.id, { x: 0, y: 10, w: 12, h: 4 })
     const hidden = await f.series('Sin estante', { status: 'published', works: [inSeries.id] })
-    await f.series('Borrador', { status: 'draft', works: [loose.id] })
+    const draft = await f.series('Borrador', { status: 'draft', works: [loose.id] })
+    await f.series('Archivada', { status: 'archived', works: [loose.id] })
 
     const result = await runListUnplaced({ payload, user, raw: { areaId: sala.id } })
     expect(result.ok).toBe(true)
@@ -118,7 +119,11 @@ describe('listUnplaced', () => {
       { id: hidden.id, title: 'Sin estante' },
     ])
     expect(result.data.works.find((w) => w.id === loose.id)?.series).toEqual([])
-    expect(result.data.series.map((s) => s.id)).toEqual([hidden.id])
+    // F-05: el selector ofrece también los borradores (con su estado); nunca las archivadas
+    expect(result.data.series).toEqual([
+      { id: draft.id, title: 'Borrador', status: 'draft' },
+      { id: hidden.id, title: 'Sin estante', status: 'published' },
+    ])
 
     expect(await runListUnplaced({ payload, user, raw: { areaId: 999_999 } })).toMatchObject({
       ok: false,

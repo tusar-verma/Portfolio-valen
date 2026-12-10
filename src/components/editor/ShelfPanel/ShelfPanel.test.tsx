@@ -49,15 +49,22 @@ describe('ShelfPanel', () => {
     const p = panel()
     expect(p.getAttribute('aria-label')).toBe('Estante «Boceto»')
     expect(within(p).getByText('Borrador')).toBeTruthy()
-    expect(within(p).getByRole('link', { name: 'Ver en el museo' }).getAttribute('href')).toBe(
-      '/obra/obra-20',
-    )
+    // R-16: la página de un borrador es 404 (también en modo edición): sin "Ver en el museo"
+    expect(within(p).queryByRole('link', { name: 'Ver en el museo' })).toBeNull()
     const admin = within(p).getByRole('link', { name: 'Editar ficha completa' })
     expect(admin.getAttribute('href')).toBe('/admin/collections/works/20')
     expect(admin.getAttribute('target')).toBe('_blank')
     const text = within(p).getByRole('link', { name: 'Editar el texto en el admin' })
     expect(text.getAttribute('href')).toBe('/admin/collections/shelves/2')
     expect(text.getAttribute('target')).toBe('_blank')
+  })
+
+  it('AC-edit-25: a published work shelf links to its page', () => {
+    const { container } = renderEditor()
+    select(container, 1)
+    expect(
+      within(panel()).getByRole('link', { name: 'Ver en el museo' }).getAttribute('href'),
+    ).toBe('/obra/obra-10')
   })
 
   it('AC-edit-25: a series shelf links to the series (with ?desde) and to its admin page', () => {

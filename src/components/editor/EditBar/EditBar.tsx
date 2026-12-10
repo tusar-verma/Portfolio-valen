@@ -10,6 +10,10 @@
  * - `EditStatusBar`: la de las demás páginas ("solo navegación", decisión 7) y la de la sesión
  *   vencida (A-50: hay cookie de Draft Mode pero no sesión de Payload).
  *
+ * P4.T4 (con `ContentFlowsProvider`): `Agregar…` (alternativa con teclado de "+ acá") y
+ * `Sin ubicar (N)` (la bandeja), y los botones de los mensajes ("Ubicar de nuevo", "Deshacer
+ * archivado"). Sin el proveedor no aparecen.
+ *
  * "Salir" es un `<form method="post" action="/editar/salir">`, nunca un `<Link>` (el prefetch
  * borraría la cookie antes del clic). La barra ocupa su alto arriba (`position: sticky`) y no achica
  * el ancho de la sala: la grilla mide lo mismo que la pública (paridad).
@@ -21,6 +25,7 @@ import { useRef, type FormEvent, type ReactNode } from 'react'
 import type { AreaStatus } from '@/domain/types'
 
 import { ConflictDialog } from '../ConflictDialog'
+import { useOptionalContentFlows } from '../ContentFlows/context'
 import { useEditMode } from '../EditModeProvider'
 import controls from '../lib/controls.module.css'
 import { StatusBadge } from '../StatusBadge'
@@ -102,7 +107,8 @@ export function EditBar() {
     dismissDraft,
   } = useEditMode()
   const guard = useLeaveGuard()
-  const { area, viewAsVisitor, message } = state
+  const flows = useOptionalContentFlows()
+  const { area, viewAsVisitor, message, placing } = state
   const saving = state.save.status === 'saving'
   const conflict = state.save.status === 'conflict'
   const fallbackPath = `/area/${area.slug}`
@@ -171,6 +177,20 @@ export function EditBar() {
                     {link.label}
                   </a>
                 ))}
+                {flows
+                  ? info.actions?.map((action) => (
+                      <button
+                        key={`${action.type}:${action.type === 'place' ? action.id : action.workId}`}
+                        type="button"
+                        className={controls.button}
+                        disabled={flows.busy}
+                        data-message-action={action.type}
+                        onClick={() => flows.runMessageAction(action)}
+                      >
+                        {action.label}
+                      </button>
+                    ))
+                  : null}
               </p>
             ) : null}
           </div>
@@ -237,6 +257,29 @@ export function EditBar() {
           </span>
         ) : null}
       </div>
+      {flows ? (
+        <div className={styles.group}>
+          <button
+            type="button"
+            className={controls.button}
+            disabled={editingLocked || !!placing || flows.busy}
+            aria-haspopup="dialog"
+            onClick={flows.addFromBar}
+          >
+            Agregar…
+          </button>
+          <button
+            type="button"
+            className={controls.button}
+            disabled={editingLocked || !!placing || flows.busy}
+            aria-haspopup="dialog"
+            data-unplaced-count={flows.unplacedCount ?? undefined}
+            onClick={flows.openTray}
+          >
+            {flows.unplacedCount === null ? 'Sin ubicar' : `Sin ubicar (${flows.unplacedCount})`}
+          </button>
+        </div>
+      ) : null}
       <div className={styles.group}>
         <button
           type="button"

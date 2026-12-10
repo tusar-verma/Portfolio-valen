@@ -28,9 +28,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test:unit
       - run: pnpm test:comp
-      # TODO(Fase 4+): switch to `pnpm trace --strict`. Today it fails only on IDs of later phases:
-      # R-01 (creation flows, A-13) and F-02..F-14 (flows without a spec yet).
-      - run: pnpm trace
+      # P4.T6: every design ID has a spec and a test (`--strict` fails on any gap).
+      - run: pnpm trace --strict
 
   int:
     runs-on: ubuntu-latest

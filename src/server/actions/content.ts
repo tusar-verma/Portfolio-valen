@@ -34,6 +34,7 @@ import {
   runListUnplaced,
   runLoadContentFormOptions,
   runLoadPlacementTarget,
+  runLoadRoomEditState,
   runSearchWorks,
   type PlacementTarget,
   type SearchHit,
@@ -84,7 +85,8 @@ async function writeAction<T>(
     const result = started.result
     if (!result.ok) return result
     // 4. A-15': después del commit; lo escrito ya está confirmado aunque una etiqueta falle
-    for (const t of result.tags) {
+    // las de las cascadas también (los hooks no las mandan con 'max': ver `cascadeTags`)
+    for (const t of [...result.tags, ...(result.cascadeTags ?? [])]) {
       try {
         updateTag(t)
       } catch (error) {
@@ -166,6 +168,11 @@ export async function listUnplaced(
 
 export async function loadPlacementTarget(input: unknown): Promise<ReadResult<PlacementTarget>> {
   return readAction('loadPlacementTarget', input, runLoadPlacementTarget)
+}
+
+/** P4.T4: la sala de nuevo (tras un `CONFLICT` de una acción de contenido), sin recargar la página. */
+export async function loadRoomEditState(input: unknown): Promise<ReadResult<AreaEditState>> {
+  return readAction('loadRoomEditState', input, runLoadRoomEditState)
 }
 
 export async function loadContentFormOptions(

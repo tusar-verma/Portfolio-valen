@@ -166,7 +166,7 @@ Con `matchMedia('(min-width: 1024px)')` falso, la barra muestra solo "Editá des
 #### Selección, manijas y navegación
 
 - Clic (o Enter/Espacio) sobre un estante lo **selecciona**: contorno con `--focus-width` y `--ctx-link`, manijas de tamaño, `ShelfPanel` abierto. **No navega**: el editor intercepta en captura los clics en `a[href]` dentro de la grilla.
-- Para ir a la obra o serie: en el panel, "Ver en el museo" (navega dentro del modo edición, pasando por la guarda) y "Editar ficha completa" → `/admin/collections/works/{id}` o `/admin/collections/series/{id}` en **pestaña nueva** (no se pierden cambios).
+- Para ir a la obra o serie: en el panel, "Ver en el museo" (navega dentro del modo edición, pasando por la guarda; solo si está publicada: la página de un borrador es 404 también en modo edición, R-16 — precisión de P4.T6) y "Editar ficha completa" → `/admin/collections/works/{id}` o `/admin/collections/series/{id}` en **pestaña nueva** (no se pierden cambios).
 - Clic en un hueco o `Esc`: deselecciona.
 - Con un estante seleccionado, sus obras muestran el `ItemAdjuster`.
 - **Badges "no publicado" (R-16):** el editor ve todo con su `status`. Marca con una cartela chica ("Borrador", "Archivada"):

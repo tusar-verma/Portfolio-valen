@@ -9,13 +9,16 @@ import type { Payload } from 'payload'
 import { relId } from '@/hooks/relId'
 import type { Media, Work } from '@/payload-types'
 import { ActionError } from '@/server/errors'
+import { loadAreaEditState, type AreaEditState } from '@/server/queries/area-edit'
 
 import {
   parseListUnplacedInput,
   parseLoadPlacementTargetInput,
+  parseLoadRoomEditStateInput,
   parseSearchWorksInput,
   type ListUnplacedInput,
   type LoadPlacementTargetInput,
+  type LoadRoomEditStateInput,
   type SearchWorksInput,
 } from './input'
 import { formatLog } from './log'
@@ -155,11 +158,15 @@ export interface UnplacedWork extends Thumb {
 export interface UnplacedSeries {
   id: number
   title: string
+  /** F-05: el selector "Serie que ya existe" muestra también los borradores (con badge). */
+  status: 'published' | 'draft'
 }
 
 /**
- * R-11: obras publicadas del área sin estante propio (con sus series publicadas) y series publicadas
- * sin estante en esta sala (F-05). En orden de título.
+ * R-11: obras publicadas del área sin estante propio (con sus series publicadas) y series sin
+ * estante en esta sala (F-05): publicadas y borradores, nunca archivadas. La bandeja "Sin ubicar"
+ * (y su "(N)") cuenta solo las publicadas; el selector de F-05 lista las dos (con badge). En orden
+ * de título.
  */
 async function listUnplacedCore(
   payload: Payload,
@@ -204,14 +211,15 @@ async function listUnplacedCore(
   }
   const loose = works.filter((w) => !shelved.has(w.id)).sort(byTitle)
 
-  const published = (
+  const candidates = (
     await payload.find({
       collection: 'series',
-      where: { status: { equals: 'published' } },
-      select: { title: true, works: true },
+      where: { status: { in: ['published', 'draft'] } },
+      select: { title: true, works: true, status: true },
       ...opts,
     })
   ).docs
+  const published = candidates.filter((s) => s.status === 'published')
   const seriesShelves = await payload.find({
     collection: 'shelves',
     where: { and: [{ kind: { equals: 'series' } }, { area: { equals: input.areaId } }] },
@@ -238,10 +246,10 @@ async function listUnplacedCore(
           .map((s) => ({ id: s.id, title: s.title })),
       }
     }),
-    series: published
+    series: candidates
       .filter((s) => !inRoom.has(s.id))
       .sort(byTitle)
-      .map((s) => ({ id: s.id, title: s.title })),
+      .map((s) => ({ id: s.id, title: s.title, status: s.status as UnplacedSeries['status'] })),
   }
 }
 
@@ -309,6 +317,39 @@ async function loadPlacementTargetCore(
   }
 }
 
+// ------------------------------------------------------------------ loadRoomEditState
+
+/**
+ * P4.T4 (spec "Conflictos"): con `CONFLICT` en una acción de contenido, el editor recarga la sala
+ * **sin recargar la página** (el formulario conserva lo escrito). Mismo `loadAreaEditState` que la
+ * página en modo edición (sin caché, con la editora).
+ */
+async function loadRoomEditStateCore(
+  payload: Payload,
+  user: EditorUser,
+  input: LoadRoomEditStateInput,
+): Promise<AreaEditState> {
+  const found = await payload.find({
+    collection: 'areas',
+    where: { id: { equals: input.areaId } },
+    limit: 1,
+    depth: 0,
+    select: { slug: true },
+    overrideAccess: false,
+    user,
+  })
+  const slug = found.docs[0]?.slug
+  const state = slug
+    ? await loadAreaEditState(
+        payload,
+        { slug },
+        { kind: 'editor', user: user as unknown as Record<string, unknown> },
+      )
+    : null
+  if (!state) throw new ActionError('NOT_FOUND', 'La sala ya no existe.')
+  return state
+}
+
 // ------------------------------------------------------------------ loadContentFormOptions
 
 /** Selector de área de las obras nuevas (R-08): áreas no archivadas, por nombre. */
@@ -364,6 +405,9 @@ export const runListUnplaced = (args: RunArgs) =>
 
 export const runLoadPlacementTarget = (args: RunArgs) =>
   runRead('loadPlacementTarget', args, parseLoadPlacementTargetInput, loadPlacementTargetCore)
+
+export const runLoadRoomEditState = (args: RunArgs) =>
+  runRead('loadRoomEditState', args, parseLoadRoomEditStateInput, loadRoomEditStateCore)
 
 /** Sin entrada (acepta `undefined` o `{}`). */
 export const runLoadContentFormOptions = (args: RunArgs) =>

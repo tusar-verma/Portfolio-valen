@@ -1,0 +1,60 @@
+/* "+ acá": fantasma del estante nuevo y menú (solo tokens del tema, AC-theme-14). */
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.ghost,
+.ghostText {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px dashed var(--ctx-link);
+  border-radius: var(--radius-plaque);
+  background-color: color-mix(in srgb, var(--ctx-link) 12%, transparent);
+}
+
+.ghostText {
+  border-style: dotted;
+  background-color: color-mix(in srgb, var(--ctx-link) 6%, transparent);
+}
+
+.ghost[data-invalid],
+.ghostText[data-invalid] {
+  border-color: var(--ctx-accent);
+  background-color: color-mix(in srgb, var(--ctx-accent) 12%, transparent);
+}
+
+.label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-plaque);
+  background-color: var(--ctx-bg);
+  color: var(--ctx-ink);
+  font-family: var(--font-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.menu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.menu > button {
+  justify-content: center;
+  min-height: 3rem;
+  white-space: normal;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-3);
+}

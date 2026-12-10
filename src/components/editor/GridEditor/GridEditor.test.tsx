@@ -158,3 +158,45 @@ describe('GridEditor (react-grid-layout, A-07)', () => {
     expect(item(container, 1).style.transform).toBe('translate(53px,0px)')
   })
 })
+
+describe('GridEditor hook for "+ acá" (P4.T4)', () => {
+  const GridEditorDirect = async () => (await import('./GridEditor')).GridEditor
+
+  it('AC-flow-26: without a ghost (Phase 3 editor) nothing follows the pointer', () => {
+    const { container } = renderEditor()
+    fireEvent.mouseMove(container.querySelector('[data-grid-editor] > div')!, {
+      clientX: 1000,
+      clientY: 500,
+    })
+    expect(container.querySelector('[data-add-ghost]')).toBeNull()
+  })
+
+  it('AC-flow-26: with a ghost, a click on a free cell calls onEmptyCell(rect); locked turns dragging off', async () => {
+    const { render } = await import('@testing-library/react')
+    const { initEditState } = await import('../EditModeProvider/reducer')
+    const GridEditor = await GridEditorDirect()
+    const { projectShelf } = await import('@/server/queries/project-shelf')
+    const s = initEditState(editState())
+    const items = s.history.present.flatMap((shelf) => {
+      const view = projectShelf(shelf, s.catalog, 'editor')
+      return view ? [{ shelf, view }] : []
+    })
+    const onEmptyCell = vi.fn()
+    const { container } = render(
+      <GridEditor
+        items={items}
+        areaSlug="pintura"
+        state={s}
+        dispatch={vi.fn()}
+        wrapShelf={(_v, node) => node}
+        locked
+        ghost={{ size: { w: 6, h: 4 }, label: '+ acá', occupied: [], onEmptyCell }}
+      />,
+    )
+    const canvas = container.querySelector<HTMLElement>('[data-grid-editor] > div')!
+    fireEvent.click(canvas, { clientX: 20 * (1280 / 24) + 5, clientY: 12 * 40 + 5 })
+    expect(onEmptyCell).toHaveBeenCalledWith({ x: 17, y: 10, w: 6, h: 4 })
+    // modo ubicar: react-grid-layout sin arrastre
+    expect(container.querySelector('.react-draggable')).toBeNull()
+  })
+})

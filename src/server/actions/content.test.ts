@@ -39,6 +39,7 @@ vi.mock('@/server/content/search', () => ({
   runListUnplaced: run('listUnplaced'),
   runLoadPlacementTarget: run('loadPlacementTarget'),
   runLoadContentFormOptions: run('loadContentFormOptions'),
+  runLoadRoomEditState: run('loadRoomEditState'),
 }))
 
 import * as actions from './content'
@@ -61,6 +62,7 @@ const READ = [
   'listUnplaced',
   'loadPlacementTarget',
   'loadContentFormOptions',
+  'loadRoomEditState',
 ] as const
 
 let warn: ReturnType<typeof vi.spyOn>
@@ -119,6 +121,18 @@ describe('content actions (server actions)', () => {
       expect(m.updateTag.mock.calls).toEqual([['area:7'], ['works']])
     },
   )
+
+  it("AC-flow-16 A-15': the cascade tags of the hooks are invalidated with updateTag too (never with 'max' after it)", async () => {
+    m.runs.archiveWork.mockResolvedValueOnce({
+      ok: true,
+      data: {},
+      state: null,
+      tags: ['work:3'],
+      cascadeTags: ['series:9', 'area:2'],
+    })
+    expect(await all.archiveWork({})).toEqual({ ok: true, data: {}, state: null })
+    expect(m.updateTag.mock.calls).toEqual([['work:3'], ['series:9'], ['area:2']])
+  })
 
   it("AC-flow-16: errors and conflicts don't invalidate", async () => {
     m.runs.placeWork.mockResolvedValueOnce({

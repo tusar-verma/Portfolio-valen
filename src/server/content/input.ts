@@ -100,6 +100,7 @@ const searchWorksSchema = z.strictObject({
 
 const listUnplacedSchema = z.strictObject({ areaId: id })
 const loadPlacementTargetSchema = z.strictObject({ workId: id })
+const loadRoomEditStateSchema = z.strictObject({ areaId: id })
 
 export type GridInput = z.infer<typeof gridSchema>
 export type RoomInput = z.infer<typeof roomSchema>
@@ -116,6 +117,7 @@ export type RestoreWorkInput = z.infer<typeof restoreWorkSchema>
 export type SearchWorksInput = z.infer<typeof searchWorksSchema>
 export type ListUnplacedInput = z.infer<typeof listUnplacedSchema>
 export type LoadPlacementTargetInput = z.infer<typeof loadPlacementTargetSchema>
+export type LoadRoomEditStateInput = z.infer<typeof loadRoomEditStateSchema>
 
 const INVALID = 'Los datos del formulario no son válidos.'
 
@@ -146,3 +148,4 @@ export const parseSearchWorksInput = (raw: unknown) => parseWith(searchWorksSche
 export const parseListUnplacedInput = (raw: unknown) => parseWith(listUnplacedSchema, raw)
 export const parseLoadPlacementTargetInput = (raw: unknown) =>
   parseWith(loadPlacementTargetSchema, raw)
+export const parseLoadRoomEditStateInput = (raw: unknown) => parseWith(loadRoomEditStateSchema, raw)

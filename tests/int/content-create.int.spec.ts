@@ -98,6 +98,9 @@ describe('createWorkAt (F-01)', () => {
     expect(result.state?.area.layoutVersion).toBe(await versionOf(payload, area.id))
     expect(result.state?.shelves.map((s) => s.id)).toContain(result.data.shelfId)
     expect(result.tags).toEqual([`area:${area.id}`, `work:${work.id}`, 'works'])
+    // A-15' (P4.T6): lo que mandan los hooks se junta para `updateTag` (no 'max' en un `after()`)
+    expect(result.cascadeTags).toContain('storage')
+    expect(result.cascadeTags).not.toContain('works')
   })
 
   describe('AC-flow-04: R-01 if the shelf cannot be created nothing stays', () => {

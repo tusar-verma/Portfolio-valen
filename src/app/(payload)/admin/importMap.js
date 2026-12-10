@@ -22,6 +22,7 @@ import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997e
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { EditAreaInMuseum as EditAreaInMuseum_5b5c816c807dd16424fa862425799d30 } from '../../../components/admin/EditInMuseum/EditInMuseum'
+import { PlaceInMuseum as PlaceInMuseum_d3341bf02c5bbf810f28f432adc825bf } from '../../../components/admin/PlaceInMuseum/PlaceInMuseum'
 import { ColorField as ColorField_76dc40ed8f34538bdb6a1ff57086ebbd } from '../../../components/admin/ColorField/ColorField'
 import { ContrastReport as ContrastReport_3ae39823baa69f11e0862d511712293b } from '../../../components/admin/ContrastReport/ContrastReport'
 import { EditMuseumNavLink as EditMuseumNavLink_5b5c816c807dd16424fa862425799d30 } from '../../../components/admin/EditInMuseum/EditInMuseum'
@@ -54,6 +55,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/components/admin/EditInMuseum/EditInMuseum#EditAreaInMuseum": EditAreaInMuseum_5b5c816c807dd16424fa862425799d30,
+  "/components/admin/PlaceInMuseum/PlaceInMuseum#PlaceInMuseum": PlaceInMuseum_d3341bf02c5bbf810f28f432adc825bf,
   "/components/admin/ColorField/ColorField#ColorField": ColorField_76dc40ed8f34538bdb6a1ff57086ebbd,
   "/components/admin/ContrastReport/ContrastReport#ContrastReport": ContrastReport_3ae39823baa69f11e0862d511712293b,
   "/components/admin/EditInMuseum/EditInMuseum#EditMuseumNavLink": EditMuseumNavLink_5b5c816c807dd16424fa862425799d30,

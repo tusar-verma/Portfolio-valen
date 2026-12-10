@@ -19,6 +19,12 @@ export const Works: CollectionConfig = {
     group: 'Museo',
     useAsTitle: 'title',
     defaultColumns: ['title', 'area', 'status', 'updatedAt'],
+    components: {
+      edit: {
+        // F-03/F-08: "Ubicar en su sala" / "Restaurar y ubicar" + "Ver en el museo" (solo guardada).
+        beforeDocumentControls: ['/components/admin/PlaceInMuseum/PlaceInMuseum#PlaceInMuseum'],
+      },
+    },
   },
   access: {
     read: readWorks,

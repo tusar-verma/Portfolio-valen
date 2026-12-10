@@ -13,6 +13,7 @@ import {
   parseCreateWorkAtInput,
   parseListUnplacedInput,
   parseLoadPlacementTargetInput,
+  parseLoadRoomEditStateInput,
   parsePlaceSeriesInput,
   parsePlaceWorkInput,
   parseRestoreWorkInput,
@@ -168,5 +169,7 @@ describe('content inputs (AC-flow-02)', () => {
     expect(parseListUnplacedInput({ areaId: 2 })).toEqual({ areaId: 2 })
     expect(parseLoadPlacementTargetInput({ workId: 2 })).toEqual({ workId: 2 })
     invalid(() => parseLoadPlacementTargetInput({}))
+    expect(parseLoadRoomEditStateInput({ areaId: 2 })).toEqual({ areaId: 2 })
+    invalid(() => parseLoadRoomEditStateInput({ areaId: 2, slug: 'x' }))
   })
 })

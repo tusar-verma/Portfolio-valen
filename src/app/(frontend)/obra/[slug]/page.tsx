@@ -6,20 +6,27 @@
  *   serie y las flechas. El cascarón de la obra sigue estático; sin `?serie=` las ranuras no
  *   consultan nada. Importante: la ranura se completa al llegar el stream, así que con JS apagado
  *   se ve el "← volver" por defecto y no las flechas.
+ * - Modo edición (AC-flow-35): `WorkEditSlot`, hermano del cascarón en su propio `<Suspense>`, lee
+ *   `draftMode()` (en el prerender vale `false`, la ruta sigue estática) y con Draft Mode + sesión
+ *   suma la barra de ubicar. Es marcado de servidor, sin JS de cliente para el visitante.
  */
 
 import config from '@payload-config'
 import type { Metadata } from 'next'
 import { cacheLife, cacheTag } from 'next/cache'
+import { draftMode } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { connection } from 'next/server'
 import { getPayload } from 'payload'
 import { Suspense, type ReactNode } from 'react'
 
 import { seriesHref, workHref } from '@/components/museum/lib/helpers'
 import { MAIN_ID, MuseumNav } from '@/components/museum/MuseumNav'
-import { SeriesArrows, WorkPage } from '@/components/museum/WorkPage'
+import { SeriesArrows, WorkEditActions, WorkPage } from '@/components/museum/WorkPage'
+import { getEditor } from '@/server/auth'
 import { firstText, richTextToPlain, truncate } from '@/lib/plain-text'
+import { loadWorkEditEntry } from '@/server/queries/work-edit'
 import { loadSeriesNav, loadWork, type WorkData } from '@/server/queries/work'
 import { getSiteMeta } from '@/server/site-meta'
 import { visibleWorkSlugs } from '@/server/work-slugs'
@@ -171,10 +178,34 @@ async function Work(props: {
   return out
 }
 
+/**
+ * Modo edición (AC-flow-35): barra "Ubicar en su sala" / "Ver en su sala" / "Restaurar y ubicar".
+ * Fuera del componente cacheado (lee la sesión). Con el visitante (`draftMode()` en `false`, también
+ * en el prerender) devuelve `null`: la página sigue prerenderizada y sin esa barra.
+ */
+async function WorkEditSlot({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const { isEnabled } = await draftMode()
+  if (!isEnabled) return null
+  // Nunca en el prefetch en tiempo de ejecución: la sesión usa la hora actual (igual que la sala).
+  await connection()
+  // A-50: la cookie de Draft Mode no es una credencial; sin sesión no hay acciones.
+  const editor = await getEditor()
+  if (!editor) return null
+  const payload = await getPayload({ config })
+  const entry = await loadWorkEditEntry(payload, editor, slug)
+  return entry ? <WorkEditActions work={entry} /> : null
+}
+
 export default function WorkRoute(props: PageProps<'/obra/[slug]'>) {
   return (
-    <Suspense fallback={<MuseumNav />}>
-      <Work params={props.params} searchParams={props.searchParams} />
-    </Suspense>
+    <>
+      <Suspense fallback={<MuseumNav />}>
+        <Work params={props.params} searchParams={props.searchParams} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <WorkEditSlot params={props.params} />
+      </Suspense>
+    </>
   )
 }

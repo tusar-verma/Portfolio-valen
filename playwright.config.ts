@@ -18,11 +18,22 @@ const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`
 
 // Los e2e públicos leen un "mundo" fijo (tests/helpers/world.ts) que se carga ANTES del build: las
 // páginas prerenderizadas ya lo traen y los datos sembrados con la Local API (sin contexto de Next)
-// no invalidan nada. Lo que CAMBIA datos compartidos (tema, vacíos, flujos en vivo) corre en
-// proyectos "serie" que esperan a los demás y entre sí, para no pisar a los tests en paralelo.
-const SERIAL = ['a11y', 'theme', 'empty', 'live'] as const
-const serialFile = (name: string) => new RegExp(`/${name}[.]e2e[.]spec[.]ts$`)
-const serialAny = new RegExp(`/(${SERIAL.join('|')})[.]e2e[.]spec[.]ts$`)
+// no invalidan nada. Lo que CAMBIA datos compartidos (tema, vacíos, flujos en vivo, contenido)
+// corre en proyectos "serie" que esperan a los demás y entre sí, para no pisar a los tests en
+// paralelo. `flow` (P4.T6): las acciones de contenido crean salas ACTIVAS e invalidan el hall
+// (sus puertas, que `hall`/`visibility` cuentan) y archivar con depósito cambia `/deposito` (que
+// cuenta `storage`). Todos los `flow-*`: también uno en una sala deshabilitada invalida el hall.
+const SERIAL = ['a11y', 'theme', 'empty', 'live', 'flow'] as const
+const SERIAL_FILES: Record<(typeof SERIAL)[number], string> = {
+  a11y: 'a11y',
+  theme: 'theme',
+  empty: 'empty',
+  live: 'live',
+  flow: 'flow-[a-z0-9-]+',
+}
+const serialFile = (name: (typeof SERIAL)[number]) =>
+  new RegExp(`/${SERIAL_FILES[name]}[.]e2e[.]spec[.]ts$`)
+const serialAny = new RegExp(`/(?:${Object.values(SERIAL_FILES).join('|')})[.]e2e[.]spec[.]ts$`)
 
 const desktop = { ...devices['Desktop Chrome'], channel: 'chromium' }
 
@@ -44,10 +55,11 @@ export default defineConfig({
         serialAny,
         /admin[.]e2e/,
         /desktop[.]e2e/,
-        /(edit-[a-z-]+|draft|carousel)[.]e2e/,
+        /(edit-[a-z-]+|flow-[a-z0-9-]+|draft|carousel)[.]e2e/,
       ],
     },
-    // En serie: a11y (cambia el tema), tema, vacíos (apaga contenido) y flujos en vivo.
+    // En serie: a11y (cambia el tema), tema, vacíos (apaga contenido), flujos en vivo y los flujos
+    // de contenido del editor (P4.T6).
     ...SERIAL.map((name, i) => ({
       name: `serial-${name}`,
       use: desktop,

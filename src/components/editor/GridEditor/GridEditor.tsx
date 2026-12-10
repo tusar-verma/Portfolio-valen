@@ -15,6 +15,9 @@
  * - Las cartelas ancladas no son elementos de react-grid-layout: se dibujan en una capa encima, con
  *   la misma caja que la pública, y siguen en vivo a su estante mientras se arrastra.
  * - Antes de medir el ancho se dibuja la grilla pública (no hay salto al hidratar).
+ * - P4.T4: con `ghost`, el fantasma de "+ acá" / del modo ubicar sigue al puntero sobre las celdas
+ *   vacías y el clic donde entra llama a `ghost.onEmptyCell(rect)` (`AddHere`). Con `locked` (modo
+ *   ubicar) no se arrastra ni se redimensiona.
  */
 
 import { useState, type CSSProperties, type ReactNode } from 'react'
@@ -32,6 +35,7 @@ import { readingOrder } from '@/domain/grid'
 import type { GridRect } from '@/domain/types'
 import type { ShelfView } from '@/server/queries/project-shelf'
 
+import { useAddGhost, type GhostConfig } from '../AddHere/AddHere'
 import { rejection, type EditAction, type EditState } from '../EditModeProvider/reducer'
 import {
   cellBox,
@@ -65,8 +69,13 @@ export interface GridEditorProps {
   dispatch: (action: EditAction) => void
   /** Andamiaje del editor alrededor de cada estante (foco, selección, badges, `ItemAdjuster`). */
   wrapShelf: (view: ShelfView, node: ReactNode) => ReactNode
-  /** Gancho de la Fase 4 ("+ acá"): clic en celdas vacías. Sin uso en la Fase 3. */
-  onEmptyCell?: (rect: GridRect) => void
+  /**
+   * P4.T4 ("+ acá" y modo ubicar): el fantasma sobre las celdas vacías; su `onEmptyCell(rect)` es el
+   * gancho que dejó la Fase 3.
+   */
+  ghost?: GhostConfig
+  /** Modo ubicar: el layout no se edita (sin arrastre ni redimensión). */
+  locked?: boolean
 }
 
 /** Vista previa mientras se arrastra o redimensiona: la grilla candidata y si vale. */
@@ -77,7 +86,15 @@ interface Preview {
   invalid: string | null
 }
 
-export function GridEditor({ items, areaSlug, state, dispatch, wrapShelf }: GridEditorProps) {
+export function GridEditor({
+  items,
+  areaSlug,
+  state,
+  dispatch,
+  wrapShelf,
+  ghost,
+  locked = false,
+}: GridEditorProps) {
   const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true })
   const [preview, setPreview] = useState<Preview | null>(null)
   // Volver a montar react-grid-layout cuando el dominio rechaza lo soltado: así vuelve al layout
@@ -87,6 +104,7 @@ export function GridEditor({ items, areaSlug, state, dispatch, wrapShelf }: Grid
   const ordered = readingOrder(items.map((p) => ({ ...p, grid: p.shelf.grid })))
   const layout = toGridLayout(ordered, state.selection)
   const ready = mounted && width > 0
+  const add = useAddGhost(ready ? ghost : undefined, width, rowHeightFor(width))
 
   /** La acción que corresponde a soltar `item` (o `null` si no es nuestro). */
   const actionFor = (item: LayoutItem | null): EditAction | null => {
@@ -154,6 +172,8 @@ export function GridEditor({ items, areaSlug, state, dispatch, wrapShelf }: Grid
         className={styles.canvas}
         // la misma `--row-unit` que la grilla pública: la usan las cartelas (renglones, D-16)
         style={{ minHeight: rows * rowHeight, '--row-unit': `${rowHeight}px` } as CSSProperties}
+        data-ghost={ghost ? '' : undefined}
+        {...add.handlers}
       >
         <GridLayout
           key={epoch}
@@ -167,8 +187,8 @@ export function GridEditor({ items, areaSlug, state, dispatch, wrapShelf }: Grid
             containerPadding: [0, 0],
             maxRows: Infinity,
           }}
-          dragConfig={{ enabled: true, bounded: false, threshold: 3, cancel: DRAG_CANCEL }}
-          resizeConfig={{ enabled: true }}
+          dragConfig={{ enabled: !locked, bounded: false, threshold: 3, cancel: DRAG_CANCEL }}
+          resizeConfig={{ enabled: !locked }}
           compactor={COMPACTOR}
           onDragStart={onStart}
           onDrag={onMove}
@@ -242,6 +262,7 @@ export function GridEditor({ items, areaSlug, state, dispatch, wrapShelf }: Grid
             )
           })}
         </div>
+        {add.node}
       </div>
     </div>
   )

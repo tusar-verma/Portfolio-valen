@@ -12,6 +12,8 @@
  * 4. Obras: tamaño propio de cada obra visible (D-18) y avisos de choque.
  * 5. Controles del tipo (`editorRegistry`, A-45): en una serie, obras visibles y orden (D-14).
  * 6. Quitar estante (F-06): se puede deshacer, no pide confirmación.
+ * P4.T4 (con `ContentFlowsProvider`): "Obras de la serie…" (F-04, membresía y orden **de la serie**,
+ * distinto del orden de este estante) y "Archivar obra…" (F-07).
  * Cada cambio pasa por el reducer (validado con el dominio; un rechazo deja el motivo en la barra).
  */
 
@@ -19,6 +21,7 @@ import { useState } from 'react'
 
 import { shelfMinColumns, type ShelfView } from '@/server/queries/project-shelf'
 
+import { useOptionalContentFlows } from '../ContentFlows/context'
 import controls from '../lib/controls.module.css'
 import { getEditorEntry } from '../lib/editorRegistry'
 import type { RoomWarnings } from '../lib/useRoomWarnings'
@@ -58,7 +61,10 @@ export function panelSide(grid: { x: number; w: number }): 'right' | 'left' {
   return grid.x + grid.w / 2 > 12 ? 'left' : 'right'
 }
 
-/** Link público del contenido del estante (navega dentro del modo edición). */
+/**
+ * Link público del contenido del estante (navega dentro del modo edición). Solo si está publicado:
+ * las páginas de obra y serie son públicas y dan 404 a un borrador también en modo edición (R-16).
+ */
 function museumHref(shelf: EditShelf, state: EditState): string | null {
   if (shelf.kind === 'work') {
     const w = shelf.work !== null ? state.catalog.works[shelf.work] : undefined
@@ -101,6 +107,7 @@ export function ShelfPanel({
   onPreviewScale,
 }: ShelfPanelProps) {
   const [side, setSide] = useState<'right' | 'left'>(() => panelSide(shelf.grid))
+  const flows = useOptionalContentFlows()
   const { catalog } = state
   const title = shelfLabel(shelf, catalog)
   const status =
@@ -108,7 +115,7 @@ export function ShelfPanel({
       ? shelf.work !== null && catalog.works[shelf.work]?.status
       : shelf.series !== null && catalog.series[shelf.series]?.status
   const badge = status ? contentStatusLabel(status) : null
-  const museum = museumHref(shelf, state)
+  const museum = status === 'published' ? museumHref(shelf, state) : null
   const admin = adminHref(shelf)
   const entry = getEditorEntry(shelf.kind)
   const Controls = entry?.EditorControls ?? null
@@ -266,7 +273,34 @@ export function ShelfPanel({
         </section>
       ) : null}
 
+      {flows && shelf.kind === 'series' && shelf.series !== null ? (
+        <section className={styles.section} aria-label="Obras de la serie">
+          <button
+            type="button"
+            className={controls.button}
+            aria-haspopup="dialog"
+            onClick={() => shelf.series !== null && flows.openSeriesWorks(shelf.series)}
+          >
+            Obras de la serie…
+          </button>
+          <p className={styles.note}>
+            Qué obras tiene la serie y en qué orden (su página y sus flechas). No es el orden de
+            este estante.
+          </p>
+        </section>
+      ) : null}
+
       <section className={styles.section}>
+        {flows && shelf.kind === 'work' && shelf.work !== null ? (
+          <button
+            type="button"
+            className={controls.button}
+            aria-haspopup="dialog"
+            onClick={() => shelf.work !== null && flows.openArchive(shelf.work)}
+          >
+            Archivar obra…
+          </button>
+        ) : null}
         <button
           type="button"
           className={controls.button}

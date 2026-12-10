@@ -35,6 +35,13 @@ describe('revalidateTags', () => {
     revalidateTags(['a'], mkReq({ context: { disableRevalidate: true } }))
     expect(revalidateTag).not.toHaveBeenCalled()
   })
+  it("A-15' AC-flow-16: with context.collectTags (content actions) it only collects the tags, for updateTag", () => {
+    const collectTags = new Set<string>(['x'])
+    revalidateTags(['a', 'x'], mkReq({ transactionID: 1, context: { collectTags } } as never))
+    expect([...collectTags]).toEqual(['x', 'a'])
+    expect(revalidateTag).not.toHaveBeenCalled()
+    expect(afterCb).not.toHaveBeenCalled()
+  })
   it("A-15': does nothing with an empty list", () => {
     revalidateTags([], mkReq())
     expect(revalidateTag).not.toHaveBeenCalled()

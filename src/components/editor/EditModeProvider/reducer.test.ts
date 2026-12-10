@@ -466,3 +466,116 @@ describe('editReducer: dirty, discard and save (AC-edit-12, AC-edit-42)', () => 
     expect(b.message?.id).not.toBe(a.message?.id)
   })
 })
+
+describe('editReducer: content flows (P4.T4, content-flows.md)', () => {
+  const created = () => {
+    const server = editState()
+    server.area.layoutVersion = 7
+    server.shelves = [...server.shelves, editShelf(9, { x: 0, y: 20, w: 6, h: 4 })]
+    server.catalog.works[90] = { ...server.catalog.works[10]!, id: 90, title: 'Nueva' }
+    return server
+  }
+
+  it('AC-flow-24: CONTENT_APPLIED replaces the baseline, resets the history (undo disabled), selects the new shelf and leaves the room clean', () => {
+    const edited = run(init(), move(1, 0, 20), { type: 'UNDO' }, { type: 'SELECT', id: 2 })
+    expect(canRedo(edited.history)).toBe(true)
+    const server = created()
+    const applied = editReducer(edited, {
+      type: 'CONTENT_APPLIED',
+      state: server,
+      select: 9,
+      text: 'Creaste «Nueva».',
+    })
+    expect(applied.baseline).toBe(server.shelves)
+    expect(present(applied)).toBe(server.shelves)
+    expect(applied.area.layoutVersion).toBe(7)
+    expect(applied.catalog.works[90]?.title).toBe('Nueva')
+    expect(canUndo(applied.history)).toBe(false)
+    expect(canRedo(applied.history)).toBe(false)
+    expect(isDirty(applied)).toBe(false)
+    expect(applied.selection).toBe(9)
+    expect(applied.save.status).toBe('idle')
+    expect(applied.message).toMatchObject({ tone: 'info', text: 'Creaste «Nueva».' })
+  })
+
+  it('AC-flow-24: CONTENT_APPLIED selects nothing if the shelf is not in the room, and carries tone and actions', () => {
+    const applied = editReducer(init(), {
+      type: 'CONTENT_APPLIED',
+      state: created(),
+      select: 123,
+      tone: 'error',
+      text: 'La sala cambió.',
+      actions: [
+        {
+          type: 'undo-archive',
+          workId: 10,
+          title: 'Paisaje',
+          grid: null,
+          label: 'Deshacer archivado',
+        },
+      ],
+    })
+    expect(applied.selection).toBeNull()
+    expect(applied.message).toMatchObject({
+      tone: 'error',
+      actions: [{ type: 'undo-archive', workId: 10 }],
+    })
+  })
+
+  it('AC-flow-24: placing mode (PLACE_START / PLACE_CANCEL) never enters the history and drops the selection', () => {
+    const selected = run(init(), { type: 'SELECT', id: 1 })
+    const target = {
+      kind: 'work' as const,
+      id: 40,
+      title: 'Mar',
+      size: { w: 6, h: 4 },
+      restore: false,
+    }
+    const placing = editReducer(selected, { type: 'PLACE_START', target })
+    expect(placing.placing).toEqual(target)
+    expect(placing.selection).toBeNull()
+    expect(placing.history).toBe(selected.history)
+    expect(isDirty(placing)).toBe(false)
+    const out = editReducer(placing, { type: 'PLACE_CANCEL' })
+    expect(out.placing).toBeNull()
+    expect(out.history).toBe(selected.history)
+    expect(editReducer(out, { type: 'PLACE_CANCEL' })).toBe(out)
+    // aplicar una acción de contenido sale del modo ubicar
+    expect(
+      editReducer(placing, { type: 'CONTENT_APPLIED', state: created(), text: 'Ubicaste «Mar».' })
+        .placing,
+    ).toBeNull()
+  })
+
+  it('AC-flow-32 R-11: SAVE_OK with something unplaced offers "Ubicar de nuevo" besides the admin link', () => {
+    const removed = run(init(), { type: 'REMOVE_SHELF', id: 1 }, { type: 'SAVE_START' })
+    const server = editState()
+    server.shelves = server.shelves.filter((s) => s.id !== 1)
+    const one = editReducer(removed, {
+      type: 'SAVE_OK',
+      state: server,
+      unplaced: [{ kind: 'work', id: 10, title: 'Paisaje' }],
+    })
+    expect(one.message?.links).toEqual([
+      { href: '/admin/collections/works/10', label: 'Abrir «Paisaje» en el admin' },
+    ])
+    expect(one.message?.actions).toEqual([
+      { type: 'place', kind: 'work', id: 10, title: 'Paisaje', label: 'Ubicar de nuevo' },
+    ])
+    const two = editReducer(removed, {
+      type: 'SAVE_OK',
+      state: server,
+      unplaced: [
+        { kind: 'work', id: 10, title: 'Paisaje' },
+        { kind: 'series', id: 5, title: 'Colores' },
+      ],
+    })
+    expect(two.message?.actions?.map((a) => a.label)).toEqual([
+      'Ubicar de nuevo «Paisaje»',
+      'Ubicar de nuevo «Colores»',
+    ])
+    expect(
+      editReducer(removed, { type: 'SAVE_OK', state: server }).message?.actions,
+    ).toBeUndefined()
+  })
+})

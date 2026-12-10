@@ -24,6 +24,7 @@ import { Suspense } from 'react'
 import { LazyAreaEditor, LazyEditStatusBar } from '@/components/editor/EditorEntry'
 import { AreaRoom } from '@/components/museum/AreaRoom'
 import { MAIN_ID, MuseumNav } from '@/components/museum/MuseumNav'
+import { parseEnv, usesR2 } from '@/lib/env'
 import { firstText, richTextToPlain, truncate } from '@/lib/plain-text'
 import { getEditor } from '@/server/auth'
 import { loadArea } from '@/server/queries/area'
@@ -128,7 +129,11 @@ async function EditableArea({ slug }: { slug: string }) {
   if (!state) notFound()
   console.info(`[edit] render area=${state.area.id} user=${editor.id}`)
   return (
-    <LazyAreaEditor initial={state}>
+    // P4.T4: con R2 las fotos van directo al bucket (A-21'); sin R2, por `/api/media`
+    <LazyAreaEditor
+      initial={state}
+      uploadMode={usesR2(parseEnv(process.env)) ? 'client' : 'server'}
+    >
       <MuseumNav back={BACK_TO_HALL} />
     </LazyAreaEditor>
   )
