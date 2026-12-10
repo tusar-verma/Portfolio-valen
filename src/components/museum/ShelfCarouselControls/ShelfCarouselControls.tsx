@@ -5,7 +5,9 @@
  * fila de obras se recorre igual (desplazamiento nativo). Chico a propósito (lo baja el visitante):
  * no importa nada del editor ni de Motion.
  *
- * Mira la fila (`targetId`) con un `ResizeObserver`: solo si `scrollWidth > clientWidth` dibuja las
+ * Mira la fila (`targetId`) con un `ResizeObserver` y, por el modo edición, los cambios de `style`
+ * de sus obras (una obra corrida más allá del borde alarga la pista sin cambiar el tamaño de nada,
+ * AC-car-16): solo si `scrollWidth > clientWidth` dibuja las
  * flechas y deja los atributos de región; si las obras entran, los saca (sin JS van siempre, porque
  * el servidor no sabe si desborda). Cada flecha avanza una página visible (`clientWidth`); con
  * movimiento reducido (D-05) salta en vez de animar. La rueda del mouse no se toca.
@@ -13,6 +15,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { refreshTrackOverflow } from '../lib/track-overflow'
 import styles from './ShelfCarouselControls.module.css'
 
 export interface ShelfCarouselControlsProps {
@@ -48,10 +51,15 @@ export function ShelfCarouselControls({ targetId, label }: ShelfCarouselControls
         row.setAttribute('aria-label', label)
         row.setAttribute('tabindex', '0')
         // la barra clásica le resta alto a la fila: se compensa para que las obras sigan en la línea
-        row.style.setProperty('--row-scrollbar', `${row.offsetHeight - row.clientHeight}px`)
+        // (solo si cambia: escribir el `style` de la fila despierta al `MutationObserver`)
+        const bar = `${row.offsetHeight - row.clientHeight}px`
+        if (row.style.getPropertyValue('--row-scrollbar') !== bar) {
+          row.style.setProperty('--row-scrollbar', bar)
+        }
       } else {
         for (const attr of REGION_ATTRS) row.removeAttribute(attr)
-        row.style.removeProperty('--row-scrollbar')
+        if (row.style.getPropertyValue('--row-scrollbar'))
+          row.style.removeProperty('--row-scrollbar')
       }
       const next: CarouselState = {
         overflow,
@@ -71,9 +79,20 @@ export function ShelfCarouselControls({ targetId, label }: ShelfCarouselControls
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
     observer?.observe(row)
     for (const child of Array.from(row.children)) observer?.observe(child)
+    // AC-car-16: en el editor, correr una obra (su `style`) puede crear o sacar el carrusel. Antes
+    // de medir se fuerza un layout de la fila: Chromium no recalcula el desborde por un `transform`
+    const mutations =
+      typeof MutationObserver === 'undefined'
+        ? null
+        : new MutationObserver(() => {
+            refreshTrackOverflow(row)
+            update()
+          })
+    mutations?.observe(row, { subtree: true, attributes: true, attributeFilter: ['style'] })
     return () => {
       row.removeEventListener('scroll', update)
       observer?.disconnect()
+      mutations?.disconnect()
     }
   }, [targetId, label])
 

@@ -25,7 +25,6 @@ import {
   type Payload,
   type PayloadRequest,
 } from 'payload'
-import { sql } from '@payloadcms/db-postgres'
 
 import { DomainError, isDomainError, type DomainErrorCode } from '@/domain/errors'
 import { assertLayoutValid, type PlacedRect } from '@/domain/grid'
@@ -40,7 +39,7 @@ import { ActionError, isActionError, type ActionErrorCode } from '@/server/error
 import { loadAreaEditState, type AreaEditState } from '@/server/queries/area-edit'
 
 import { parseLayoutInput, type LayoutShelfInput, type SaveAreaLayoutInput } from './input'
-import { rowsOf, transactionDb } from './session-db'
+import { casAreaVersion, transactionDb } from './session-db'
 
 // ------------------------------------------------------------------ contrato
 
@@ -523,17 +522,12 @@ export async function saveAreaLayoutCore({
     const db = await transactionDb(payload, req) // AC-save-17: nunca el pool general
 
     // b. CAS: bloquea la fila del área hasta el commit
-    const cas = rowsOf<{ layout_version: string | number; slug: string | null }>(
-      await db.execute(
-        sql`UPDATE areas SET layout_version = layout_version + 1, updated_at = now() WHERE id = ${areaId} AND layout_version = ${expectedVersion} RETURNING layout_version, slug`,
-      ),
-    )
-    if (cas.length === 0) {
+    const cas = await casAreaVersion(db, areaId, expectedVersion)
+    if (!cas) {
       await killTransaction(req)
       return await resolveMismatch(payload, user, input)
     }
-    const layoutVersion = Number(cas[0].layout_version)
-    const slug = cas[0].slug ?? ''
+    const { layoutVersion, slug } = cas
 
     // c–e. lo guardado, el layout final y su validación (antes de escribir)
     const room = await readRoom(payload, areaId, req)

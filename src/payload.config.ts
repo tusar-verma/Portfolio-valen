@@ -28,6 +28,8 @@ import { Storage } from './globals/Storage'
 import { Theme } from './globals/Theme'
 import { es } from '@payloadcms/translations/languages/es'
 import { parseEmailFrom, parseEnv, usesR2, usesSmtp } from './lib/env'
+import { mediaFileURL } from './lib/media-url'
+import { MAX_UPLOAD_BYTES } from './lib/upload-limits'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -54,6 +56,9 @@ export default buildConfig({
   // Admin solo en español
   i18n: { supportedLanguages: { es }, fallbackLanguage: 'es' },
   editor: lexicalEditor(),
+  // Decisión 15 (content-flows.md): tope por archivo. Lo exigen la URL firmada de R2 (storage-s3 lo
+  // lee de acá) y el multipart (`abortOnLimit`, por defecto en 3.94). El cliente avisa antes (`lib/upload`).
+  upload: { limits: { fileSize: MAX_UPLOAD_BYTES } },
   secret: env.PAYLOAD_SECRET,
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
@@ -95,8 +100,9 @@ export default buildConfig({
         media: {
           // Files are served from the public bucket URL, not proxied by Payload.
           disablePayloadAccessControl: true,
+          // Cada segmento codificado (espacios, `#`, `%`): ver lib/media-url.ts.
           generateFileURL: ({ filename, prefix }) =>
-            `${env.NEXT_PUBLIC_MEDIA_URL}/${prefix ? `${prefix}/` : ''}${filename}`,
+            mediaFileURL(env.NEXT_PUBLIC_MEDIA_URL ?? '', { filename, prefix }),
         },
       },
       bucket: env.S3_BUCKET ?? '',

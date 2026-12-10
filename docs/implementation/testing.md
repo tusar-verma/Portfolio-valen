@@ -36,14 +36,15 @@ El criterio `AC-<feature>-NN` viene de la spec (`docs/specs/`). Eso es lo que le
 
 ## Helpers (`tests/helpers/`)
 
-| Archivo                              | Para qué                                                                                                                                        |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `reset.ts` → `resetContent(payload)` | `TRUNCATE … RESTART IDENTITY CASCADE` de shelves, series, works, areas, visual_objects, tags, media. **No** toca `users`. Usalo en `beforeEach` |
-| `factory.ts` → `factory(payload)`    | Atajos: `area()`, `work()`, `series()`, `visual()`, `media()` (sube un PNG de 1×1, `TINY_PNG`), `workShelf()`, `seriesShelf()`, `create()`      |
-| `factory.ts` → `seedAdmin(payload)`  | Crea `admin@test.dev` y lo devuelve con `collection: 'users'`, para pasarlo como `user` con `overrideAccess: false`                             |
-| `seedUser.ts`                        | e2e: `seedTestUser()` / `cleanupTestUser()` (usuario `dev@payloadcms.com`). Se niega a correr si `DATABASE_URL` no termina en `_test`           |
-| `seedAreas.ts`                       | e2e: `seedAreas()` / `cleanupAreas()` (una área activa y una archivada, R-14)                                                                   |
-| `login.ts`                           | e2e: `login({ page, user })` por `/admin/login` (URLs relativas al `baseURL`)                                                                   |
+| Archivo                              | Para qué                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reset.ts` → `resetContent(payload)` | `TRUNCATE … RESTART IDENTITY CASCADE` de shelves, series, works, areas, visual_objects, tags, media. **No** toca `users`. Usalo en `beforeEach`                                                                                                                                                                     |
+| `factory.ts` → `factory(payload)`    | Atajos: `area()`, `work()`, `series()`, `visual()`, `media()` (sube un PNG de 1×1, `TINY_PNG`), `workShelf()`, `seriesShelf()`, `create()`                                                                                                                                                                          |
+| `factory.ts` → `seedAdmin(payload)`  | Crea `admin@test.dev` y lo devuelve con `collection: 'users'`, para pasarlo como `user` con `overrideAccess: false`                                                                                                                                                                                                 |
+| `seedUser.ts`                        | e2e: `seedTestUser()` / `cleanupTestUser()` (usuario `dev@payloadcms.com`). Se niega a correr si `DATABASE_URL` no termina en `_test`                                                                                                                                                                               |
+| `seedAreas.ts`                       | e2e: `seedAreas()` / `cleanupAreas()` (una área activa y una archivada, R-14)                                                                                                                                                                                                                                       |
+| `login.ts`                           | e2e: `login({ page, user })` por `/admin/login` (URLs relativas al `baseURL`)                                                                                                                                                                                                                                       |
+| `flow.ts`                            | e2e de los flujos de contenido (P4.T6): `enterRoom`, `clickCell(col, row)` (clic en una celda de la grilla del editor: "+ acá" / modo ubicar), `upload` (sube de verdad, modo `server`), `photo(prefix)`, `workByTitle`/`seriesByTitle`/`deleteShelf` (Local API), `cleanupUploads(prefix)`/`cleanupSeries(prefix)` |
 
 ## Fixtures
 
@@ -51,18 +52,19 @@ El criterio `AC-<feature>-NN` viene de la spec (`docs/specs/`). Eso es lo que le
 
 ## Qué cubre cada archivo de integración
 
-| Archivo                                  | Cubre                                                                                        |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `health.int.spec.ts`                     | Conecta con Postgres                                                                         |
-| `shelves.int.spec.ts`                    | R-02..R-06, A-31, labels, R-11, el `CHECK` de la base                                        |
-| `series.int.spec.ts`                     | R-08, R-10, publicar serie, borrar serie y sus estantes                                      |
-| `works.int.spec.ts`                      | Publicar con imagen, R-09, R-12, A-14, **rollback** (`AC-dom-30`)                            |
-| `access.int.spec.ts`                     | R-16, R-17, admin lee todo, visitante no escribe                                             |
-| `content-model.int.spec.ts`              | Slugs, áreas nacen `disabled`, `filterOptions`, join de 12 series (S-2), unique, sin borrado |
-| `visual-objects.int.spec.ts`             | R-18: borrar y archivar con usos                                                             |
-| `media.int.spec.ts`                      | `MEDIA_IN_USE`                                                                               |
-| `users.int.spec.ts`                      | Bloqueo, reset por token, sin registro público, script                                       |
-| `seed.int.spec.ts`, `import.int.spec.ts` | Idempotencia y errores de los scripts                                                        |
+| Archivo                                  | Cubre                                                                                                                                           |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `health.int.spec.ts`                     | Conecta con Postgres                                                                                                                            |
+| `shelves.int.spec.ts`                    | R-02..R-06, A-31, labels, R-11, el `CHECK` de la base                                                                                           |
+| `series.int.spec.ts`                     | R-08, R-10, publicar serie, borrar serie y sus estantes                                                                                         |
+| `works.int.spec.ts`                      | Publicar con imagen, R-09, R-12, A-14, **rollback** (`AC-dom-30`)                                                                               |
+| `access.int.spec.ts`                     | R-16, R-17, admin lee todo, visitante no escribe                                                                                                |
+| `content-model.int.spec.ts`              | Slugs, áreas nacen `disabled`, `filterOptions`, join de 12 series (S-2), unique, sin borrado                                                    |
+| `visual-objects.int.spec.ts`             | R-18: borrar y archivar con usos                                                                                                                |
+| `media.int.spec.ts`                      | `MEDIA_IN_USE`, tope de 60 MB en el servidor (`MEDIA_TOO_LARGE`, AC-flow-45)                                                                    |
+| `media-r2-urls.int.spec.ts`              | Config con R2 activo y credenciales falsas: URLs codificadas en la carpeta `_objectKey`, `forceSelect`, endpoint de la URL firmada (AC-flow-44) |
+| `users.int.spec.ts`                      | Bloqueo, reset por token, sin registro público, script                                                                                          |
+| `seed.int.spec.ts`, `import.int.spec.ts` | Idempotencia y errores de los scripts                                                                                                           |
 
 ## Cobertura
 
@@ -77,7 +79,7 @@ Corre en cada pull request y en pushes a `main`.
 
 | Job          | Qué verifica                                                                                                                                                                                                                                                                                                                  |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check`      | `pnpm lint`, `pnpm typecheck`, `test:unit`, `test:comp` y `pnpm trace` (informativo: todavía no es `--strict`, ver "De un ID a su test")                                                                                                                                                                                      |
+| `check`      | `pnpm lint`, `pnpm typecheck`, `test:unit`, `test:comp` y `pnpm trace --strict` (desde P4.T6: falla si un ID del diseño no tiene spec o test)                                                                                                                                                                                 |
 | `int`        | Postgres 17 como servicio (:5432); un `sed` cambia `127.0.0.1:5433` por `localhost:5432` en `test.env`; corre `pnpm test:int`                                                                                                                                                                                                 |
 | `e2e`        | Depende de `check`. Instala Chromium, aplica `pnpm migrate`, corre `pnpm test:e2e` (con `CI=true`; Playwright hace `pnpm build && pnpm start`); sube el reporte si falla. `playwright.config.ts` carga `test.env` **sin pisar** lo ya definido (las `DATABASE_URL` :5432 del workflow mandan), así que no hace falta el `sed` |
 | `migrations` | Aplica las migraciones sobre una base vacía, genera una migración `drift-check` y falla si el esquema de las colecciones no coincide con `src/migrations/`; además comprueba con `psql` que el `CHECK shelves_kind_check` rechaza un estante incoherente                                                                      |
@@ -90,7 +92,7 @@ pnpm trace                # todos los IDs del diseño
 pnpm trace --strict       # falla si una R-xx no tiene test o una F-xx no tiene spec
 ```
 
-`--strict` hoy **falla** y por eso CI corre `pnpm trace` sin él: R-01 (la garantizan los formularios de creación de la Fase 4, A-13) y los F-02…F-14 sin spec (los flujos se especifican en las fases 2 a 6). Cuando esas specs/tests existan, cambiar el job `check` a `pnpm trace --strict`. No se debilitó el chequeo.
+Desde P4.T3 (2026-12-09) `pnpm trace --strict` **pasa** (`gaps=0`): R-01 tiene su test (`tests/int/content-create.int.spec.ts`) y F-01…F-09 su spec (`content-flows.md`). Desde P4.T6 el job `check` de CI corre `pnpm trace --strict`.
 
 `scripts/trace.ts` busca los IDs (`R-03`, `A-15'`…) en `docs/specs/*.md` y en los `*.test.ts(x)` y `*.spec.ts`. La definición de qué IDs existen sale de `docs/design.md`.
 
@@ -164,6 +166,9 @@ pnpm trace --strict       # falla si una R-xx no tiene test o una F-xx no tiene 
 
 ## Trampas encontradas
 
+- **`pnpm test:int` vacía la base de pruebas** (`resetPublic`/`resetContent` truncan `media`, obras, áreas…), que es la misma que usan los e2e: después de correr int, el "mundo" de los e2e ya no está (`edit-room: falta el medio artwork-1.webp`). Con un servidor e2e levantado a mano (`E2E_BASE_URL`), volver a sembrar (`pnpm exec tsx tests/helpers/seed-world-cli.ts`) o reiniciarlo; `pnpm test:e2e` sin `E2E_BASE_URL` siembra solo (P4.T6).
+
+- **La caché de Next no se entera de lo que siembra el proceso de los e2e** (P4.T6, CI del PR #5). La API local de Payload corre en el worker de Playwright: sus `revalidateTag` invalidan la caché de ese proceso, no la del servidor. Si el servidor ya tenía guardada una página para un slug (en CI, un **404 de `/obra/…`** con `x-nextjs-cache: HIT`), la sigue sirviendo aunque la obra se cree después. Con títulos fijos (`E2E Sala ubicar · obra publicada`), cada reintento recreaba la obra con el mismo slug y fallaba igual (AC-flow-35, tres intentos). Arreglo: `seedEditRoom` les da a obras y serie un slug con sufijo aleatorio por siembra (los títulos no cambian), como `live.e2e` (contenido nuevo, slugs nuevos). Regla: **todo contenido que un e2e siembre por la API local y después mire como visitante necesita un slug nuevo en cada corrida**; si hay que cambiar algo ya visto por el visitante, hacerlo desde la app (acción del servidor o REST), que sí invalida.
 - **`test.env` y `NODE_OPTIONS`:** `playwright.config.ts` copia todo `test.env` salvo `NODE_OPTIONS`; `pnpm test:e2e` lo usa para cargar `tsx` en los workers y pisarlo los rompe.
 - **`next build` reescribe `tsconfig.json`** (agrega `.next-e2e/types/**` y lo reformatea). Ya están esos `include` en el archivo; si `prettier --check` se queja de `tsconfig.json` tras un build, volvé al formato compacto original.
 - **`distDir` aparte:** los e2e compilan en `.next-e2e` (`NEXT_DIST_DIR`, ver `next.config.ts`) para no pisar el `.next` de un `pnpm dev` abierto.
@@ -175,5 +180,5 @@ pnpm trace --strict       # falla si una R-xx no tiene test o una F-xx no tiene 
 
 - Specs: `visitor`, `work`, `series`, `storage`, `visibility`, `hall`, `budget`, `og`, `a11y` (axe en 3 presets + sin JS), `theme` (AC-theme-11..13), `empty`, `live`; `desktop`/`mobile` son específicos por proyecto.
 - El "mundo" se siembra antes del build (`tests/helpers/seed-world-cli.ts` = `seedPlaceholders` + casos de visibilidad; `tests/helpers/world.ts`). La invalidación de caché no ocurre desde la Local API fuera de Next.
-- Los tests que mutan datos compartidos corren encadenados: `serial-a11y` -> `serial-theme` -> `serial-empty` -> `serial-live` (dependen de `desktop` y `mobile`) y usan la REST API autenticada (`tests/helpers/e2e-api.ts`; globals con `POST /api/globals/<slug>`), que dispara revalidación real; sondean con `eventually`.
+- Los tests que mutan datos compartidos corren encadenados: `serial-a11y` -> `serial-theme` -> `serial-empty` -> `serial-live` -> `serial-flow` (P4.T6: `flow-create-work|series|place|archive-restore`; sus salas activas aparecen como puertas del hall y archivar con depósito cambia `/deposito`) (dependen de `desktop` y `mobile`) y usan la REST API autenticada (`tests/helpers/e2e-api.ts`; globals con `POST /api/globals/<slug>`), que dispara revalidación real; sondean con `eventually`.
 - Total: 97 tests (desktop + mobile + seriales).

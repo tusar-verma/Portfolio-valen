@@ -5,6 +5,7 @@ import {
   assertNoOverlap,
   assertWithinBounds,
   findFreeSpot,
+  occupiedCells,
   occupiedRects,
   overlaps,
   readingOrder,
@@ -111,6 +112,35 @@ describe('grid', () => {
     it('A-30: size wider than the grid throws GRID_OUT_OF_BOUNDS', () => {
       expect(codeOf(() => findFreeSpot([], { w: 25, h: 1 }))).toBe('GRID_OUT_OF_BOUNDS')
       expect(codeOf(() => findFreeSpot([], { w: 0, h: 1 }))).toBe('GRID_OUT_OF_BOUNDS')
+    })
+    it('AC-flow-19 A-30: fromY starts the scan at the visible row (rows above are skipped)', () => {
+      const occ = [r(0, 10, 24, 4)]
+      // arriba hay lugar, pero la fila visible es la 8: el primer hueco desde ahí está debajo
+      expect(findFreeSpot(occ, { w: 6, h: 4 }, 8)).toEqual(r(0, 14, 6, 4))
+      expect(findFreeSpot(occ, { w: 6, h: 4 }, 2)).toEqual(r(0, 2, 6, 4))
+    })
+    it('AC-flow-19: fromY below everything returns that row; without fromY it behaves as AC-dom-64', () => {
+      expect(findFreeSpot([r(0, 0, 24, 2)], { w: 6, h: 4 }, 30)).toEqual(r(0, 30, 6, 4))
+      expect(findFreeSpot([r(0, 0, 4, 2)], { w: 4, h: 2 })).toEqual(
+        findFreeSpot([r(0, 0, 4, 2)], { w: 4, h: 2 }, 0),
+      )
+    })
+    it('AC-flow-19 A-31: captions count (occupiedCells) and so does the new shelf caption', () => {
+      const placed = [{ grid: r(0, 0, 6, 4), text: { anchor: 'below' as const } }]
+      // la cartela de abajo ocupa (0,4)-(6,6): un estante de 6x2 no entra en la fila 4
+      expect(occupiedCells(placed)).toEqual([r(0, 0, 6, 4), r(0, 4, 6, 2)])
+      expect(findFreeSpot(occupiedCells(placed), { w: 24, h: 2 }, 4)).toEqual(r(0, 6, 24, 2))
+      // con su propia cartela abajo, el estante nuevo necesita 2 filas más libres
+      const wall = [r(0, 5, 24, 1)]
+      expect(findFreeSpot(wall, { w: 6, h: 4 })).toEqual(r(0, 0, 6, 4))
+      expect(findFreeSpot(wall, { w: 6, h: 4 }, 0, { anchor: 'below' })).toEqual(r(0, 6, 6, 4))
+    })
+    it('AC-flow-19: a negative or fractional fromY is clamped to a whole row ≥ 0', () => {
+      expect(findFreeSpot([], { w: 2, h: 2 }, -3)).toEqual(r(0, 0, 2, 2))
+      expect(findFreeSpot([], { w: 2, h: 2 }, 2.7)).toEqual(r(0, 2, 2, 2))
+      expect(findFreeSpot([], { w: 2, h: 2 }, Number.NaN)).toEqual(r(0, 0, 2, 2))
+      // un estante sin cartela solo aporta su grilla
+      expect(occupiedCells([{ grid: r(1, 1, 2, 2), text: null }])).toEqual([r(1, 1, 2, 2)])
     })
   })
 

@@ -6,15 +6,18 @@
  * - **Choques de obras (D-18):** una obra (`[data-shelf-item]`) que pisa otro estante
  *   (`[data-shelf-id]`) o una cartela (`[data-text-for]`), con `findOverlaps` (pura).
  * - **Cartela que no entra (D-16):** el contenido de `[data-text-for]` mide más que su caja.
- * - **Obras que no entran a lo ancho (D-17/D-18):** la fila (`ul`) del estante desborda; con el
- *   carrusel de P3.T7 eso es "se ven con las flechas". En un carrusel, una obra fuera de la página
- *   visible está en la pista (no se ve): solo cuenta lo que se ve de ella, recortado a lo ancho de
- *   la fila (si no, "pisaba" el estante de al lado sin verse; largo automático, 2026-12-09).
+ * - **Fila más larga que el estante (D-17/D-18):** la fila (`ul`) del estante desborda, porque las
+ *   obras no entran o porque la artista corrió una más allá del borde (carrusel creado por ella,
+ *   2026-12-10); con el carrusel de P3.T7 eso es "se recorre con las flechas". En un carrusel,
+ *   una obra fuera de la página visible está en la pista (no se ve): solo cuenta lo que se ve de
+ *   ella, recortado a lo ancho de la fila (si no, "pisaba" el estante de al lado sin verse; largo
+ *   automático, 2026-12-09).
  * Se vuelve a medir con cada cambio de la sala, al cambiar su tamaño y cuando carga una imagen.
  */
 
 import { useLayoutEffect, useState, type RefObject } from 'react'
 
+import { trackOverflows } from '@/domain/work-placement'
 import { findOverlaps, type Box } from '@/domain/work-size'
 
 export interface WorkOverlap {
@@ -29,7 +32,7 @@ export interface RoomWarnings {
   overlaps: Record<number, WorkOverlap[]>
   /** Estantes cuya cartela no entra en su caja. */
   textOverflow: number[]
-  /** Estantes cuyas obras no entran a lo ancho. */
+  /** Estantes cuya fila de obras es más larga que el estante (carrusel). */
   overflowing: number[]
 }
 
@@ -79,7 +82,7 @@ export function measureRoom(root: HTMLElement): RoomWarnings {
     const id = Number(el.dataset.shelfId)
     const others = [...shelfBoxes.filter((b) => b.target !== id), ...textBoxes]
     const row = el.querySelector<HTMLElement>('[data-shelf-source] > ul')
-    const scrolls = !!row && row.scrollWidth > row.clientWidth + 1
+    const scrolls = !!row && trackOverflows(row.scrollWidth, row.clientWidth)
     const clip = scrolls
       ? {
           left: row.getBoundingClientRect().left,

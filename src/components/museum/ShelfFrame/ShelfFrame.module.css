@@ -122,6 +122,14 @@
  * no entran, los márgenes valen 0 y la fila arranca en el borde izquierdo (el carrusel de P3.T7
  * puede desplazarla sin perder el principio, `shelf-carousel.md`).
  */
+/*
+ * AC-car-16: `refreshTrackOverflow` (lib/track-overflow.ts) pone este atributo un instante para forzar
+ * un layout de la fila: Chromium no recalcula el desborde cuando cambia solo el `transform` de una obra.
+ */
+.items[data-reflow] {
+  padding-inline-end: 1px;
+}
+
 .item {
   flex: none;
   height: calc(var(--work-unit) * var(--work-rows));
@@ -187,6 +195,23 @@
 
   .root[data-mode='scroll'] .item {
     pointer-events: auto;
+  }
+
+  /*
+   * Solo en el modo edición (AC-car-15, 2026-12-10): mientras se arrastra una obra, el editor
+   * sostiene la pista hasta el final de lo visible (`data-track-hold` + `--track-hold`, px desde
+   * el principio de la pista). Una caja vacía de 1 px de alto, posicionada en la fila (que es su
+   * contenedor), estira lo desplazable sin mover ninguna obra. En el público nunca está.
+   */
+  .root[data-mode='scroll'] .items[data-track-hold]::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--track-hold, 0);
+    height: 1px;
+    visibility: hidden;
+    pointer-events: none;
   }
 }
 

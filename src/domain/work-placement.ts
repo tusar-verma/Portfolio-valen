@@ -189,14 +189,17 @@ export function isWithinRange(offset: Offset, range: OffsetRange): boolean {
 }
 
 /*
- * D-17/D-18 precisadas el 2026-12-09 ("largo automático", decisión del dueño): en un estante de
- * serie cuyas obras no entran a lo ancho (carrusel), el área de las obras a lo ancho es la PISTA
- * del carrusel, no la caja visible del estante. La pista arranca en el borde izquierdo de la fila
- * (sin desplazar) y mide lo que ocupan las obras una al lado de la otra, más lo que alguna se haya
- * corrido más allá del final: no tiene un final fijo (correr una obra más allá la alarga, traerla
- * de vuelta la acorta; el `translate` de la obra estira el desplazamiento de la fila). Antes el
- * área era la caja visible y el reacomodo (`FIT_ITEMS`) traía TODAS las obras de la serie a la
- * página visible al mover una sola (bug del dueño, 2026-12-09).
+ * D-17/D-18 precisadas el 2026-12-09 ("largo automático", decisión del dueño) y el 2026-12-10
+ * ("carrusel controlado", decisión del dueño). En un estante de SERIE (los de obra nunca), el área
+ * de las obras a lo ancho es la PISTA de la fila, no la caja visible del estante. La pista arranca
+ * en el borde izquierdo de la fila (sin desplazar) y mide lo que ocupan las obras en su lugar
+ * natural, más lo que alguna se haya corrido más allá del final: no tiene un final fijo (correr una
+ * obra más allá la alarga, traerla de vuelta la acorta; el `translate` de la obra estira el
+ * desplazamiento de la fila). Desde el 2026-12-10 vale aunque las obras entren: la artista puede
+ * llevar una obra más allá del borde derecho y así CREA el carrusel (con el tamaño de estante que
+ * quiera); traerla adentro lo saca. Hay carrusel cuando la pista es más larga que la fila visible.
+ * Antes el área era la caja visible y el reacomodo (`FIT_ITEMS`) traía TODAS las obras de la serie
+ * a la página visible al mover una sola (bug del dueño, 2026-12-09).
  */
 
 /** Bordes horizontales de la fila visible (px), para el arrastre y el desplazamiento automático. */
@@ -209,46 +212,103 @@ export interface Span {
 const OVERFLOW_EPSILON = 1
 
 /**
- * D-17: ¿las obras, sin corrimiento (`rest`), no entran a lo ancho de la fila visible? Se mide sobre
- * su lugar natural (no sobre lo corrido): una obra corrida no decide si hay carrusel.
- * `trackLeft` es el principio de la pista (borde de la fila − lo desplazado).
+ * D-17 (precisada el 2026-12-10): ¿hay carrusel? Sí si la pista (`trackWidth`, lo que se desplaza la
+ * fila: el `scrollWidth`, que ya suma las obras corridas más allá del final) es más larga que la
+ * fila visible, sea porque las obras no entran o porque la artista corrió una más allá del borde.
  */
-export function trackOverflows(rest: Box[], trackLeft: number, visibleWidth: number): boolean {
-  if (rest.length === 0) return false
-  const end = Math.max(...rest.map((b) => b.right)) - trackLeft
-  return end > visibleWidth + OVERFLOW_EPSILON
+export function trackOverflows(trackWidth: number, visibleWidth: number): boolean {
+  return visibleWidth > 0 && trackWidth > visibleWidth + OVERFLOW_EPSILON
 }
 
 /**
- * D-17/D-18 (largo automático): las dos áreas de un estante en carrusel a partir del área de la
- * fila visible (`row`, `placementArea` de la caja) y el principio de la pista.
+ * D-17/D-18 (largo automático): las dos áreas de un estante de serie a partir del área de la fila
+ * visible (`row`, `placementArea` de la caja) y el principio de la pista.
  * - `range`: dónde puede quedar la obra (teclado, reacomodo, soltar): desde el principio de la
  *   pista, sin final a la derecha; el alto, el de siempre.
  * - `drag`: mientras se arrastra, la obra no sale de la fila visible; para ir más allá, la fila se
- *   desplaza sola (`autoScrollStep`) y el corrimiento suma lo desplazado.
+ *   desplaza sola (`autoScrollTick`) y el corrimiento suma lo desplazado.
  */
 export function carouselAreas(row: Box, trackLeft: number): { range: Box; drag: Box } {
   return { range: { ...row, left: trackLeft, right: Infinity }, drag: row }
 }
 
+/*
+ * Desplazamiento automático controlado (AC-car-14, dueño 2026-12-10). Antes avanzaba hasta 20 px
+ * POR CUADRO (1200 px/s a 60 Hz, el doble a 120 Hz) apenas el puntero tocaba la franja: la pista
+ * crecía sin control y volver era igual de brusco. Ahora:
+ * - va en px por SEGUNDO (con el tiempo entre cuadros), igual a cualquier frecuencia de pantalla;
+ * - la velocidad sube con la profundidad del puntero en la franja, en rampa cuadrática (control
+ *   fino cerca del borde de adentro): de `AUTO_SCROLL_MIN_SPEED` a `AUTO_SCROLL_MAX_SPEED`;
+ * - arranca recién después de `AUTO_SCROLL_DELAY` ms en la franja (pasar por el borde o soltar una
+ *   obra junto al borde no desplaza nada); salir de la franja lo frena en el acto;
+ * - un cuadro largo (pestaña en segundo plano) cuenta como mucho `AUTO_SCROLL_MAX_FRAME` ms;
+ * - devuelve px enteros y guarda la fracción (el navegador redondea `scrollLeft`: a 40 px/s un
+ *   cuadro es menos de 1 px).
+ */
+
 /** Ancho (px) junto a cada borde de la fila donde arrastrar desplaza el carrusel solo. */
 export const AUTO_SCROLL_EDGE = 48
-/** Lo más que se desplaza por cuadro (px), con el puntero en el borde o más afuera. */
-export const AUTO_SCROLL_MAX = 20
+/** Velocidad apenas adentro de la franja (px/s). */
+export const AUTO_SCROLL_MIN_SPEED = 40
+/** Tope (px/s), con el puntero en el borde o más afuera: unos 2 a 3 obras chicas por segundo. */
+export const AUTO_SCROLL_MAX_SPEED = 320
+/** Tiempo (ms) en la franja antes de que la fila empiece a desplazarse. */
+export const AUTO_SCROLL_DELAY = 300
+/** Lo más que cuenta un cuadro (ms): sin saltos después de una pausa. */
+export const AUTO_SCROLL_MAX_FRAME = 50
 
 /**
- * D-17/D-18 (largo automático): cuánto desplazar la fila en este cuadro mientras se arrastra una
- * obra con el puntero en `pointerX`: más rápido cuanto más cerca del borde (o más afuera); 0 lejos
- * de los bordes. Positivo = hacia el final.
+ * AC-car-14: velocidad (px/s) del desplazamiento automático con el puntero en `pointerX`: 0 lejos
+ * de los bordes; en la franja, más rápido cuanto más adentro (rampa cuadrática), con tope en el
+ * borde y más afuera. Positivo = hacia el final.
  */
-export function autoScrollStep(pointerX: number, visible: Span): number {
+export function autoScrollSpeed(pointerX: number, visible: Span): number {
   const depthRight = pointerX - (visible.right - AUTO_SCROLL_EDGE)
   const depthLeft = visible.left + AUTO_SCROLL_EDGE - pointerX
-  const speed = (depth: number) =>
-    fix((AUTO_SCROLL_MAX * Math.min(AUTO_SCROLL_EDGE, depth)) / AUTO_SCROLL_EDGE)
+  const speed = (depth: number) => {
+    const t = Math.min(AUTO_SCROLL_EDGE, depth) / AUTO_SCROLL_EDGE
+    return fix(AUTO_SCROLL_MIN_SPEED + (AUTO_SCROLL_MAX_SPEED - AUTO_SCROLL_MIN_SPEED) * t * t)
+  }
   if (depthRight > 0) return speed(depthRight)
   if (depthLeft > 0) return -speed(depthLeft)
   return 0
+}
+
+/** Estado del desplazamiento automático entre cuadros. */
+export interface AutoScrollState {
+  /** Desde cuándo (ms) el puntero está en la franja (`null`: afuera). */
+  since: number | null
+  /** Hora (ms) del cuadro anterior. */
+  last: number | null
+  /** Fracción de px que quedó sin desplazar. */
+  carry: number
+  /** Borde en el que está: 1 el final, −1 el principio, 0 ninguno. */
+  dir: -1 | 0 | 1
+}
+
+export const AUTO_SCROLL_IDLE: AutoScrollState = { since: null, last: null, carry: 0, dir: 0 }
+
+/**
+ * AC-car-14: un cuadro del desplazamiento automático (`now` en ms, el de `requestAnimationFrame`):
+ * cuántos px enteros desplazar la fila (`delta`, positivo = hacia el final) y el estado siguiente.
+ */
+export function autoScrollTick(
+  state: AutoScrollState,
+  pointerX: number,
+  visible: Span,
+  now: number,
+): { state: AutoScrollState; delta: number } {
+  const speed = autoScrollSpeed(pointerX, visible)
+  if (speed === 0) return { state: { ...AUTO_SCROLL_IDLE, last: now }, delta: 0 }
+  const dir = speed > 0 ? 1 : -1
+  const since = state.dir === dir && state.since !== null ? state.since : now
+  if (now - since < AUTO_SCROLL_DELAY) {
+    return { state: { since, last: now, carry: 0, dir }, delta: 0 }
+  }
+  const dt = Math.min(AUTO_SCROLL_MAX_FRAME, Math.max(0, now - (state.last ?? now)))
+  const carry = state.carry + (speed * dt) / 1000
+  const delta = Math.trunc(carry) + 0
+  return { state: { since, last: now, carry: carry - delta, dir }, delta }
 }
 
 /**

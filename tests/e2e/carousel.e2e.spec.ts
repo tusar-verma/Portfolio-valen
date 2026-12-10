@@ -18,6 +18,23 @@ const prev = (page: Page) => page.getByRole('button', { name: 'Obras anteriores'
 const next = (page: Page) => page.getByRole('button', { name: 'Obras siguientes' })
 
 const scrollLeft = (el: Locator) => el.evaluate((e) => e.scrollLeft)
+
+/**
+ * Espera a que la fila termine de desplazarse (la flecha anima con `smooth`). Con una espera fija,
+ * en una máquina lenta (CI) la flecha seguía habilitada a mitad de la animación y el clic siguiente
+ * esperaba a un botón que ya se había deshabilitado al llegar al extremo.
+ */
+async function settled(el: Locator) {
+  let last = -1
+  await expect
+    .poll(async () => {
+      const now = await scrollLeft(el)
+      const still = now === last
+      last = now
+      return still
+    })
+    .toBe(true)
+}
 const metrics = (el: Locator) =>
   el.evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth, sl: e.scrollLeft }))
 
@@ -110,7 +127,7 @@ test.describe('carrusel de estante de serie', () => {
     // hasta el final
     for (let i = 0; i < 20 && (await next(page).isEnabled()); i++) {
       await next(page).click()
-      await page.waitForTimeout(150)
+      await settled(el)
     }
     await expect(next(page)).toBeDisabled()
     const end = await metrics(el)
@@ -121,7 +138,7 @@ test.describe('carrusel de estante de serie', () => {
     // y de vuelta al principio
     for (let i = 0; i < 20 && (await prev(page).isEnabled()); i++) {
       await prev(page).click()
-      await page.waitForTimeout(150)
+      await settled(el)
     }
     await expect(prev(page)).toBeDisabled()
     expect(await scrollLeft(el)).toBe(0)

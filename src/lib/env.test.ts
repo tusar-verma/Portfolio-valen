@@ -53,6 +53,30 @@ describe('parseEnv', () => {
   })
 })
 
+describe('A-04: R2 on Vercel', () => {
+  const r2 = {
+    S3_BUCKET: 'museo-media',
+    S3_ENDPOINT: 'https://x.r2.cloudflarestorage.com',
+    S3_ACCESS_KEY_ID: 'id',
+    S3_SECRET_ACCESS_KEY: 'secret',
+    NEXT_PUBLIC_MEDIA_URL: 'https://pub-abc.r2.dev',
+  }
+
+  // Revisión de subidas (2026-12-10, M4): en Vercel sin S3_* los medios irían al disco efímero de la
+  // función (se pierden) y el editor subiría en modo `server`, chocando con el límite de 4,5 MB.
+  it('AC-flow-46 A-04: on Vercel (VERCEL set) the S3_* group is required, with a clear message', () => {
+    expect(() => parseEnv({ ...base, VERCEL: '1' })).toThrow(
+      /S3_BUCKET: S3_\* are required on Vercel/,
+    )
+    expect(usesR2(parseEnv({ ...base, ...r2, VERCEL: '1' }))).toBe(true)
+  })
+
+  it('AC-flow-46 A-04: outside Vercel (VERCEL empty or unset) local disk is still allowed', () => {
+    expect(usesR2(parseEnv(base))).toBe(false)
+    expect(usesR2(parseEnv({ ...base, VERCEL: '' }))).toBe(false)
+  })
+})
+
 describe('A-51: SMTP env', () => {
   const smtp = {
     SMTP_HOST: 'smtp.gmail.com',

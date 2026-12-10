@@ -1,0 +1,23 @@
+/*
+ * Barra de acciones de la obra en modo edición: pegada abajo para no empujar la ficha ni tapar la
+ * barra de modo edición de arriba.
+ */
+.root {
+  position: sticky;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-radius: 0;
+  font-family: var(--font-text);
+  font-size: 0.9375rem;
+}
+
+.action {
+  color: var(--ctx-link);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}

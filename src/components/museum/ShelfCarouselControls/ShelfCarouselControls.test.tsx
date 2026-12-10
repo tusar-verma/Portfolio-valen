@@ -118,6 +118,29 @@ describe('ShelfCarouselControls', () => {
     expect(queryByRole('button')).toBeNull()
   })
 
+  it('AC-car-16: the arrows follow a work moved past the edge (the row gets longer without resizing) and go away when it comes back', async () => {
+    const { row, m, queryByRole } = setup({ scrollWidth: 800, clientWidth: 800 })
+    const item = document.createElement('li')
+    item.setAttribute('data-shelf-item', '1')
+    row.append(item)
+    expect(queryByRole('button')).toBeNull()
+    // el editor corre la obra (su `transform`): la pista se alarga, la fila no cambia de tamaño
+    m.scrollWidth = 1100
+    await act(async () => {
+      item.style.transform = 'translate(300%, 0%)'
+      await Promise.resolve()
+    })
+    expect(queryByRole('button', { name: 'Obras siguientes' })).not.toBeNull()
+    expect(row.getAttribute('aria-roledescription')).toBe('carrusel')
+    m.scrollWidth = 800
+    await act(async () => {
+      item.style.transform = 'translate(0%, 0%)'
+      await Promise.resolve()
+    })
+    expect(queryByRole('button')).toBeNull()
+    expect(row.hasAttribute('aria-roledescription')).toBe(false)
+  })
+
   it('AC-car-06 D-05: with prefers-reduced-motion the arrows jump instead of animating', () => {
     window.matchMedia = ((query: string) => ({
       matches: query.includes('reduce'),

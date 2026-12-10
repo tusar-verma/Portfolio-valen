@@ -25,7 +25,7 @@ export interface EditorControlsProps {
   view: ShelfView | null
   state: EditState
   dispatch: (action: EditAction) => void
-  /** Las obras no entran a lo ancho del estante (carrusel por desborde, D-17/D-18). */
+  /** La fila de obras es más larga que el estante (carrusel, D-17/D-18, precisada el 2026-12-10). */
   overflowing?: boolean
 }
 

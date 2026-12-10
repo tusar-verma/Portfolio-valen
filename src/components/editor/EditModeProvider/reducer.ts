@@ -11,6 +11,9 @@
  *   era angosto no bloquea los demás gestos.
  * - `dirty` no se guarda: se deriva de `layoutDiff(baseline, present)`.
  * - `SELECT` y `TOGGLE_VISITOR` no entran al historial.
+ * - P4.T4 (spec `content-flows.md`): `CONTENT_APPLIED` toma el `state` que devuelve una acción de
+ *   contenido como punto de partida nuevo y **reinicia el historial** (decisión 13); el modo
+ *   "ubicar" (`PLACE_START` / `PLACE_CANCEL`) tampoco entra al historial (AC-flow-24).
  *
  * Sin React ni Payload: se prueba en `reducer.test.ts`.
  */
@@ -39,6 +42,14 @@ export type EditLayout = EditShelf[]
 
 export type SaveStatus = 'idle' | 'saving' | 'error' | 'conflict'
 
+/**
+ * Botón de un mensaje que dispara un flujo de contenido (P4.T4): "Ubicar de nuevo" (F-06 → F-03/F-05)
+ * y "Deshacer archivado" (F-07, decisión 11). Son datos: el que los ejecuta es `ContentFlows`.
+ */
+export type MessageAction =
+  | { type: 'place'; kind: 'work' | 'series'; id: number; title: string; label: string }
+  | { type: 'undo-archive'; workId: number; title: string; grid: GridRect | null; label: string }
+
 export interface EditMessage {
   /** Cambia en cada mensaje: la región viva repite aunque el texto sea el mismo. */
   id: number
@@ -46,6 +57,20 @@ export interface EditMessage {
   text: string
   /** Links que acompañan al mensaje (p. ej. lo que quedó sin ubicar, en el admin). */
   links?: { href: string; label: string }[]
+  /** Botones de flujos de contenido (solo se dibujan si el editor tiene `ContentFlows`). */
+  actions?: MessageAction[]
+}
+
+/**
+ * Modo "ubicar" (F-03, F-05, F-08): qué se ubica y con qué tamaño (el fantasma). `restore` = la obra
+ * está archivada y se restaura al ubicarla (F-08).
+ */
+export interface PlacingTarget {
+  kind: 'work' | 'series'
+  id: number
+  title: string
+  size: { w: number; h: number }
+  restore: boolean
 }
 
 /** R-11: lo que quedó sin estante al guardar (lo devuelve `saveAreaLayout`). */
@@ -72,6 +97,8 @@ export interface EditState {
     sent?: EditLayout
   }
   message: EditMessage | null
+  /** Modo "ubicar" activo (no entra al historial; mientras dura, el layout no se edita). */
+  placing: PlacingTarget | null
 }
 
 export type TextAnchor = EditShelf['text']['anchor']
@@ -110,6 +137,21 @@ export type EditAction =
   | { type: 'SAVE_FAIL'; code: string; message: string }
   | { type: 'SAVE_CONFLICT'; currentVersion: number }
   | { type: 'NOTIFY'; tone: EditMessage['tone']; text: string }
+  /**
+   * P4.T4 / AC-flow-24: una acción de contenido terminó (o se recargó la sala tras un conflicto).
+   * `state` es el punto de partida nuevo: reemplaza `baseline`, reinicia el historial y selecciona
+   * `select` si está en la sala. La versión la trae `state` (el cliente nunca la calcula, A-44').
+   */
+  | {
+      type: 'CONTENT_APPLIED'
+      state: AreaEditState
+      select?: number | null
+      text: string
+      tone?: EditMessage['tone']
+      actions?: MessageAction[]
+    }
+  | { type: 'PLACE_START'; target: PlacingTarget }
+  | { type: 'PLACE_CANCEL' }
 
 /** Límite del historial (decisión 3: 100 pasos, uno por gesto). */
 export const HISTORY_LIMIT = 100
@@ -131,11 +173,16 @@ function message(
   tone: EditMessage['tone'],
   text: string,
   links?: EditMessage['links'],
+  actions?: MessageAction[],
 ): EditMessage {
   messageSeq += 1
-  return links && links.length > 0
-    ? { id: messageSeq, tone, text, links }
-    : { id: messageSeq, tone, text }
+  return {
+    id: messageSeq,
+    tone,
+    text,
+    ...(links && links.length > 0 ? { links } : {}),
+    ...(actions && actions.length > 0 ? { actions } : {}),
+  }
 }
 
 /** "«A»", "«A» y «B»", "«A», «B» y «C»". */
@@ -148,7 +195,8 @@ function titles(list: string[]): string {
 
 /**
  * Mensaje de "Guardado" (spec `edit-mode.md`, "Al guardar"): si se quitaron estantes, nombra lo que
- * quedó sin ubicar (R-11, F-06) con un link a su ficha del admin.
+ * quedó sin ubicar (R-11, F-06) con un link a su ficha del admin y, desde P4.T4 (AC-flow-32), el
+ * botón "Ubicar de nuevo" (modo ubicar en esta sala, sin navegar).
  */
 function savedMessage(unplaced: UnplacedItem[] = []): EditMessage {
   if (unplaced.length === 0) return message('info', 'Guardado.')
@@ -160,7 +208,19 @@ function savedMessage(unplaced: UnplacedItem[] = []): EditMessage {
       href: `/admin/collections/${u.kind === 'work' ? 'works' : 'series'}/${u.id}`,
       label: `Abrir «${u.title}» en el admin`,
     })),
+    unplaced.map((u) => ({
+      type: 'place' as const,
+      kind: u.kind,
+      id: u.id,
+      title: u.title,
+      label: placeAgainLabel(u.title, unplaced.length),
+    })),
   )
+}
+
+/** "Ubicar de nuevo" (uno solo) o "Ubicar de nuevo «X»" (varios: cada botón con su nombre). */
+export function placeAgainLabel(title: string, count: number): string {
+  return count === 1 ? 'Ubicar de nuevo' : `Ubicar de nuevo «${title}»`
 }
 
 /** Estado inicial; `notice` es un aviso para mostrar al abrir (p. ej. borradores viejos descartados). */
@@ -174,6 +234,7 @@ export function initEditState(initial: AreaEditState, notice?: string): EditStat
     viewAsVisitor: false,
     save: { status: 'idle' },
     message: notice ? message('info', notice) : null,
+    placing: null,
   }
 }
 
@@ -604,6 +665,31 @@ export function editReducer(state: EditState, action: EditAction): EditState {
 
     case 'NOTIFY':
       return { ...state, message: message(action.tone, action.text) }
+
+    case 'CONTENT_APPLIED': {
+      // AC-flow-24 / decisión 13: punto de partida nuevo; deshacer no deshace una creación
+      const { area, catalog, shelves } = action.state
+      const select =
+        action.select != null && shelves.some((s) => s.id === action.select) ? action.select : null
+      return {
+        ...state,
+        area,
+        catalog,
+        baseline: shelves,
+        history: createHistory(shelves, HISTORY_LIMIT),
+        selection: select,
+        save: { status: 'idle' },
+        placing: null,
+        message: message(action.tone ?? 'info', action.text, undefined, action.actions),
+      }
+    }
+
+    case 'PLACE_START':
+      // F-03 / F-08: no entra al historial; suelta la selección (el layout no se edita mientras dura)
+      return { ...state, placing: action.target, selection: null, viewAsVisitor: false }
+
+    case 'PLACE_CANCEL':
+      return state.placing ? { ...state, placing: null } : state
 
     default: {
       const exhaustive: never = action

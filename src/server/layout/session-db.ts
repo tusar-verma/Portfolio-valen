@@ -63,3 +63,23 @@ export async function bumpAreaVersion(db: SqlExecutor, areaId: number): Promise<
     sql`UPDATE areas SET layout_version = COALESCE(layout_version, 0) + 1, updated_at = now() WHERE id = ${areaId}`,
   )
 }
+
+/**
+ * A-44' / AC-save-17: compare-and-swap de `areas.layout_version` en la conexión de la transacción.
+ * Sube la versión en 1 y bloquea la fila hasta el commit (dos escrituras de la misma sala se ordenan
+ * solas). `null` si el área no existe o la versión no coincide (el que llama decide NOT_FOUND o
+ * CONFLICT). Lo usan `saveAreaLayout` (P3.T5) y las acciones de contenido (P4.T3, `room-tx.ts`).
+ */
+export async function casAreaVersion(
+  db: SqlExecutor,
+  areaId: number,
+  expectedVersion: number,
+): Promise<{ layoutVersion: number; slug: string } | null> {
+  const rows = rowsOf<{ layout_version: string | number; slug: string | null }>(
+    await db.execute(
+      sql`UPDATE areas SET layout_version = layout_version + 1, updated_at = now() WHERE id = ${areaId} AND layout_version = ${expectedVersion} RETURNING layout_version, slug`,
+    ),
+  )
+  if (rows.length === 0) return null
+  return { layoutVersion: Number(rows[0].layout_version), slug: rows[0].slug ?? '' }
+}

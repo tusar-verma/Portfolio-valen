@@ -122,6 +122,24 @@ export function minShelfColumns(works: WorkFootprint[]): number {
   return clamp(Math.ceil(widest - 1e-6), 1, COLUMNS)
 }
 
+/** AC-flow-20 (decisión 3 de `content-flows.md`): ancho de un estante de obra nuevo. */
+export const DEFAULT_WORK_SHELF_COLUMNS = 6
+/** AC-flow-20: ancho de un estante de serie nuevo (las obras que no entran van en carrusel, D-17). */
+export const DEFAULT_SERIES_SHELF_COLUMNS = 12
+
+/**
+ * AC-flow-20 / D-18: tamaño de un estante nuevo ("+ acá", modo ubicar). Alto `DEFAULT_SHELF_ROWS`;
+ * ancho 6 columnas para una obra, o el mínimo de D-18 si la obra (escala 1, proporción de su primera
+ * imagen) es más ancha; 12 para una serie. Nunca más de 24. Proporción desconocida → cuadrada.
+ */
+export function defaultShelfSize(
+  target: { kind: 'work'; aspect: number | null } | { kind: 'series' },
+): { w: number; h: number } {
+  if (target.kind === 'series') return { w: DEFAULT_SERIES_SHELF_COLUMNS, h: DEFAULT_SHELF_ROWS }
+  const min = minShelfColumns([{ scale: 1, aspect: target.aspect ?? 1 }])
+  return { w: Math.min(COLUMNS, Math.max(DEFAULT_WORK_SHELF_COLUMNS, min)), h: DEFAULT_SHELF_ROWS }
+}
+
 /** AC-dom-68: `SHELF_TOO_NARROW` si el estante (`width` columnas) es más angosto que su obra. */
 export function assertShelfFits(width: number, works: WorkFootprint[], label: string): void {
   const min = minShelfColumns(works)

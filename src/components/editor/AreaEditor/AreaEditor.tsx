@@ -22,6 +22,10 @@
  *
  * Con "Ver como visitante", debajo de 1024 px (D-15) o antes de hidratar, se dibuja la sala pública
  * (`ShelfGrid`) sin nada de eso.
+ *
+ * P4.T4 (con `ContentFlowsProvider`): el fantasma de "+ acá" sobre las celdas vacías y, en el modo
+ * ubicar, el `PlacingBanner` arriba de la grilla, el fantasma con el tamaño de lo que se ubica y el
+ * layout bloqueado (sin selección, arrastre ni atajos; Esc sale).
  */
 
 import {
@@ -40,9 +44,13 @@ import {
 import { AreaRoom } from '@/components/museum/AreaRoom'
 import { ShelfCarouselLayer } from '@/components/museum/ShelfCarouselControls'
 import { shelfSupportY } from '@/components/museum/ShelfFrame'
+import { defaultShelfSize } from '@/domain/work-size'
 import type { AreaData } from '@/server/queries/area'
 import { projectShelf, type EditShelf, type ShelfView } from '@/server/queries/project-shelf'
 
+import type { GhostConfig } from '../AddHere/AddHere'
+import { useOptionalContentFlows } from '../ContentFlows/context'
+import { occupiedOf } from '../ContentFlows/geometry'
 import { AREA_STATUS_LABEL } from '../EditBar'
 import { useEditMode } from '../EditModeProvider'
 import { describePosition, shelfLabel, type EditState } from '../EditModeProvider/reducer'
@@ -50,6 +58,7 @@ import { GridEditor } from '../GridEditor'
 import { ItemAdjuster, withScalePreview, type ScalePreview } from '../ItemAdjuster'
 import { applyNudge, isTypingTarget, keyCommand } from '../lib/keyboard'
 import { useRoomWarnings, type RoomWarnings } from '../lib/useRoomWarnings'
+import { PlacingBanner } from '../PlacingBanner/PlacingBanner'
 import { ShelfPanel } from '../ShelfPanel'
 import { contentStatusLabel, StatusBadge } from '../StatusBadge'
 import styles from './AreaEditor.module.css'
@@ -248,9 +257,13 @@ function toAreaData(state: EditState, shelves: ShelfView[]): AreaData {
   }
 }
 
+/** Fantasma de "+ acá": una obra todavía sin foto (6 × 4, decisión 3). */
+const ADD_SIZE = defaultShelfSize({ kind: 'work', aspect: null })
+
 export function AreaEditor() {
   const { state, dispatch, layout, wide, canSave, saveAvailable, dirty, save } = useEditMode()
-  const { catalog, selection, viewAsVisitor, area } = state
+  const flows = useOptionalContentFlows()
+  const { catalog, selection, viewAsVisitor, area, placing } = state
   const editing = wide === true && !viewAsVisitor
   const roomRef = useRef<HTMLDivElement>(null)
   // D-18: escala candidata mientras se mueve el deslizador del panel (no entra al historial)
@@ -294,10 +307,29 @@ export function AreaEditor() {
     [byId, selection, catalog, warnings, dispatch, scalePreview],
   )
 
+  // P4.T4: el fantasma ("+ acá" o modo ubicar), sin diálogos abiertos ni acciones corriendo
+  const ghost = useMemo<GhostConfig | undefined>(() => {
+    if (!flows || !editing || (flows.dialogOpen && !flows.pinned) || flows.busy) return undefined
+    // con un estante elegido, el clic en un hueco solo lo suelta (el fantasma vuelve después)
+    if (!placing && selection !== null) return undefined
+    return {
+      size: placing?.size ?? ADD_SIZE,
+      label: placing ? `Ubicar «${placing.title}» aquí` : 'Agregar aquí',
+      occupied: occupiedOf(layout),
+      onEmptyCell: placing ? flows.placeAt : flows.addAt,
+      pinned: flows.pinned,
+    }
+  }, [flows, editing, placing, layout, selection])
+
   // Selección: clic en un estante lo elige y no navega; clic en un hueco de la sala deselecciona
   const onClickCapture = (event: MouseEvent<HTMLDivElement>) => {
     if (!editing) return
     const target = event.target as Element
+    // modo ubicar: el clic es para elegir el lugar (los links del contenido tampoco navegan)
+    if (placing) {
+      if (target.closest('[data-edit-shelf] a[href]')) event.preventDefault()
+      return
+    }
     const shelfEl = target.closest<HTMLElement>('[data-edit-shelf]')
     if (shelfEl) {
       if (target.closest('a[href]')) event.preventDefault()
@@ -325,6 +357,12 @@ export function AreaEditor() {
     if (document.querySelector('dialog[open]')) return
     const cmd = keyCommand(event)
     if (!cmd) return
+    // modo ubicar: el layout no se edita; Esc sale sin escribir nada (AC-flow-27)
+    if (placing) {
+      if (cmd.type === 'escape') dispatch({ type: 'PLACE_CANCEL' })
+      else if (cmd.type === 'save') event.preventDefault()
+      return
+    }
     const room = roomRef.current
     const target = event.target as Element | null
     const inRoom = !!target && (target === document.body || !!room?.contains(target))
@@ -398,12 +436,21 @@ export function AreaEditor() {
       el.focus()
   }, [editing, selection, layout])
 
-  const banner =
+  const closed =
     !viewAsVisitor && area.status !== 'active' ? (
       <p className={`ctx-plaque ${styles.banner}`} data-area-banner>
         Esta sala no está abierta al público ({AREA_STATUS_LABEL[area.status]}).
       </p>
     ) : null
+  const banner =
+    editing && placing && flows ? (
+      <>
+        {closed}
+        <PlacingBanner />
+      </>
+    ) : (
+      closed
+    )
 
   const selectedItem =
     editing && selection !== null ? projected.find((p) => p.shelf.id === selection) : undefined
@@ -435,6 +482,8 @@ export function AreaEditor() {
                 state={state}
                 dispatch={dispatch}
                 wrapShelf={wrapShelf}
+                ghost={ghost}
+                locked={!!placing}
               />
             ) : undefined
           }

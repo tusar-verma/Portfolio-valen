@@ -19,6 +19,10 @@ import type { PayloadRequest } from 'payload'
  * (`pendingRevalidatedTags`) al terminar el handler; un `revalidateTag` desde un temporizador
  * suelto llega tarde y se pierde. Los callbacks de `after` conservan el contexto de la petición y
  * Next aplica las invalidaciones al final de ellos.
+ * Acciones de contenido (`runContentTx`, P4.T6): con `context.collectTags` las etiquetas no se
+ * mandan acá: se juntan en ese `Set` y la acción las invalida con `updateTag` después del commit.
+ * Un `revalidateTag(…, 'max')` en el `after()` llegaría DESPUÉS del `updateTag` de la acción y
+ * dejaría la etiqueta "vieja pero servible" (el visitante siguiente vería la versión vieja una vez).
  * Fuera de Next (scripts, tests) `revalidateTag` lanza "static generation store missing":
  * se ignora. Los scripts además pasan `context.disableRevalidate` (A-15').
  */
@@ -26,7 +30,13 @@ import type { PayloadRequest } from 'payload'
 const POLL_MS = 5
 const MAX_WAIT_MS = 30_000
 
-type Ctx = { disableRevalidate?: boolean; pendingTags?: Set<string>; revalidateWatching?: boolean }
+type Ctx = {
+  disableRevalidate?: boolean
+  pendingTags?: Set<string>
+  revalidateWatching?: boolean
+  /** Acciones de contenido: junta las etiquetas para `updateTag` (no manda nada acá). */
+  collectTags?: Set<string>
+}
 
 function send(tags: Iterable<string>) {
   const list = [...tags]
@@ -55,6 +65,10 @@ export function revalidateTags(
   const ctx = (req.context ?? {}) as Ctx
   if (ctx.disableRevalidate) return // A-15'
   if (tags.length === 0) return
+  if (ctx.collectTags instanceof Set) {
+    for (const t of tags) ctx.collectTags.add(t)
+    return
+  }
 
   if (!req.transactionID) {
     send(tags)

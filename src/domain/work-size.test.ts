@@ -8,7 +8,10 @@ import {
   DEFAULT_SHELF_ROWS,
   FRAME_ROWS,
   SHELF_TRACK_SHARE,
+  DEFAULT_SERIES_SHELF_COLUMNS,
+  DEFAULT_WORK_SHELF_COLUMNS,
   assertShelfFits,
+  defaultShelfSize,
   minShelfColumns,
   workColumns,
   OFFSET_LIMIT,
@@ -169,5 +172,25 @@ describe('work-size · ancho mínimo del estante (D-18, AC-dom-68)', () => {
         details: { width: 2, min: 3 },
       })
     }
+  })
+
+  it('AC-flow-20 D-18: a new work shelf is 6 × 4 when the work fits', () => {
+    expect(DEFAULT_WORK_SHELF_COLUMNS).toBe(6)
+    expect(defaultShelfSize({ kind: 'work', aspect: 1 })).toEqual({ w: 6, h: DEFAULT_SHELF_ROWS })
+    // sin imagen todavía (proporción desconocida) cuenta como cuadrada
+    expect(defaultShelfSize({ kind: 'work', aspect: null })).toEqual({ w: 6, h: 4 })
+  })
+
+  it('AC-flow-20 D-18: a wider work gets the D-18 minimum width (never narrower than the work)', () => {
+    const aspect = 4
+    const min = minShelfColumns([{ scale: 1, aspect }])
+    expect(min).toBeGreaterThan(6)
+    expect(defaultShelfSize({ kind: 'work', aspect })).toEqual({ w: min, h: 4 })
+  })
+
+  it('AC-flow-20: a new series shelf is 12 × 4; nothing is ever wider than 24 columns', () => {
+    expect(DEFAULT_SERIES_SHELF_COLUMNS).toBe(12)
+    expect(defaultShelfSize({ kind: 'series' })).toEqual({ w: 12, h: 4 })
+    expect(defaultShelfSize({ kind: 'work', aspect: 100 })).toEqual({ w: 24, h: 4 })
   })
 })

@@ -75,7 +75,12 @@ export interface MediaView {
   poster: MediaSizeView | null
 }
 
-const MEDIA_SELECT = {
+/**
+ * Lo que se lee de un medio (`fetchMedia` y las miniaturas de `content/search.ts`). Los campos con
+ * los que storage-s3 arma las URLs (`prefix`, `_objectKey`, `filename`) no van acá: los fuerza la
+ * colección (`Media.forceSelect`, I3) para que ningún `select` pueda olvidarlos.
+ */
+export const MEDIA_SELECT = {
   alt: true,
   credit: true,
   url: true,

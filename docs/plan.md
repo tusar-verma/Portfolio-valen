@@ -182,3 +182,125 @@ Además: mover `ideas.md` a `docs/design.md` en P0.T2, y copiar este plan a `doc
   - _Largo automático (2026-12-09, bug del dueño):_ mover una obra de un carrusel traía todas a la página visible (el área era la caja visible y `FIT_ITEMS` corría las de fuera de la vista). Ahora el área a lo ancho es la **pista** del carrusel (sin final; arrastrar contra el borde desplaza la fila y alarga la pista), sin `scroll-snap`; flechas a la altura de la tabla y barra fina del tema (AC-car-10…13; `tests/e2e/edit-carousel.e2e.spec.ts`; `docs/implementation/editor.md`, `components.md`).
 - **P3.T8 Resumen en la ficha (D-16, `page-work.md`).** Casilla `Work.showAbstract` + migración; `loadWork` y `WorkPage` muestran `shortDescription` como resumen; ayuda nueva de `shortDescription` en el admin. Es chico (un campo y unas líneas), por eso entra en la Fase 3.
   - _Estado (2026-12-09):_ **hecho** `Work.showAbstract` (+ migración aditiva `work_show_abstract`), `loadWork` lo devuelve, `WorkPage` muestra el resumen arriba de la descripción; AC-work-15 (`WorkPage.test`, `queries-work.int`).
+
+## Fase 4: flujos de contenido en el lugar (F-01…F-09)
+
+**Entregable:** crear, ubicar, archivar y restaurar sin código, desde la sala en modo edición (solo salas de áreas, ≥ 1024 px).
+
+_Estado (2026-12-09):_ ✅ **Fase 4 terminada** (P4.T1…P4.T6). CI corre `pnpm trace --strict`.
+
+- **P4.T1 Specs.** `docs/specs/content-flows.md` (una sola spec para F-01…F-08, criterios `AC-flow-NN`; por qué una y no una por flujo: comparten el patrón de acción, la regla de cambios sin guardar, la subida y las entradas). F-09 queda en P6.T2.
+  - _Estado (2026-12-09):_ ✅ **aprobada.** El dueño aceptó las 15 recomendaciones (sección "Decisiones del dueño" de la spec; precisión en `docs/design.md` §13): las cuatro entradas para ubicar en esta fase (lo mínimo de P6.T4 pasa a P4.T5), estante nuevo 6 × 4 / 12 × 4, obra publicada por defecto, archivar con elección del depósito obligatoria, restaurar eligiendo el lugar (+ "Deshacer archivado"), "Guardar y seguir" con cambios sin guardar, tope de 60 MB por foto.
+  - _Restauración del plan:_ las secciones Fase 4…"Verificación final" se habían borrado sin querer de este archivo en el commit `fa0d16d` (P3.T1); se recuperan de su versión anterior. Solo cambian la Fase 4 y P6.T4.
+- **P4.T2 Subida y piezas puras.** ✅ (2026-12-09; `docs/implementation/content-flows.md`)
+  - `src/lib/upload.ts` (cliente): protocolo de `clientUploads` de storage-s3 3.94 (URL firmada → `PUT` a R2 con progreso → `POST /api/media` con la referencia), modo `server` sin R2; tipos de `Media`, aviso 25 MB / 3 MB animado, tope de 60 MB (decisión 15) también en `upload.limits.fileSize`; varias en paralelo (AC-flow-21…23; la parte de la cola y `deleteMedia` es unit; las barras por archivo y cancelar el formulario quedan para el comp de P4.T4).
+  - _Hecho:_ `src/lib/upload.ts` + `src/lib/upload-limits.ts` (también usados por `Media` y `payload.config.ts`); `findFreeSpot(…, fromY, text?)` + `occupiedCells` y `defaultShelfSize` con 100 % de cobertura del dominio.
+  - Dominio (TDD): `findFreeSpot(…, fromY)` (A-30, AC-flow-19) y `defaultShelfSize` (D-18, AC-flow-20).
+- **P4.T3 Acciones** (`src/server/actions/content.ts`, núcleos en `src/server/content/`), tests primero (AC-flow-01…18): ✅ (2026-12-09; `docs/implementation/content-flows.md`). Sin migración (la decisión 11 no agrega campos). Con esto `pnpm trace --strict` ya pasa; el job de CI cambia al cerrar la fase.
+  - Transacción de sala compartida (`runContentTx` en `room-tx.ts`) con el CAS extraído de `saveAreaLayout` (`casAreaVersion` en `session-db.ts`).
+
+| Acción                                                                                   | Flujo / regla         |
+| ---------------------------------------------------------------------------------------- | --------------------- |
+| `createWorkAt`                                                                           | F-01, R-01, A-13      |
+| `createSeriesAt`                                                                         | F-02, R-07…R-09       |
+| `placeSeries`                                                                            | F-05, R-05, R-06      |
+| `placeWork`                                                                              | F-03/F-08, R-03, R-04 |
+| `updateSeriesWorks`                                                                      | F-04, R-10, A-11      |
+| `archiveWork`                                                                            | F-07, R-12            |
+| `restoreWork`                                                                            | F-08, R-12            |
+| `searchWorks`, `listUnplaced`, `loadPlacementTarget`, `loadContentFormOptions` (lectura) | F-02…F-05, R-11       |
+
+- **P4.T4 UI del editor.** "+ acá" (`AddHere`, gancho `onEmptyCell`) + `Agregar…` en la barra, `WorkQuickForm` ("Crear y abrir ficha completa" lleva al admin), `SeriesQuickForm`, `SeriesWorksEditor` (Reorder de Motion + ↑/↓), `ArchiveDialog`, bandeja "Sin ubicar", modo ubicar (`PlacingBanner`), acciones `CONTENT_APPLIED` y de modo ubicar en el reducer. Con cambios sin guardar, los flujos piden "Guardar y seguir" (decisión 12) (AC-flow-23…32).
+  - _Estado (2026-12-09):_ ✅ **hecha** (AC-flow-23…32 en comp/unit; `docs/implementation/content-flows.md`, sección "UI del editor", y `editor.md`). `ContentFlowsProvider` (guarda "Guardar y seguir", `CONTENT_APPLIED`, CONFLICT → `loadRoomEditState` sin perder lo escrito), `AddHere` (fantasma + menú), `QuickForms`, `SeriesWorksEditor`, `ArchiveDialog` (+ "Deshacer archivado"), `UnplacedTray`, `PlacingBanner`; entradas `?ubicar=obra:{id}[&restaurar=1]` y `?archivar=obra:{id}` (para el `Archivar…` de la barra de la obra). Acción de lectura nueva `loadRoomEditState`. El botón `Archivar…` de la barra de la obra y los E2E, en P4.T6.
+- **P4.T5 Entradas desde fuera de la sala.** Ruta `GET /editar/ubicar?obra=…[&restaurar=1]`; botones del admin en la ficha de la obra ("Ubicar en su sala" / "Restaurar y ubicar" + "Ver en el museo", `beforeDocumentControls` + `pnpm generate:importmap`; se adelanta de P6.T4); barra de la página de la obra y "Restaurar" del depósito en modo edición (AC-flow-33…36). Depende de la decisión 1.
+  - _Estado (2026-12-09):_ ✅ **hecha** (AC-flow-33…36, `docs/implementation/content-flows.md`, sección "Entradas desde fuera de la sala"). `src/lib/place-path.ts`, ruta `/editar/ubicar` (aterriza en `/area/{slug}?ubicar=obra:{id}[&restaurar=1]`), `PlaceInMuseum` en `Works`, ranuras de servidor sin JS de cliente en `/obra/[slug]` y `/deposito`. El `Archivar…` de la barra de la obra y los E2E se hicieron en P4.T6.
+- **P4.T6 E2E.** Crear obra, series (crear, ubicar en otra sala, cambiar obras), quitar → volver a ubicar, archivar y restaurar (respeta `showInStorage`), conflicto con una acción de contenido, accesibilidad (AC-flow-37…43). Al cerrar la fase, `pnpm trace --strict` deja de fallar por R-01 y F-02…F-08 (`docs/implementation/testing.md`).
+  - _Estado (2026-12-09):_ ✅ **hecha** (`docs/implementation/content-flows.md`, sección "E2E y cierre"). Specs nuevos `flow-create-work`, `flow-series`, `flow-place`, `flow-archive-restore`, `flow-conflict` y `flow-a11y`, todos en el proyecto en serie `serial-flow` (crean salas activas e invalidan el hall, que cuentan `hall`/`visibility`; archivar toca `/deposito`). Cerró lo que faltaba de P4.T4/T5: `Archivar…` en la barra de la obra, "Ver en el museo" solo para obras publicadas (admin y panel del editor), series en borrador en el selector de F-05, test de integración de `loadRoomEditState`. Dos bugs: la sala pública quedaba vieja una visita después de una acción de contenido (los hooks mandaban `revalidateTag(…, 'max')` después del `updateTag`; ahora la acción invalida también las etiquetas de las cascadas) y `aria-required` inválido en el `ArchiveDialog`. CI `check` pasa a `pnpm trace --strict`.
+  - _Revisión de subidas (2026-12-10):_ ✅ arreglados I1 (cancelar/quitar frena también las fotos en cola; abortar en "Procesando…" borra el `media`), I2/I4 (URLs de R2 codificadas; nombre único antes de la URL firmada), I3 (`Media.forceSelect` + un solo `MEDIA_SELECT`), M3 servidor (tope de 60 MB en `beforeOperation`, AC-flow-45) y M4 (`S3_*` obligatorias en Vercel). Lo diferido está en `docs/todo.md` ("Deuda técnica de las subidas") y nombrado abajo en su fase.
+- **Docs al cerrar cada tarea:** `docs/implementation/content-flows.md` (nuevo) + `editor.md` y `layout-save.md` (CAS compartido).
+
+## Fase 5: editor de escenas, sala principal y bichito
+
+**Entregable:** F-10, F-13, F-14 y el bichito vivo.
+
+- **P5.T1** Specs `scenes` y `mascot`.
+- **P5.T2 `SceneEditor`.** Arrastre en %, capas y z. Acciones `saveHallLayout` (compare-and-swap con `Hall.layoutVersion`, posiciones de las áreas y del depósito) y `saveEntranceScene`. Las áreas nuevas caen en un hueco libre.
+- **P5.T3** Editor de escondites (F-14, D-08).
+- **P5.T4 Bichito.**
+  - _Deuda (`docs/todo.md`, UP-M6):_ `VisualObjects.audio` apunta a `media` (solo imágenes): resolver el audio del bichito (D-11) con su propio tipo de archivo.
+  - `src/domain/mascot.ts`: planificador con RNG y reloj inyectados (D-08, D-10), TDD.
+  - `Mascot.tsx`: solo escondites visibles (IntersectionObserver); clic → `flee` (D-09).
+  - Audio solo después de la primera interacción, con silencio persistente (D-11).
+  - Tests con temporizadores simulados.
+- **P5.T5** E2E de la sala principal y del bichito.
+
+## Fase 6: admin a medida y mantenimiento
+
+Depende de la Fase 1. T2 depende de P3.T2. Puede correr en paralelo a las fases 2 a 5.
+
+- **P6.T1 Vistas del admin.** `/admin/sin-ubicar` (R-11), medios sin usar, objetos visuales sin usar, con banners de conteo. Correr `generate:importmap`.
+  - _Deuda de subidas (`docs/todo.md`, UP-M6):_ `uploadMode` obligatorio en `AreaEditorShell`; errores de Payload en inglés dentro de los mensajes de subida.
+- **P6.T2 Zona de peligro** con confirmación tipeada: `hardDeleteWork` (R-13) y `hardDeleteArea` (R-15, mover o borrar obras). Integración + E2E.
+- **P6.T3** Panel de usos del objeto visual (R-18).
+- **P6.T4** Botones "Ver en el museo" y "Agregar a su sala" (F-03): _aprobada la decisión 1 de `content-flows.md` (2026-12-09), lo mínimo pasa a P4.T5 (ficha de la obra); acá queda "Ver en el museo" en la ficha de las series y el link desde la vista "sin ubicar" (P6.T1)._
+- **P6.T5 Scripts.**
+  - `convert:frames <dir>` (sharp animado; alternativa `img2webp`).
+  - `cleanup:orphans [--apply]` (simulación por defecto; incluye claves de R2 sin documento). _Ver `docs/todo.md` UP-M2:_ margen > 6 h (vida del recibo firmado) y la carpeta `_objectKey` entera (original + tamaños + `poster`).
+  - _Deuda (`docs/todo.md`, UP-M7):_ test de contrato del protocolo de `clientUploads` (MinIO en Docker o `pnpm smoke:r2` contra `museo-media-dev`); antes de cualquier actualización de Payload.
+  - `backup:db`: `pg_dump` semanal a R2 con un GitHub Action.
+
+## Fase 7: pulido y lanzamiento
+
+- **P7.T1** Bisagra de puerta (V-03), inclinación de cuadros, hover (V-06), View Transitions, auditoría de movimiento reducido.
+  - _Deuda (`docs/todo.md`, UP-M5):_ `beforeunload` con subidas en curso y timeouts del XHR/fetch de la subida.
+- **P7.T2** Carga diferida, precarga de estados hover, presupuesto de peso en el celular, sitemap y robots.
+  - _Deuda (`docs/todo.md`, UP-I5):_ prueba de carga de subidas en preview (JPEG/PNG de 60 MB + WebP animado grande, dos a la vez) → tope duro para animaciones o de megapíxeles; `generatePoster` con `sharp(path)` y cabecera APNG sin leer todo el archivo.
+- **P7.T3** `docs/artist-guide.md` (§9.5 de `ideas.md` + capturas) y una sesión de recorrido con el artista.
+- **P7.T4** Subdominio de medios, CORS de producción, revisión final de ADRs, tag `v1.0.0`.
+  - _Deuda (`docs/todo.md`):_ UP-M1 `nosniff` + `CSP: sandbox` en el dominio de medios (o MIME exigidos en la URL firmada); UP-M3 comprobar con `curl` que R2 exige el `Content-Length` firmado; UP-M6 revisar `read: anyone` de `media` (fotos de obras en borrador por `/api/media`).
+
+## Dependencias y paralelismo
+
+```
+P0 ─► P1 ─┬─► P2 ─► P3 ─► P4 ─► P5 ─► P7
+          └─► P6 (T2 espera P3.T2) ─────► P7
+```
+
+**Se puede paralelizar con subagentes:**
+
+- archivos de P1.T2;
+- P1.T3 en paralelo con P1.T8;
+- componentes de P2.T3;
+- acciones y UI de P4, una vez fijadas las firmas en la spec;
+- P5.T2 en paralelo con P5.T4;
+- toda la Fase 6.
+
+**Cuellos de botella seriales:** `payload.config.ts`, migraciones, `generate:types`. Un solo dueño por fase.
+
+## Riesgos principales
+
+| Riesgo                                      | Mitigación                                                        |
+| ------------------------------------------- | ----------------------------------------------------------------- |
+| Sin tamaños tras la subida directa en v3    | S-1 + fallback con `afterChange` y sharp                          |
+| Docs de v4 usados por error                 | Versiones fijadas + regla en `CLAUDE.md` + ADR-0001               |
+| Node 22.21                                  | P0.T1                                                             |
+| Checksum o CORS de R2                       | S-1 sobre R2 real; `WHEN_REQUIRED`                                |
+| Memoria y tiempo de sharp en Vercel         | Medido en S-1; aviso por encima de 25 MB                          |
+| Editor distinto del sitio público           | Mismos `<Shelf>` + E2E de paridad                                 |
+| Caché vieja o revalidación antes del commit | Etiquetas después del commit; `updateTag`; modo edición sin caché |
+| Desvío de migraciones                       | Job `migrations` en CI; nunca push a Neon                         |
+| Hooks fuera de la transacción               | Pasar `req` siempre; tests de rollback                            |
+| Windows (Docker, CRLF, rutas)               | WSL2, `.gitattributes`, `path.join`, CI en Ubuntu                 |
+
+## Verificación final (de punta a punta)
+
+- [ ] `pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test:comp && pnpm test:int && pnpm test:e2e` en verde, y `pnpm trace` sin R-xx sin test ni F-xx sin spec.
+- [ ] Clon limpio en Windows: `pnpm i && pnpm db:up && pnpm dev && pnpm seed:placeholders` muestra un museo funcional.
+- [ ] Producción: el recorrido completo, incluidas las flechas con `?serie=`, en escritorio y en un celular real.
+- [ ] Sin sesión: no hay UI de edición; las acciones responden `UNAUTHORIZED`; borradores y áreas deshabilitadas dan 404, salvo la excepción de R-17.
+- [ ] Con sesión: guardado atómico, aviso de conflicto, deshacer/rehacer, confirmación al salir con cambios. Por debajo de 1024 px se bloquea la edición.
+- [ ] F-01…F-14 hechos en producción sin código. F-11 se refleja en todo el sitio sin deploy.
+- [ ] Una foto de 20 MB genera 4 tamaños WebP; un WebP animado de 2 MB conserva sus cuadros.
+- [ ] El borrado definitivo pide escribir el título; los medios compartidos sobreviven; R-18 bloquea con la lista de usos.
+- [ ] Con movimiento reducido no hay parallax y se ven los posters. El audio del bichito espera la primera interacción y el silencio persiste.
+- [ ] La sala pesa < 1,5 MB en la primera carga; accesibilidad ≥ 95. Backup semanal activo. Guía del artista revisada con él.

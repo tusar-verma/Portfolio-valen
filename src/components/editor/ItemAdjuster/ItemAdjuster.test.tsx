@@ -246,6 +246,104 @@ describe('ItemAdjuster (A-11, D-18)', () => {
   })
 })
 
+/**
+ * D-17/D-18 (carrusel controlado, 2026-12-10): la fila de un estante de serie mide 1280 px de
+ * ancho visible y es desplazable (`overflow-x: auto`, que en jsdom va en línea porque no hay CSS);
+ * su pista (`scrollWidth`) llega hasta la obra que más a la derecha esté, como en el navegador
+ * (el `translate` de la obra estira lo desplazable).
+ */
+function stubScrollRow() {
+  const rows = (el: HTMLElement) => el.tagName === 'UL' && !!el.querySelector('[data-shelf-item]')
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    return rows(this) ? 1280 : 0
+  })
+  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    if (!rows(this)) return 0
+    const ends = [...this.querySelectorAll<HTMLElement>('[data-shelf-item]')].map(
+      (li) => li.getBoundingClientRect().right,
+    )
+    const hold = parseFloat(this.style.getPropertyValue('--track-hold')) || 0
+    return Math.max(1280, hold, ...ends)
+  })
+}
+
+const seriesRow = (c: HTMLElement) =>
+  c.querySelector<HTMLElement>('[data-edit-shelf="3"] [data-shelf-source] > ul')!
+
+describe('ItemAdjuster · carrusel de un estante de serie (D-17/D-18, 2026-12-10)', () => {
+  beforeEach(() => stubScrollRow())
+
+  it('AC-car-16: in a series shelf whose works fit, the arrows push a work past the right edge (creating the carousel) and back (removing it)', () => {
+    const { container } = renderEditor()
+    seriesRow(container).style.overflowX = 'auto'
+    selectShelf(container, 3)
+    const layer = () => container.querySelector<HTMLElement>('[data-item-adjuster="3"]')!
+    expect(layer().hasAttribute('data-carousel')).toBe(false)
+    const handle = () => container.querySelector<HTMLElement>('[data-adjust-work="53"]')!
+    const before = [51, 52].map((id) => work(container, 3, id).style.transform)
+    // 40 filas a la derecha: la obra (112 px, centrada en 640) pasa el borde de 1280 px
+    for (let i = 0; i < 40; i++) fireEvent.keyDown(handle(), { key: 'ArrowRight', shiftKey: true })
+    const pushed = offsetPx(work(container, 3, 53))
+    expect(pushed.x).toBeCloseTo(1600, 0)
+    expect(640 + pushed.size / 2 + pushed.x).toBeGreaterThan(1280)
+    // la pista es más larga que la fila: hay carrusel (las manijas se recortan a la fila)
+    expect(layer().hasAttribute('data-carousel')).toBe(true)
+    // las otras obras no se tocaron
+    expect([51, 52].map((id) => work(container, 3, id).style.transform)).toEqual(before)
+    // y de vuelta adentro: sin carrusel
+    for (let i = 0; i < 40; i++) fireEvent.keyDown(handle(), { key: 'ArrowLeft', shiftKey: true })
+    expect(offsetPx(work(container, 3, 53)).x).toBeCloseTo(0, 0)
+    expect(layer().hasAttribute('data-carousel')).toBe(false)
+  })
+
+  it('AC-car-16: the left edge stays at the start of the track and a work shelf never becomes a carousel', () => {
+    const { container } = renderEditor()
+    seriesRow(container).style.overflowX = 'auto'
+    selectShelf(container, 3)
+    const handle = container.querySelector<HTMLElement>('[data-adjust-work="53"]')!
+    for (let i = 0; i < 40; i++) fireEvent.keyDown(handle, { key: 'ArrowLeft', shiftKey: true })
+    const left = offsetPx(work(container, 3, 53))
+    // el borde izquierdo de la obra queda en el principio de la pista (0 px)
+    expect(640 - left.size / 2 + left.x).toBeCloseTo(0, 0)
+    // estante de obra: el área es su caja, aunque la fila sea desplazable
+    selectShelf(container, 1)
+    const own = container.querySelector<HTMLElement>('[data-adjust-work="10"]')!
+    for (let i = 0; i < 40; i++) fireEvent.keyDown(own, { key: 'ArrowRight', shiftKey: true })
+    const w = offsetPx(work(container, 1, 10))
+    expect(640 + w.size / 2 + w.x).toBeLessThanOrEqual(1280)
+    expect(640 + w.size / 2 + w.x).toBeGreaterThan(1279.9)
+  })
+
+  it('AC-car-15: while dragging, the track holds at least to the end of the view (no runaway when pulling back) and lets go on release', async () => {
+    const { container } = renderEditor()
+    seriesRow(container).style.overflowX = 'auto'
+    selectShelf(container, 3)
+    const handle = container.querySelector<HTMLElement>('[data-adjust-work="53"]')!
+    fireEvent.pointerDown(handle, pointer(640, 80))
+    for (const [px, py] of [
+      [600, 80],
+      [500, 80],
+    ]) {
+      fireEvent.pointerMove(window, pointer(px, py))
+      await act(() => new Promise((r) => setTimeout(r, 40)))
+    }
+    expect(handle.hasAttribute('data-dragging')).toBe(true)
+    const row = seriesRow(container)
+    expect(row.hasAttribute('data-track-hold')).toBe(true)
+    // lo visible: desplazado 0 + 1280 px de ancho
+    expect(row.style.getPropertyValue('--track-hold')).toBe('1280px')
+    await act(async () => fireEvent.pointerUp(window, pointer(500, 80)))
+    expect(row.hasAttribute('data-track-hold')).toBe(false)
+    expect(row.style.getPropertyValue('--track-hold')).toBe('')
+    // la obra quedó donde se soltó (140 px a la izquierda), sola
+    expect(offsetPx(work(container, 3, 53)).x).toBeCloseTo(-140, 0)
+  })
+})
+
 describe('ItemScaleControl (panel, D-18)', () => {
   it('AC-edit-30 D-18: the slider previews live without history and commits one step on release', () => {
     const { container } = renderEditor()

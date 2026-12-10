@@ -42,3 +42,9 @@ Vercel limita el cuerpo de una petición a ~4,5 MB y las fotos de obra pesan má
 - Las animaciones del artista se exportan como **WebP animado**, no APNG (actualizar la guía del artista, §9.5).
 - Cada imagen grande tarda unos segundos en guardarse: hace falta un indicador de progreso (P4.T2; en el admin, `docs/todo.md`).
 - Agregar un tamaño de imagen = nueva migración. Los tamaños viejos no se regeneran solos (script futuro si hace falta).
+
+## Nota (2026-12-10): el lado cliente propio de P4.T2 y la revisión de subidas
+
+- **Por qué P4.T2 reimplementa el cliente** (`src/lib/upload.ts`) en vez de usar el de storage-s3: `createClientUploadHandler` / `S3ClientUploadHandler` es un provider de React **solo para el admin** (se registra con `useUploadHandlers` dentro del formulario de Payload); el modo edición no monta ese formulario. Se replicó el mismo protocolo (URL firmada → `PUT` → `POST /api/media` con `clientUploadContext` y el recibo firmado), verificado en `node_modules`. Riesgo: los tests usan dobles y nada avisa si Payload cambia el protocolo → contrato pendiente (`docs/todo.md`, UP-M7) y lista "Al actualizar Payload" en `docs/implementation/content-flows.md`.
+- **Revisión de subidas** (sin cambiar la decisión): el cliente sube con un nombre único (slug ASCII + sufijo al azar) porque Payload deduplica el nombre al firmar y otra vez al crear (dos subidas en paralelo del mismo nombre divergían → original 404); `generateFileURL` codifica cada segmento de la ruta; `Media.forceSelect` trae siempre `prefix`, `_objectKey` y `filename`; el servidor rechaza > 60 MB también en la Local API y en el `POST` de `clientUploads`; en Vercel las `S3_*` son obligatorias. Detalle en `docs/implementation/content-flows.md`, "Revisión de subidas".
+- **Sin comprobar todavía:** que R2 exija el `Content-Length` firmado (UP-M3 en `docs/todo.md`).

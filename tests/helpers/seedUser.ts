@@ -105,6 +105,43 @@ export const editCarouselUser = {
   password: 'test-editora-carrusel',
 }
 
+/** Usuarios de los e2e de los flujos de contenido (P4.T6, `flow-*.e2e`): uno por spec. */
+export const flowCreateUser = {
+  name: 'Editora crear',
+  email: 'editora-crear-e2e@test.dev',
+  password: 'test-editora-crear',
+}
+
+export const flowSeriesUser = {
+  name: 'Editora series',
+  email: 'editora-series-e2e@test.dev',
+  password: 'test-editora-series',
+}
+
+export const flowPlaceUser = {
+  name: 'Editora ubicar',
+  email: 'editora-ubicar-e2e@test.dev',
+  password: 'test-editora-ubicar',
+}
+
+export const flowArchiveUser = {
+  name: 'Editora archivar',
+  email: 'editora-archivar-e2e@test.dev',
+  password: 'test-editora-archivar',
+}
+
+export const flowConflictUser = {
+  name: 'Editora conflicto contenido',
+  email: 'editora-conflicto-contenido-e2e@test.dev',
+  password: 'test-editora-conflicto-contenido',
+}
+
+export const flowA11yUser = {
+  name: 'Editora accesible',
+  email: 'editora-accesible-e2e@test.dev',
+  password: 'test-editora-accesible',
+}
+
 /**
  * Seeds a test user for e2e admin tests.
  */
