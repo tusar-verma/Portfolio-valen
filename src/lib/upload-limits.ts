@@ -25,3 +25,7 @@ export const ANIMATED_WARN_BYTES = 3 * MB
 
 /** Decisión 15: tope duro por archivo (margen de memoria de sharp en Vercel; S-1 probó 28 MB). */
 export const MAX_UPLOAD_BYTES = 60 * MB
+
+/** `62914560` → `"60 MB"` (es-AR, un decimal como mucho): para los mensajes de peso. */
+export const formatMB = (bytes: number): string =>
+  `${(bytes / MB).toLocaleString('es-AR', { maximumFractionDigits: 1 })} MB`

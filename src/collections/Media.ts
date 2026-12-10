@@ -2,12 +2,14 @@ import type { CollectionConfig } from 'payload'
 
 import { anyone, authenticated } from '@/access/authenticated'
 import { guardMediaDelete } from '@/hooks/media/assertRemovable'
+import { rejectOversizedUpload } from '@/hooks/media/assertUploadSize'
 import {
   generatePoster,
   POSTER_PLACEHOLDER_SIZE,
   POSTER_SIZE_NAME,
 } from '@/hooks/media/generatePoster'
 import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate/revalidate'
+import { MEDIA_URL_FIELDS } from '@/lib/media-url'
 import { ACCEPTED_IMAGE_TYPES } from '@/lib/upload-limits'
 
 /**
@@ -30,6 +32,8 @@ export const Media: CollectionConfig = {
   slug: 'media',
   labels: { singular: 'Medio', plural: 'Medios' },
   admin: { group: 'Biblioteca', defaultColumns: ['filename', 'alt', 'updatedAt'] },
+  // I3: todo `select` trae lo que arma las URLs de R2 (ver MEDIA_URL_FIELDS en lib/media-url.ts)
+  forceSelect: MEDIA_URL_FIELDS,
   access: {
     read: anyone,
     create: authenticated,
@@ -37,6 +41,8 @@ export const Media: CollectionConfig = {
     delete: authenticated,
   },
   hooks: {
+    // Tope de 60 MB también para la Local API y el POST de clientUploads (decisión 15, M3)
+    beforeOperation: [rejectOversizedUpload],
     beforeChange: [generatePoster],
     beforeDelete: [guardMediaDelete],
     afterChange: [revalidateAfterChange('media')],

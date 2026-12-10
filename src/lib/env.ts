@@ -30,6 +30,8 @@ export const envSchema = z
     SMTP_USER: optional,
     SMTP_PASS: optional,
     EMAIL_FROM: optional,
+    // Vercel lo define en el build y en las funciones ("1"); en local, CI y tests no está.
+    VERCEL: optional,
   })
   .refine(
     (e) => {
@@ -48,6 +50,13 @@ export const envSchema = z
         'SMTP_HOST, SMTP_USER, SMTP_PASS and EMAIL_FROM must be all set (email via SMTP) or all empty (emails are logged to the console)',
     },
   )
+  // M4 (revisión de subidas): en Vercel sin R2 los medios irían al disco efímero de la función y el
+  // editor subiría en modo `server` (choca con el límite de ~4,5 MB del cuerpo).
+  .refine((e) => !e.VERCEL || Boolean(e.S3_BUCKET), {
+    message:
+      'S3_* are required on Vercel (VERCEL is set): without R2 the media would go to the ephemeral disk of the function. Set S3_BUCKET, S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY and NEXT_PUBLIC_MEDIA_URL for this environment',
+    path: ['S3_BUCKET'],
+  })
   .refine((e) => !e.S3_BUCKET || Boolean(e.NEXT_PUBLIC_MEDIA_URL), {
     message:
       'NEXT_PUBLIC_MEDIA_URL is required when S3_BUCKET is set (public r2.dev or custom domain)',

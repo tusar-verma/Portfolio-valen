@@ -28,6 +28,7 @@ import { Storage } from './globals/Storage'
 import { Theme } from './globals/Theme'
 import { es } from '@payloadcms/translations/languages/es'
 import { parseEmailFrom, parseEnv, usesR2, usesSmtp } from './lib/env'
+import { mediaFileURL } from './lib/media-url'
 import { MAX_UPLOAD_BYTES } from './lib/upload-limits'
 
 const filename = fileURLToPath(import.meta.url)
@@ -99,8 +100,9 @@ export default buildConfig({
         media: {
           // Files are served from the public bucket URL, not proxied by Payload.
           disablePayloadAccessControl: true,
+          // Cada segmento codificado (espacios, `#`, `%`): ver lib/media-url.ts.
           generateFileURL: ({ filename, prefix }) =>
-            `${env.NEXT_PUBLIC_MEDIA_URL}/${prefix ? `${prefix}/` : ''}${filename}`,
+            mediaFileURL(env.NEXT_PUBLIC_MEDIA_URL ?? '', { filename, prefix }),
         },
       },
       bucket: env.S3_BUCKET ?? '',

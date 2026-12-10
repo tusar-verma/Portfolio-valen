@@ -10,6 +10,7 @@ import { relId } from '@/hooks/relId'
 import type { Media, Work } from '@/payload-types'
 import { ActionError } from '@/server/errors'
 import { loadAreaEditState, type AreaEditState } from '@/server/queries/area-edit'
+import { MEDIA_SELECT } from '@/server/queries/shared'
 
 import {
   parseListUnplacedInput,
@@ -63,8 +64,8 @@ async function thumbs(
     where: { id: { in: wanted } },
     depth: 0,
     pagination: false,
-    // prefix y _objectKey: la URL de R2 incluye la carpeta del objeto (ver MEDIA_SELECT en queries/shared.ts)
-    select: { prefix: true, _objectKey: true, url: true, width: true, height: true, sizes: true },
+    // el mismo `select` que el museo; la carpeta del objeto la fuerza `Media.forceSelect` (I3)
+    select: MEDIA_SELECT,
     overrideAccess: false,
     user,
   })

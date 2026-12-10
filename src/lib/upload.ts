@@ -12,6 +12,12 @@
  *   el **saneado** que devuelve el servidor (el recibo firmado lo compara). El servidor baja el
  *   original y genera los tamaños con sharp: esa espera es la fase `processing`.
  * - `mode: 'server'` (sin R2: local, CI, e2e): un `POST /api/media` multipart con el archivo (XHR).
+ * - En los dos modos el archivo viaja con un **nombre único** (`storageFilename`: slug ASCII + sufijo
+ *   al azar). Así dos "IMG_0001.jpg" subidas en paralelo no chocan: Payload deduplica el nombre al
+ *   firmar y otra vez al crear (`getSafeFileName`), y si las dos ven la base distinta el documento
+ *   apunta a otro archivo que el subido (original 404 + objeto huérfano).
+ * - **Abortar** (`signal`) corta todo hasta mandar el `POST /api/media`; desde ahí no (el servidor
+ *   crearía el documento igual): devuelve el `media` creado y quien llamó decide (lo borra).
  *
  * El modo lo decide el servidor (`usesR2(env)`) y llega como prop; el cliente no adivina.
  * Nunca lanza: devuelve `{ ok: false, code, message }` con el mensaje en español.
@@ -20,6 +26,7 @@
 import {
   ACCEPTED_IMAGE_TYPES,
   ANIMATED_WARN_BYTES,
+  formatMB as mb,
   MAX_UPLOAD_BYTES,
   PHOTO_WARN_BYTES,
 } from './upload-limits'
@@ -34,10 +41,6 @@ export interface FileInfo {
   type: string
   size: number
 }
-
-const MB = 1024 * 1024
-const mb = (bytes: number) =>
-  `${(bytes / MB).toLocaleString('es-AR', { maximumFractionDigits: 1 })} MB`
 
 /** El tipo MIME sin parámetros y en minúsculas (`IMAGE/PNG; x=y` → `image/png`). */
 const essence = (type: string) => (type.split(';', 1)[0] ?? '').trim().toLowerCase()
@@ -103,6 +106,56 @@ export async function inspectFile(file: File): Promise<CheckResult> {
   if (!basic.ok || essence(file.type) !== 'image/webp') return basic
   const header = new Uint8Array(await file.slice(0, 64).arrayBuffer())
   return checkFile(file, { animated: isAnimatedHeader(header, file.type) })
+}
+
+// ------------------------------------------------------------------ nombre en el almacenamiento
+
+/**
+ * Extensiones válidas por tipo; la primera es la que se usa si el nombre no trae una de estas. Para
+ * GIF/WebP animados Payload toma la extensión de los bytes (`gif`/`webp`) y para el resto la del
+ * nombre: con estas, el nombre firmado y el que guarda Payload coinciden siempre.
+ */
+const EXTENSIONS: Record<string, readonly string[]> = {
+  'image/jpeg': ['jpg', 'jpeg'],
+  'image/png': ['png'],
+  'image/webp': ['webp'],
+  'image/gif': ['gif'],
+  'image/avif': ['avif'],
+}
+
+const SLUG_MAX = 40
+
+/** Sufijo al azar de 6 caracteres `[a-z0-9]` (Web Crypto: navegador y Node). */
+function randomSuffix(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(6))
+  return Array.from(bytes, (b) => (b % 36).toString(36)).join('')
+}
+
+/**
+ * I4 (revisión de subidas): el nombre con el que se guarda una foto: slug ASCII del nombre (sin
+ * tildes, minúsculas, `-` entre palabras, ≤ 40), sufijo al azar y la extensión del tipo
+ * (`Mi Foto Ñandú.JPG` → `mi-foto-nandu-k3x9a1.jpg`). El nombre original solo se muestra en el editor.
+ */
+export function storageFilename(
+  name: string,
+  mimeType: string,
+  suffix: string = randomSuffix(),
+): string {
+  const dot = name.lastIndexOf('.')
+  const base = dot > 0 ? name.slice(0, dot) : name
+  const own = dot > 0 ? name.slice(dot + 1).toLowerCase() : ''
+  const allowed = EXTENSIONS[essence(mimeType)] ?? []
+  const ext = allowed.includes(own) ? own : (allowed[0] ?? own.replace(/[^a-z0-9]/g, ''))
+  const slug =
+    base
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, SLUG_MAX)
+      .replace(/-+$/, '') || 'foto'
+  return `${slug}-${suffix}${ext ? `.${ext}` : ''}`
 }
 
 // ------------------------------------------------------------------ subida
@@ -268,6 +321,8 @@ function sendXhr(
       opts.onProgress?.({ phase: 'uploading', loaded: ev.loaded, total: ev.total })
       if (args.processingAtEnd && !processing && ev.loaded >= ev.total) {
         processing = true
+        // el cuerpo ya llegó: el servidor crea el `media` aunque se corte → no se aborta más
+        done()
         opts.onProgress?.({ phase: 'processing', loaded: ev.total, total: ev.total })
       }
     }
@@ -306,14 +361,20 @@ interface SignedUrl {
   headers?: Record<string, string>
 }
 
-async function uploadClient(file: File, opts: UploadOptions, deps: UploadDeps, api: string) {
+async function uploadClient(
+  file: File,
+  filename: string,
+  opts: UploadOptions,
+  deps: UploadDeps,
+  api: string,
+) {
   const signedRes = await call(deps, file.name, `${api}/storage-s3-generate-signed-url`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       collectionSlug: 'media',
-      filename: file.name,
+      filename,
       filesize: file.size,
       mimeType: file.type,
     }),
@@ -345,6 +406,8 @@ async function uploadClient(file: File, opts: UploadOptions, deps: UploadDeps, a
     )
   }
 
+  // último punto donde abortar sirve: después, el servidor crea el `media` igual
+  if (opts.signal?.aborted) throw aborted(file.name)
   opts.onProgress?.({ phase: 'processing', loaded: file.size, total: file.size })
   const form = new FormData()
   form.append('_payload', '{}')
@@ -353,25 +416,31 @@ async function uploadClient(file: File, opts: UploadOptions, deps: UploadDeps, a
     JSON.stringify({
       clientUploadContext: signed.clientUploadContext,
       collectionSlug: 'media',
-      filename: signed.filename || file.name,
+      filename: signed.filename || filename,
       mimeType: file.type,
       size: file.size,
     }),
   )
+  // sin `signal`: cortarlo no evita que el documento se cree (quedaría huérfano); quien llamó lo borra
   const created = await call(deps, file.name, `${api}/media`, {
     method: 'POST',
     credentials: 'include',
     body: form,
-    signal: opts.signal,
   })
   if (!created.ok) throw rejection(file.name, created.status, created.text)
   return toUploaded(file.name, created.text)
 }
 
-async function uploadServer(file: File, opts: UploadOptions, deps: UploadDeps, api: string) {
+async function uploadServer(
+  file: File,
+  filename: string,
+  opts: UploadOptions,
+  deps: UploadDeps,
+  api: string,
+) {
   const form = new FormData()
   form.append('_payload', '{}')
-  form.append('file', file, file.name)
+  form.append('file', file, filename)
   const res = await sendXhr(deps, {
     method: 'POST',
     url: `${api}/media`,
@@ -386,7 +455,10 @@ async function uploadServer(file: File, opts: UploadOptions, deps: UploadDeps, a
   return toUploaded(file.name, res.text)
 }
 
-/** AC-flow-22: sube una foto y crea su `media`. Nunca lanza. */
+/**
+ * AC-flow-22: sube una foto y crea su `media`. Nunca lanza. Si `signal` se aborta después de mandar
+ * el `POST /api/media`, igual devuelve `{ ok: true, media }`: quien llamó mira su señal y lo borra.
+ */
 export async function uploadMedia(
   file: File,
   opts: UploadOptions,
@@ -397,10 +469,11 @@ export async function uploadMedia(
   const api = deps.apiBase ?? '/api'
   try {
     if (opts.signal?.aborted) throw aborted(file.name)
+    const filename = storageFilename(file.name, file.type)
     const media =
       opts.mode === 'client'
-        ? await uploadClient(file, opts, deps, api)
-        : await uploadServer(file, opts, deps, api)
+        ? await uploadClient(file, filename, opts, deps, api)
+        : await uploadServer(file, filename, opts, deps, api)
     return { ok: true, media }
   } catch (error) {
     /* c8 ignore next -- todo lo de arriba lanza UploadFailure */
@@ -443,9 +516,16 @@ export function createUploadQueue(concurrency = 2) {
  * AC-flow-23: al cancelar un formulario, borra lo que subió (best-effort: `guardMediaDelete` lo deja
  * porque nadie lo usa). Lo que quede huérfano lo limpia `cleanup:orphans` (P6.T5).
  */
-export async function deleteMedia(id: number, fetchImpl: typeof fetch = fetch): Promise<boolean> {
+export async function deleteMedia(
+  id: number,
+  fetchImpl: typeof fetch = fetch,
+  apiBase = '/api',
+): Promise<boolean> {
   try {
-    const res = await fetchImpl(`/api/media/${id}`, { method: 'DELETE', credentials: 'include' })
+    const res = await fetchImpl(`${apiBase}/media/${id}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    })
     if (!res.ok) console.warn(`[upload] cleanup-failed media=${id} status=${res.status}`)
     return res.ok
   } catch (error) {

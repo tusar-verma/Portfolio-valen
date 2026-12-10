@@ -52,18 +52,19 @@ El criterio `AC-<feature>-NN` viene de la spec (`docs/specs/`). Eso es lo que le
 
 ## Qué cubre cada archivo de integración
 
-| Archivo                                  | Cubre                                                                                        |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `health.int.spec.ts`                     | Conecta con Postgres                                                                         |
-| `shelves.int.spec.ts`                    | R-02..R-06, A-31, labels, R-11, el `CHECK` de la base                                        |
-| `series.int.spec.ts`                     | R-08, R-10, publicar serie, borrar serie y sus estantes                                      |
-| `works.int.spec.ts`                      | Publicar con imagen, R-09, R-12, A-14, **rollback** (`AC-dom-30`)                            |
-| `access.int.spec.ts`                     | R-16, R-17, admin lee todo, visitante no escribe                                             |
-| `content-model.int.spec.ts`              | Slugs, áreas nacen `disabled`, `filterOptions`, join de 12 series (S-2), unique, sin borrado |
-| `visual-objects.int.spec.ts`             | R-18: borrar y archivar con usos                                                             |
-| `media.int.spec.ts`                      | `MEDIA_IN_USE`                                                                               |
-| `users.int.spec.ts`                      | Bloqueo, reset por token, sin registro público, script                                       |
-| `seed.int.spec.ts`, `import.int.spec.ts` | Idempotencia y errores de los scripts                                                        |
+| Archivo                                  | Cubre                                                                                                                                           |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `health.int.spec.ts`                     | Conecta con Postgres                                                                                                                            |
+| `shelves.int.spec.ts`                    | R-02..R-06, A-31, labels, R-11, el `CHECK` de la base                                                                                           |
+| `series.int.spec.ts`                     | R-08, R-10, publicar serie, borrar serie y sus estantes                                                                                         |
+| `works.int.spec.ts`                      | Publicar con imagen, R-09, R-12, A-14, **rollback** (`AC-dom-30`)                                                                               |
+| `access.int.spec.ts`                     | R-16, R-17, admin lee todo, visitante no escribe                                                                                                |
+| `content-model.int.spec.ts`              | Slugs, áreas nacen `disabled`, `filterOptions`, join de 12 series (S-2), unique, sin borrado                                                    |
+| `visual-objects.int.spec.ts`             | R-18: borrar y archivar con usos                                                                                                                |
+| `media.int.spec.ts`                      | `MEDIA_IN_USE`, tope de 60 MB en el servidor (`MEDIA_TOO_LARGE`, AC-flow-45)                                                                    |
+| `media-r2-urls.int.spec.ts`              | Config con R2 activo y credenciales falsas: URLs codificadas en la carpeta `_objectKey`, `forceSelect`, endpoint de la URL firmada (AC-flow-44) |
+| `users.int.spec.ts`                      | Bloqueo, reset por token, sin registro público, script                                                                                          |
+| `seed.int.spec.ts`, `import.int.spec.ts` | Idempotencia y errores de los scripts                                                                                                           |
 
 ## Cobertura
 

@@ -19,6 +19,7 @@ import {
   deleteMedia,
   inspectFile,
   isAnimatedHeader,
+  storageFilename,
   uploadMedia,
   type UploadDeps,
   type XhrLike,
@@ -238,14 +239,17 @@ describe("uploadMedia (AC-flow-22, A-21', ADR-0002)", () => {
     const [signed, create] = calls
     expect(signed.url).toBe('/api/storage-s3-generate-signed-url')
     expect(signed.init).toMatchObject({ method: 'POST', credentials: 'include' })
+    // I4: nombre único (slug ASCII + sufijo al azar) ANTES de pedir la URL firmada
     expect(JSON.parse(signed.init!.body as string)).toEqual({
       collectionSlug: 'media',
-      filename: 'mi foto.jpg',
+      filename: expect.stringMatching(/^mi-foto-[a-z0-9]{6}\.jpg$/),
       filesize: 100,
       mimeType: 'image/jpeg',
     })
     expect(create.url).toBe('/api/media')
     expect(create.init).toMatchObject({ method: 'POST', credentials: 'include' })
+    // una vez mandado, el POST que crea el `media` no se corta con la señal (ver AC-flow-23)
+    expect(create.init!.signal).toBeUndefined()
     const form = create.init!.body as FormData
     expect(form.get('_payload')).toBe('{}')
     // el nombre saneado del servidor: el recibo firmado lo exige
@@ -275,6 +279,8 @@ describe("uploadMedia (AC-flow-22, A-21', ADR-0002)", () => {
     const form = xhr.body as FormData
     expect(form.get('_payload')).toBe('{}')
     expect(form.get('file')).toBeInstanceOf(File)
+    // I4: también en modo server el archivo viaja con el nombre único
+    expect((form.get('file') as File).name).toMatch(/^mi-foto-[a-z0-9]{6}\.jpg$/)
     xhr.finish(201, { doc: { id: 7, url: '/x.png', width: 1, height: 1 } })
     expect(await pending).toEqual({
       ok: true,
@@ -413,6 +419,82 @@ describe("uploadMedia (AC-flow-22, A-21', ADR-0002)", () => {
       },
     )
   })
+
+  const signedOk = () =>
+    json(200, { url: 'https://r2/x', filename: 'x.jpg', clientUploadContext: {}, headers: {} })
+
+  it('AC-flow-23: aborted after the PUT but before creating the media → ABORTED without the POST', async () => {
+    const c = new AbortController()
+    const d = deps(async () => signedOk())
+    const p = uploadMedia(photo(), { mode: 'client', signal: c.signal }, d)
+    const put = await xhrNumber(1)
+    put.upload.onprogress?.({ loaded: 100, total: 100 })
+    c.abort()
+    expect(put.aborted).toBe(true)
+    expect(await p).toMatchObject({ ok: false, code: 'ABORTED' })
+    expect(d.fetch).toHaveBeenCalledTimes(1) // solo la URL firmada
+  })
+
+  it('AC-flow-23: once POST /api/media was sent, aborting does not cut it: the created media comes back (the caller deletes it)', async () => {
+    // modo client: el abort llega mientras el servidor procesa
+    const c = new AbortController()
+    let created: (r: Response) => void = () => {}
+    const d = deps(async (url) =>
+      url.endsWith('generate-signed-url')
+        ? signedOk()
+        : new Promise<Response>((r) => (created = r)),
+    )
+    const p = uploadMedia(photo(), { mode: 'client', signal: c.signal }, d)
+    ;(await xhrNumber(1)).finish(200, '')
+    await vi.waitFor(() => expect(d.fetch).toHaveBeenCalledTimes(2))
+    c.abort()
+    created(json(201, mediaDoc))
+    expect(await p).toMatchObject({ ok: true, media: { id: 41 } })
+
+    // modo server: con todo el cuerpo enviado ("Procesando…") el XHR ya no se aborta
+    const s = new AbortController()
+    const ps = uploadMedia(
+      photo(),
+      { mode: 'server', signal: s.signal },
+      deps(async () => json(200, {})),
+    )
+    const xhr = await xhrNumber(2)
+    xhr.upload.onprogress?.({ loaded: 100, total: 100 })
+    s.abort()
+    expect(xhr.aborted).toBe(false)
+    xhr.status = 201
+    xhr.responseText = JSON.stringify({ doc: { id: 8, url: '/y.png', width: 1, height: 1 } })
+    xhr.onload?.()
+    expect(await ps).toMatchObject({ ok: true, media: { id: 8 } })
+  })
+})
+
+describe('storageFilename (I4: nombres únicos antes de la URL firmada)', () => {
+  it('AC-flow-22: ASCII slug of the name + random suffix, keeping a valid extension for the type', () => {
+    expect(storageFilename('Mi Foto Ñandú #1.JPG', 'image/jpeg', 'abc123')).toBe(
+      'mi-foto-nandu-1-abc123.jpg',
+    )
+    expect(storageFilename('scan.jpeg', 'image/jpeg', 'x1y2z3')).toBe('scan-x1y2z3.jpeg')
+    expect(storageFilename('anim.GIF', 'image/gif', 'aaaaaa')).toBe('anim-aaaaaa.gif')
+    // extensión que no corresponde al tipo (o sin extensión) → la del tipo
+    expect(storageFilename('foto.png', 'image/webp', 'aaaaaa')).toBe('foto-aaaaaa.webp')
+    expect(storageFilename('IMG_0001', 'image/avif', 'aaaaaa')).toBe('img-0001-aaaaaa.avif')
+    // sin nada aprovechable → "foto"; un nombre larguísimo se recorta
+    expect(storageFilename('日本.png', 'image/png', 'aaaaaa')).toBe('foto-aaaaaa.png')
+    expect(storageFilename('.png', 'image/png', 'aaaaaa')).toBe('png-aaaaaa.png')
+    // un tipo sin extensión conocida conserva la del nombre (saneada)
+    expect(storageFilename('x.TI-FF', 'image/tiff', 'aaaaaa')).toBe('x-aaaaaa.tiff')
+    const long = storageFilename(`${'a'.repeat(200)}.png`, 'image/png', 'aaaaaa')
+    expect(long).toBe(`${'a'.repeat(40)}-aaaaaa.png`)
+  })
+
+  it('AC-flow-22: two files with the same name get different names (parallel uploads do not collide)', () => {
+    const a = storageFilename('IMG_0001.jpg', 'image/jpeg')
+    const b = storageFilename('IMG_0001.jpg', 'image/jpeg')
+    expect(a).toMatch(/^img-0001-[a-z0-9]{6}\.jpg$/)
+    expect(b).toMatch(/^img-0001-[a-z0-9]{6}\.jpg$/)
+    expect(a).not.toBe(b)
+  })
 })
 
 // ------------------------------------------------------------------ AC-flow-23
@@ -468,5 +550,11 @@ describe('createUploadQueue / deleteMedia (AC-flow-23)', () => {
     expect(await deleteMedia(9, fetchThrows as unknown as typeof fetch)).toBe(false)
     expect(warn).toHaveBeenCalledWith('[upload] cleanup-failed media=9 status=400')
     expect(warn).toHaveBeenCalledWith('[upload] cleanup-failed media=9 message=offline')
+  })
+
+  it('AC-flow-23: deleteMedia uses the same API base as the upload (apiBase)', async () => {
+    const fetchOk = vi.fn(async () => new Response('{}', { status: 200 }))
+    await deleteMedia(5, fetchOk as unknown as typeof fetch, '/cms/api')
+    expect(fetchOk).toHaveBeenCalledWith('/cms/api/media/5', expect.anything())
   })
 })

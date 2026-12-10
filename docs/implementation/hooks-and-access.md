@@ -59,7 +59,9 @@ Si **cualquier** paso lanza, Payload hace rollback de todo lo hecho con ese `req
 | `areas`, `tags`  | —                                     | `revalidateAfterChange`                                                  | —                         | `revalidateAfterDelete` |
 | `visual-objects` | `guardVisualObjectArchive`            | `revalidateAfterChange`                                                  | `guardVisualObjectDelete` | `revalidateAfterDelete` |
 | `media`          | —                                     | `revalidateAfterChange`                                                  | `guardMediaDelete`        | `revalidateAfterDelete` |
-| globals          | —                                     | `revalidateGlobal`                                                       | —                         | —                       |
+
+`media` además tiene `beforeOperation: [rejectOversizedUpload]` (tope de 60 MB, AC-flow-45) y `beforeChange: [generatePoster]` (AC-pub-18).
+| globals | — | `revalidateGlobal` | — | — |
 
 El **orden importa**: en `shelves`, validar va antes de `setShelfLabel` (el título necesita una obra o serie existente). `revalidate*` va **último** en `afterChange`.
 
@@ -77,6 +79,7 @@ El **orden importa**: en `shelves`, validar va antes de `setShelfLabel` (el tít
 | `guardVisualObjectDelete`  | Con usos, `R-18_VIOLATION`                                                                                                                                                                                                                                 | `assertVisualObjectRemovable`            | `visual-objects.int.spec.ts` `AC-dom-50` |
 | `guardVisualObjectArchive` | Solo al pasar a `archived`; con usos, `R-18_VIOLATION`                                                                                                                                                                                                     | ídem                                     | `AC-dom-51`                              |
 | `guardMediaDelete`         | Con usos, `MEDIA_IN_USE`                                                                                                                                                                                                                                   | `assertMediaRemovable`                   | `media.int.spec.ts` `AC-dom-52`          |
+| `rejectOversizedUpload`    | `beforeOperation` (crear/reemplazar archivo): el mayor entre el tamaño declarado, los bytes en memoria y el archivo temporal > `MAX_UPLOAD_BYTES` → `APIError` 413 `MEDIA_TOO_LARGE` en español, antes de sharp                                            | —                                        | `media.int.spec.ts` `AC-flow-45`         |
 
 Detalles que sorprenden:
 

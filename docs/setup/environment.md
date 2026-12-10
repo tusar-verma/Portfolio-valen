@@ -39,6 +39,7 @@ Reglas que valida `src/lib/env.ts` al arrancar (si fallan, la app no levanta y l
 - `DATABASE_URL` y `PAYLOAD_SECRET` (≥ 16 caracteres) son obligatorias.
 - Las cuatro `S3_BUCKET`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` van **todas o ninguna**. Ninguna = imágenes en disco local (`./media`), solo útil en local.
 - Si hay `S3_BUCKET`, `NEXT_PUBLIC_MEDIA_URL` es obligatoria.
+- **En Vercel** (la plataforma define `VERCEL=1`) las `S3_*` son obligatorias: sin R2 los medios irían al disco efímero de la función y se perderían. `env.ts` corta el arranque (y el build) con `S3_BUCKET: S3_* are required on Vercel…`. Si un `.env*.local` bajado con `vercel env pull` trae `VERCEL`, también tiene que traer las `S3_*`.
 - `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` y `EMAIL_FROM` van **todas o ninguna**. Ninguna = Payload no envía mails y solo escribe una línea en la consola (útil en local; en producción el "olvidé mi contraseña" no funcionaría). Más sobre cuentas: [`admin-accounts.md`](admin-accounts.md).
 - Las variables `NEXT_PUBLIC_*` se incrustan en el build: **cambiarlas en Vercel requiere redeploy**.
 

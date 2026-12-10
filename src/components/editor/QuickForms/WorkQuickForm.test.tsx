@@ -139,6 +139,75 @@ describe('WorkQuickForm (F-01)', () => {
     expect(up.calls[1]!.opts.signal?.aborted).toBe(true)
   })
 
+  // Revisión de subidas (2026-12-10, I1): el AbortController nacía recién al arrancar la subida, así
+  // que cancelar o quitar no frenaba las que esperaban en la cola → se subían igual (media huérfanos).
+  it('AC-flow-23: cancelling with a 3rd photo queued never uploads it', async () => {
+    const api = fakeContentApi()
+    const up = manualUploads(api)
+    renderForm(api)
+    await choose(imageFile('a.jpg'), imageFile('b.jpg'), imageFile('c.jpg'))
+    await waitFor(() => expect(up.calls).toHaveLength(2))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar y cerrar' }))
+    expect(up.calls.every((c) => c.opts.signal?.aborted)).toBe(true)
+    await up.finish(0, { ok: false, code: 'ABORTED', message: 'cancelada' })
+    await up.finish(1, { ok: false, code: 'ABORTED', message: 'cancelada' })
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0))
+    })
+    expect(up.calls).toHaveLength(2)
+    expect(up.calls.map((c) => c.file.name)).not.toContain('c.jpg')
+    expect(api.deleteMedia).not.toHaveBeenCalled()
+  })
+
+  it('AC-flow-23: removing a queued photo never uploads it (the others go on)', async () => {
+    const api = fakeContentApi()
+    const up = manualUploads(api)
+    renderForm(api)
+    await choose(imageFile('a.jpg'), imageFile('b.jpg'), imageFile('c.jpg'), imageFile('d.jpg'))
+    await waitFor(() => expect(up.calls).toHaveLength(2))
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar «c.jpg»' }))
+    expect(document.querySelector('[data-photo="c.jpg"]')).toBeNull()
+    await up.finish(0)
+    await waitFor(() => expect(up.calls).toHaveLength(3))
+    expect(up.calls[2]!.file.name).toBe('d.jpg')
+    await up.finish(1)
+    await up.finish(2)
+    expect(up.calls.map((c) => c.file.name)).toEqual(['a.jpg', 'b.jpg', 'd.jpg'])
+  })
+
+  it('AC-flow-23: removing a photo while it is still being checked never uploads it', async () => {
+    let checked: (r: { ok: true }) => void = () => {}
+    const api = fakeContentApi({
+      inspect: () => new Promise((r) => (checked = r)),
+    })
+    renderForm(api)
+    await choose(imageFile('a.jpg'))
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar «a.jpg»' }))
+    await act(async () => checked({ ok: true }))
+    expect(api.upload).not.toHaveBeenCalled()
+  })
+
+  it('AC-flow-23: aborting during "Procesando…" lets the media be created and then deletes it (cancel and remove)', async () => {
+    const api = fakeContentApi()
+    const up = manualUploads(api)
+    renderForm(api)
+    await choose(imageFile('a.jpg'), imageFile('b.jpg'))
+    await waitFor(() => expect(up.calls).toHaveLength(2))
+    act(() => up.calls[0]!.opts.onProgress?.({ phase: 'processing', loaded: 1, total: 1 }))
+    act(() => up.calls[1]!.opts.onProgress?.({ phase: 'processing', loaded: 1, total: 1 }))
+    // quitar una mientras se procesa: el servidor la crea igual → se borra al llegar
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar «a.jpg»' }))
+    await up.finish(0, { ok: true, media: media(77) })
+    expect(api.deleteMedia).toHaveBeenCalledWith(77)
+    // cancelar el formulario con la otra procesándose: lo mismo
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar y cerrar' }))
+    await up.finish(1, { ok: true, media: media(78) })
+    expect(api.deleteMedia).toHaveBeenCalledWith(78)
+    expect(api.deleteMedia).toHaveBeenCalledTimes(2)
+  })
+
   it('AC-flow-23: removing an uploaded photo deletes its media; ↑/↓ order the gallery (the first is the shelf one)', async () => {
     const onSubmit = vi.fn<(d: unknown) => Promise<SubmitOutcome>>().mockResolvedValue({ ok: true })
     const api = fakeContentApi()
