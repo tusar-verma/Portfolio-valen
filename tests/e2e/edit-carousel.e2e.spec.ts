@@ -1,6 +1,7 @@
 /**
  * Obras de un estante de serie en carrusel, en el modo edición (spec `shelf-carousel.md`,
- * "Largo automático", AC-car-10…13; D-17/D-18 precisadas el 2026-12-09).
+ * "Largo automático", AC-car-10…13; D-17/D-18 precisadas el 2026-12-09; "Carrusel controlado",
+ * AC-car-14…16, precisadas el 2026-12-10).
  *
  * Bug del dueño (2026-12-09, sala `pruebas`): mover UNA obra de un carrusel traía TODAS las obras
  * de la serie a la página visible. El área de las obras era la caja visible del estante, así que
@@ -10,6 +11,7 @@
  *
  * Sala propia y publicada (`active`), con una serie de 10 obras en un estante de 12 columnas y un
  * estante de obra pegado a su derecha (para ver que las obras fuera de la vista no "pisan" nada).
+ * Otra sala, con una serie de 2 obras que entran, para el carrusel que crea la artista (AC-car-16).
  * Usuario propio (`editCarouselUser`). Solo escritorio (D-15).
  */
 
@@ -17,6 +19,11 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { getPayload } from 'payload'
 
 import config from '../../src/payload.config.js'
+import {
+  AUTO_SCROLL_DELAY,
+  AUTO_SCROLL_EDGE,
+  AUTO_SCROLL_MAX_SPEED,
+} from '../../src/domain/work-placement'
 import { writeOpts } from '../../scripts/seed/seed-lib'
 
 import { uid } from '../helpers/e2e-api'
@@ -25,6 +32,8 @@ import { login } from '../helpers/login'
 import { cleanupTestUser, editCarouselUser, seedTestUser } from '../helpers/seedUser'
 
 let room: EditRoom
+/** AC-car-16: sala con un estante de serie cuyas obras entran (2 obras en 12 columnas). */
+let fits: EditRoom
 
 interface Rect {
   left: number
@@ -33,7 +42,8 @@ interface Rect {
   bottom: number
 }
 
-const editShelf = (page: Page) => page.locator(`[data-edit-shelf="${room.shelves.series}"]`)
+const editShelf = (page: Page, id = room.shelves.series) =>
+  page.locator(`[data-edit-shelf="${id}"]`)
 const rowOf = (scope: Locator) => scope.locator('[data-shelf-source] > ul')
 const next = (page: Page) => page.getByRole('button', { name: 'Obras siguientes' })
 const prev = (page: Page) => page.getByRole('button', { name: 'Obras anteriores' })
@@ -73,6 +83,47 @@ const trackLayout = (row: Locator) =>
 const metrics = (row: Locator) =>
   row.evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth, sl: e.scrollLeft }))
 
+/** AC-car-15: lo que sobra de la pista después de la obra más lejana (px; 0 = sin cola vacía). */
+const emptyTail = (row: Locator) =>
+  row.evaluate((ul) => {
+    const o = ul.getBoundingClientRect()
+    const ends = [...ul.querySelectorAll<HTMLElement>('[data-shelf-item]')].map(
+      (li) => li.getBoundingClientRect().right - o.left + ul.scrollLeft,
+    )
+    return ul.scrollWidth - Math.max(ul.clientWidth, ...ends)
+  })
+
+interface AutoScrollRecord {
+  /** `[performance.now(), scrollLeft]` de cada desplazamiento de la fila. */
+  scrolls: [number, number][]
+  /** Cuándo el puntero entró a la franja del borde derecho y cuándo salió. */
+  enter: number | null
+  leave: number | null
+}
+
+/** AC-car-14: registra, en la página, los desplazamientos de la fila y el paso por la franja. */
+async function recordAutoScroll(row: Locator, zoneStart: number) {
+  await row.evaluate((ul, zone) => {
+    const rec: AutoScrollRecord = { scrolls: [], enter: null, leave: null }
+    ;(window as unknown as { __auto: AutoScrollRecord }).__auto = rec
+    ul.addEventListener('scroll', () => rec.scrolls.push([performance.now(), ul.scrollLeft]), {
+      passive: true,
+    })
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        const inside = e.clientX >= zone
+        if (inside && rec.enter === null) rec.enter = performance.now()
+        if (!inside && rec.enter !== null && rec.leave === null) rec.leave = performance.now()
+      },
+      { capture: true, passive: true },
+    )
+  }, zoneStart)
+}
+
+const autoScrollRecord = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __auto: AutoScrollRecord }).__auto)
+
 /** Espera a que algo medido deje de cambiar y lo devuelve. */
 async function steady<T>(read: () => Promise<T>): Promise<T> {
   let last = ''
@@ -89,12 +140,15 @@ async function steady<T>(read: () => Promise<T>): Promise<T> {
   return value
 }
 
-/** Elige el estante de serie y espera a que las manijas estén medidas. */
-async function selectSeries(page: Page) {
-  const shelf = editShelf(page)
+/**
+ * Elige el estante de serie y espera a que las manijas estén medidas. `carousel: false`: el
+ * estante cuyas obras entran (sin flechas).
+ */
+async function selectSeries(page: Page, id = room.shelves.series, carousel = true) {
+  const shelf = editShelf(page, id)
   await shelf.click({ position: { x: 4, y: 4 } })
   await expect(shelf).toHaveAttribute('data-selected', '')
-  await expect(next(page)).toBeVisible()
+  if (carousel) await expect(next(page)).toBeVisible()
   await imagesLoaded(page)
   return { shelf, row: rowOf(shelf) }
 }
@@ -284,6 +338,60 @@ test.describe('edit mode · obras de un carrusel (largo automático)', () => {
     expect(keyed[id]).not.toBe(after[id])
   })
 
+  test('AC-car-14 AC-car-15: auto-scroll waits a moment, moves slowly (capped px/s), stops when the pointer leaves the edge, and leaves no empty tail', async ({
+    page,
+  }) => {
+    const { row } = await selectSeries(page)
+    await pageThrough(page, row)
+    const start = await metrics(row)
+    const { handle } = await visibleWork(page, row, 'last')
+    const box = await rect(row)
+    await recordAutoScroll(row, box.right - AUTO_SCROLL_EDGE)
+    const h = (await handle.boundingBox())!
+    const from = { x: h.x + h.width / 2, y: h.y + h.height / 2 }
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    // más allá del borde derecho (velocidad tope) y se sostiene ~1,5 s
+    await page.mouse.move(box.right + 20, from.y, { steps: 10 })
+    for (let i = 0; i < 15; i++) {
+      await page.waitForTimeout(100)
+      await page.mouse.move(box.right + 20 + (i % 2), from.y)
+    }
+    // de vuelta al medio de la fila: frena en el acto
+    await page.mouse.move((box.left + box.right) / 2, from.y, { steps: 5 })
+    await page.waitForTimeout(400)
+    const grown = await metrics(row)
+    // al soltar, la fila puede acomodarse (AC-car-15: sin cola vacía); eso no es desplazamiento
+    // automático, así que lo que se mira termina acá
+    const released = await page.evaluate(() => performance.now())
+    await page.mouse.up()
+
+    const rec = await autoScrollRecord(page)
+    const dragging = rec.scrolls.filter(([t]) => t <= released)
+    expect(rec.enter).not.toBeNull()
+    expect(rec.leave).not.toBeNull()
+    const moving = rec.scrolls.filter(([t]) => t >= rec.enter! && t <= rec.leave!)
+    expect(moving.length).toBeGreaterThan(5)
+    // AC-car-14: arranca recién después del retardo
+    expect(moving[0]![0] - rec.enter!).toBeGreaterThanOrEqual(AUTO_SCROLL_DELAY - 50)
+    // AC-car-14: lento y parejo, nunca más que el tope (holgura de un cuadro largo)
+    const [t0, s0] = moving[0]!
+    const [t1, s1] = moving[moving.length - 1]!
+    const speed = ((s1 - s0) / (t1 - t0)) * 1000
+    expect(speed).toBeGreaterThan(0)
+    expect(speed).toBeLessThanOrEqual(AUTO_SCROLL_MAX_SPEED * 1.15)
+    // en total, como mucho el tope por el tiempo en la franja (antes: 20 px por cuadro, ~1 200 px/s)
+    const held = (rec.leave! - rec.enter! - AUTO_SCROLL_DELAY) / 1000
+    expect(grown.sl - start.sl).toBeLessThanOrEqual(AUTO_SCROLL_MAX_SPEED * 1.15 * held + 5)
+    // AC-car-14: salir de la franja lo frena (después de salir, ningún desplazamiento más)
+    expect(dragging.filter(([t]) => t > rec.leave! + 50)).toEqual([])
+    // AC-car-15: mientras se arrastraba, traer la obra al medio no corrió la fila
+    expect(Math.abs(grown.sl - dragging[dragging.length - 1]![1])).toBeLessThanOrEqual(1)
+    // AC-car-15: al soltar, la pista termina en la obra más lejana (sin cola vacía)
+    await steady(() => metrics(row))
+    expect(await emptyTail(row)).toBeLessThanOrEqual(1)
+  })
+
   test('AC-car-11 AC-car-08: dragging past the end extends the track (auto-scroll); saved, the public room draws the same track', async ({
     page,
     browser,
@@ -379,5 +487,191 @@ test.describe('edit mode · obras de un carrusel (largo automático)', () => {
   }) => {
     await selectSeries(page)
     await expectArrowsClear(page, editShelf(page))
+  })
+})
+
+/**
+ * AC-car-16 (dueño, 2026-12-10): el carrusel lo puede crear la artista. En un estante de serie cuyas
+ * obras entran, llevar una obra más allá del borde derecho (teclado o arrastre) alarga la pista y
+ * aparece el carrusel, igual en el público; traerla adentro lo saca. Un estante de obra nunca.
+ */
+test.describe('edit mode · carrusel creado por la artista', () => {
+  test.beforeAll(async () => {
+    await seedTestUser(editCarouselUser)
+    fits = await seedEditRoom(
+      `e2e-edicion-carrusel-artista-${uid()}`,
+      'E2E Sala carrusel artista',
+      {
+        status: 'active',
+        // obra chica en un estante de obra de 6 columnas: con lugar para correrla
+        workShelf: { grid: { x: 12, y: 0, w: 6, h: 4 }, scale: 0.5 },
+      },
+    )
+    // las dos obras de la serie publicadas: la visitante ve la misma pista que la editora
+    const payload = await getPayload({ config })
+    const found = await payload.find({
+      collection: 'works',
+      where: { title: { equals: fits.titles.draftInSeries } },
+      limit: 1,
+      depth: 0,
+    })
+    await payload.update({
+      collection: 'works',
+      id: found.docs[0]!.id,
+      data: { status: 'published' },
+      ...writeOpts(),
+    })
+  })
+
+  test.afterAll(async () => {
+    await cleanupEditRoom(fits.slug)
+    await cleanupTestUser(editCarouselUser)
+  })
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await login({ page, user: editCarouselUser })
+    await page.goto(`/editar/entrar?a=${encodeURIComponent(`/area/${fits.slug}`)}`)
+    await expect(page).toHaveURL(new RegExp(`/area/${fits.slug}$`))
+    await expect(page.locator('[data-grid-editor]')).toBeVisible()
+  })
+
+  const save = async (page: Page) => {
+    await page
+      .getByRole('toolbar', { name: 'Modo edición' })
+      .getByRole('button', { name: 'Guardar' })
+      .click()
+    await expect(page.locator('[data-edit-bar] [aria-live="polite"]')).toContainText('Guardado.')
+  }
+
+  test('AC-car-16 AC-car-08: the arrow keys push a work past the edge of a shelf whose works fit (carousel, same in public) and back (no carousel)', async ({
+    page,
+    browser,
+  }) => {
+    const { shelf, row } = await selectSeries(page, fits.shelves.series, false)
+    const start = await metrics(row)
+    expect(start.sw).toBeLessThanOrEqual(start.cw + 1)
+    await expect(page.locator('[data-carousel-control]')).toHaveCount(0)
+    const before = await transforms(row)
+    const { id, handle } = await visibleWork(page, row, 'last')
+    await handle.focus()
+    // de a una fila hasta que la pista pasa bien el borde
+    for (let i = 0; i < 40 && (await metrics(row)).sw <= start.cw + 100; i++) {
+      await page.keyboard.press('Shift+ArrowRight')
+    }
+    const pushed = await steady(() => metrics(row))
+    expect(pushed.sw).toBeGreaterThan(start.cw + 100)
+    // la fila siguió a la obra y aparecieron las flechas del carrusel
+    await expect(prev(page)).toBeEnabled()
+    await expect(row.locator(`[data-shelf-item="${id}"]`)).toBeInViewport({ ratio: 0.9 })
+    // el panel lo dice (la fila es más larga que el estante)
+    await expect(page.locator('[data-carousel-note]')).toBeVisible()
+    const after = await transforms(row)
+    for (const key of Object.keys(before)) {
+      if (key !== id) expect(after[key], `obra ${key}`).toBe(before[key])
+    }
+    await expectArrowsClear(page, shelf)
+    const editTrack = await steady(() => trackLayout(row))
+    await save(page)
+
+    // AC-car-08: el público dibuja el mismo carrusel (misma pista, flechas)
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      reducedMotion: 'reduce',
+    })
+    try {
+      const pub = await context.newPage()
+      await pub.goto(`/area/${fits.slug}`)
+      await imagesLoaded(pub)
+      const pubShelf = pub.locator(`[data-shelf-id="${fits.shelves.series}"]`)
+      const pubRow = rowOf(pubShelf)
+      await expect(next(pub)).toBeEnabled()
+      await expect(pubRow).toHaveAttribute('aria-roledescription', 'carrusel')
+      await expectArrowsClear(pub, pubShelf)
+      const pubTrack = await steady(() => trackLayout(pubRow))
+      expect(Math.abs(pubTrack.width - editTrack.width)).toBeLessThanOrEqual(1)
+      for (const key of Object.keys(editTrack.items)) {
+        expect(
+          Math.abs(pubTrack.items[key]!.x - editTrack.items[key]!.x),
+          `obra ${key}`,
+        ).toBeLessThanOrEqual(1)
+      }
+      await pageThrough(pub, pubRow)
+      await expect(pubRow.locator(`[data-shelf-item="${id}"]`)).toBeInViewport({ ratio: 0.9 })
+    } finally {
+      await context.close()
+    }
+
+    // de vuelta adentro: sin carrusel (ni flechas ni barra), en el editor y en el público
+    await handle.focus()
+    for (let i = 0; i < 40 && (await metrics(row)).sw > start.cw + 1; i++) {
+      await page.keyboard.press('Shift+ArrowLeft')
+    }
+    const back = await steady(() => metrics(row))
+    expect(back.sw).toBeLessThanOrEqual(back.cw + 1)
+    await expect(page.locator('[data-carousel-control]')).toHaveCount(0)
+    await expect(page.locator('[data-carousel-note]')).toHaveCount(0)
+    await save(page)
+    const again = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+    try {
+      const pub = await again.newPage()
+      await pub.goto(`/area/${fits.slug}`)
+      await imagesLoaded(pub)
+      const m = await metrics(rowOf(pub.locator(`[data-shelf-id="${fits.shelves.series}"]`)))
+      expect(m.sw).toBeLessThanOrEqual(m.cw + 1)
+      await expect(pub.locator('[data-carousel-control]')).toHaveCount(0)
+    } finally {
+      await again.close()
+    }
+  })
+
+  test('AC-car-16 AC-car-14: dragging a work against the right edge of a shelf whose works fit creates the carousel (slowly, after a moment)', async ({
+    page,
+  }) => {
+    const { row } = await selectSeries(page, fits.shelves.series, false)
+    const start = await metrics(row)
+    expect(start.sw).toBeLessThanOrEqual(start.cw + 1)
+    const { item, handle } = await visibleWork(page, row, 'last')
+    const box = await rect(row)
+    const h = (await handle.boundingBox())!
+    const from = { x: h.x + h.width / 2, y: h.y + h.height / 2 }
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(box.right - 10, from.y, { steps: 20 })
+    // sostenido en la franja del borde: la fila se desplaza sola y la pista crece con la obra
+    await expect
+      .poll(async () => {
+        await page.mouse.move(box.right - 10 + Math.random(), from.y)
+        return (await metrics(row)).sl
+      })
+      .toBeGreaterThan(60)
+    await page.mouse.up()
+    const end = await steady(() => metrics(row))
+    expect(end.sw).toBeGreaterThan(start.cw + 60)
+    // la obra quedó al final de la pista, a la vista, y hay carrusel (flechas)
+    const placed = await rect(item)
+    // (holgura de redondeo: las cajas llegan con fracciones de px)
+    expect(placed.right).toBeLessThanOrEqual(box.right + 1.5)
+    await expect(prev(page)).toBeEnabled()
+    await expect(next(page)).toBeDisabled()
+    expect(await emptyTail(row)).toBeLessThanOrEqual(1)
+  })
+
+  test('AC-car-16: a work shelf never becomes a carousel (the arrow keys stop at its right edge)', async ({
+    page,
+  }) => {
+    const shelf = editShelf(page, fits.shelves.work)
+    await shelf.click({ position: { x: 4, y: 4 } })
+    await expect(shelf).toHaveAttribute('data-selected', '')
+    await imagesLoaded(page)
+    const handle = page.locator('[data-adjust-work]').first()
+    await handle.focus()
+    for (let i = 0; i < 30; i++) await page.keyboard.press('Shift+ArrowRight')
+    const item = shelf.locator('[data-shelf-item]').first()
+    const [w, s] = [await steady(() => rect(item)), await rect(shelf)]
+    expect(w.right).toBeLessThanOrEqual(s.right + 1)
+    expect(w.right).toBeGreaterThan(s.right - 2)
+    await expect(page.locator('[data-carousel-control]')).toHaveCount(0)
   })
 })

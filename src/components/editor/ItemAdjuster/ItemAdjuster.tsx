@@ -19,13 +19,19 @@
  * - Con la manija enfocada: flechas = ¼ de fila (Shift = 1 fila), `+` / `-` = ±0,05 de escala.
  * - **Reacomodo** (`FIT_ITEMS`): si un gesto deja una obra fuera del área (agrandarla, angostar el
  *   estante), se la corre al borde sin sumar un paso al historial.
- * - **Carrusel** (D-17/D-18, "largo automático", 2026-12-09): si las obras de una serie no entran a
- *   lo ancho, el área a lo ancho es la pista del carrusel (desde su principio, sin final), no la caja
- *   visible: mover una obra no toca a las otras (antes el reacomodo las traía todas a la página
- *   visible). Mientras se arrastra, la obra no sale de la fila visible; cerca de un borde la fila se
- *   desplaza sola (`autoScrollStep`) y lo desplazado se suma al corrimiento, así que llevarla más
- *   allá del final alarga la pista. Con las flechas del teclado, la fila sigue a la obra
- *   (`revealScroll`). Las manijas se recortan a la fila visible y se vuelven a medir al desplazarla.
+ * - **Pista de un estante de serie** (D-17/D-18, "largo automático" 2026-12-09 y "carrusel
+ *   controlado" 2026-12-10): en un estante de serie (nunca en uno de obra) el área a lo ancho es la
+ *   pista de la fila (desde su principio, sin final), no la caja visible, aunque las obras entren:
+ *   mover una obra no toca a las otras, y llevarla más allá del borde derecho alarga la pista (crea
+ *   el carrusel; traerla adentro lo saca). Mientras se arrastra, la obra no sale de la fila visible;
+ *   con el puntero en la franja de un borde, después de un momento, la fila se desplaza sola a una
+ *   velocidad baja que sube con la profundidad (`autoScrollTick`, px/s con el tiempo entre cuadros)
+ *   y lo desplazado se suma al corrimiento. Mientras dura el arrastre la pista no se achica por
+ *   debajo del final de lo visible (`data-track-hold`): traer de vuelta la última obra no arrastra
+ *   la fila (antes el navegador la corría con la obra y todo volvía a toda velocidad); al soltar, la
+ *   pista mide hasta la obra más lejana. Con las flechas del teclado, la fila sigue a la obra
+ *   (`revealScroll`). Hay carrusel (las manijas se recortan a la fila y se vuelven a medir al
+ *   desplazarla) cuando la pista es más larga que la fila visible (`trackOverflows`).
  * - `ItemScaleControl` (en el panel): el tamaño propio de la obra (D-18), de 0,2 a 3 en pasos de
  *   0,05, con vista previa en vivo y el paso de historial al soltar; − / + y "Restablecer".
  *
@@ -44,9 +50,10 @@ import {
 } from 'react'
 
 import {
+  AUTO_SCROLL_IDLE,
   OFFSET_KEY_STEP_ROWS,
   OFFSET_KEY_STEP_SHIFT_ROWS,
-  autoScrollStep,
+  autoScrollTick,
   carouselAreas,
   clampToRange,
   dragBounds,
@@ -70,6 +77,7 @@ import {
   workRows,
   type Box,
 } from '@/domain/work-size'
+import { refreshTrackOverflow } from '@/components/museum/lib/track-overflow'
 import type { ShelfView, ShelfWork } from '@/server/queries/project-shelf'
 
 import controls from '../lib/controls.module.css'
@@ -93,8 +101,9 @@ export interface WorkGeometry {
   size: Size
   range: OffsetRange
   /**
-   * Rango mientras se arrastra (Motion `dragConstraints`). Es `range`, salvo en un carrusel: ahí la
-   * obra no sale de la fila visible y la fila se desplaza sola (D-17/D-18, largo automático).
+   * Rango mientras se arrastra (Motion `dragConstraints`). Es `range`, salvo en la pista de un
+   * estante de serie: ahí la obra no sale de la fila visible y la fila se desplaza sola (D-17/D-18,
+   * largo automático).
    */
   dragRange?: OffsetRange
 }
@@ -113,6 +122,21 @@ const rowOf = (root: HTMLElement) =>
 const visibleSpan = (row: HTMLElement) => {
   const r = row.getBoundingClientRect()
   return { left: r.left, right: r.left + row.clientWidth }
+}
+
+/**
+ * AC-car-15: mientras se arrastra, la pista mide por lo menos hasta el final de lo visible
+ * (`--track-hold`, en px desde su principio; lo dibuja el `::after` de la fila en `ShelfFrame`).
+ * Sin esto, al traer de vuelta la última obra la pista se achicaba, el navegador corría la fila
+ * para no mostrar el hueco y todo volvía a la misma velocidad que el puntero.
+ */
+const holdTrack = (row: HTMLElement, end: number) => {
+  row.setAttribute('data-track-hold', '')
+  row.style.setProperty('--track-hold', `${end}px`)
+}
+const releaseTrack = (row: HTMLElement | null) => {
+  row?.removeAttribute('data-track-hold')
+  row?.style.removeProperty('--track-hold')
 }
 
 /**
@@ -171,7 +195,7 @@ function WorkHandle({
   shelfId,
   work,
   geometry,
-  carousel,
+  track,
   boxRef,
   draggingRef,
   dispatch,
@@ -179,8 +203,11 @@ function WorkHandle({
   shelfId: number
   work: ShelfWork
   geometry: WorkGeometry
-  /** D-17/D-18: el estante es un carrusel (la fila se desplaza al arrastrar cerca de un borde). */
-  carousel: boolean
+  /**
+   * D-17/D-18: el área a lo ancho es la pista de la fila (estante de serie): la fila se desplaza al
+   * arrastrar cerca de un borde y sigue a la obra con el teclado.
+   */
+  track: boolean
   boxRef: RefObject<HTMLElement | null>
   /** Compartido: mientras una obra se arrastra no se vuelve a medir (el `translate` la corre). */
   draggingRef: RefObject<boolean>
@@ -197,11 +224,12 @@ function WorkHandle({
   const pendingReset = useRef(false)
   const item = () => boxRef.current?.querySelector<HTMLElement>(`[data-shelf-item="${work.id}"]`)
   const { box, range, size } = geometry
-  // carrusel: lo que se desplazó la fila desde que arrancó el arrastre, el puntero y el cuadro del
-  // desplazamiento automático
+  // pista: lo que se desplazó la fila desde que arrancó el arrastre, el puntero, el cuadro y el
+  // estado del desplazamiento automático
   const scrollStart = useRef(0)
   const pointerX = useRef<number | null>(null)
   const frame = useRef(0)
+  const autoState = useRef(AUTO_SCROLL_IDLE)
   // después de una flecha del teclado, la fila sigue a la obra (se mira después de dibujarla)
   const pendingReveal = useRef(false)
   const row = () => (boxRef.current ? rowOf(boxRef.current) : null)
@@ -213,17 +241,23 @@ function WorkHandle({
     if (el) el.style.translate = `${x.get() + scrolled(scrollLeft)}px ${y.get()}px`
   }
 
-  /** D-17/D-18 (largo automático): con el puntero cerca de un borde de la fila, la fila avanza. */
-  const autoScroll = () => {
+  /**
+   * D-17/D-18 (largo automático; controlado desde el 2026-12-10, AC-car-14/15): con el puntero un
+   * momento en la franja de un borde, la fila avanza a una velocidad que sube con la profundidad.
+   */
+  const autoScroll = (now: number) => {
     if (!dragging.current) return
     const r = row()
     if (r && pointerX.current !== null) {
-      const step = autoScrollStep(pointerX.current, visibleSpan(r))
-      if (step !== 0) {
-        // primero la obra (al final de la pista, su `translate` estira lo desplazable), después la
-        // fila; y otra vez la obra con lo que de verdad se desplazó (el principio frena)
-        const target = Math.max(0, r.scrollLeft + step)
-        paint(target)
+      const tick = autoScrollTick(autoState.current, pointerX.current, visibleSpan(r), now)
+      autoState.current = tick.state
+      // el principio de la pista frena
+      const target = Math.max(0, r.scrollLeft + tick.delta)
+      if (target !== r.scrollLeft) {
+        // primero la pista hasta el final de lo que se va a ver (al final, la alarga lo justo;
+        // volviendo, la acorta con la vista), después la fila y la obra con lo que de verdad se
+        // desplazó: la obra sigue al puntero y la pista nunca pasa de ella
+        holdTrack(r, target + r.clientWidth)
         r.scrollLeft = target
         paint()
       }
@@ -235,6 +269,9 @@ function WorkHandle({
     pendingReveal.current = false
     const [r, el] = [row(), item()]
     if (!r || !el) return
+    // AC-car-16: este efecto (de la manija) corre antes que el del estante: la fila se pone al día
+    // acá también, o no se podría desplazar hasta una obra recién corrida más allá del final
+    refreshTrackOverflow(r)
     const b = el.getBoundingClientRect()
     const step = revealScroll({ left: b.left, right: b.right }, visibleSpan(r))
     if (step !== 0) r.scrollLeft += step
@@ -272,8 +309,12 @@ function WorkHandle({
     cancelAnimationFrame(frame.current)
     // cierra la sesión de Motion (si sigue) y frena su animación de soltar: nada mueve x/y después
     drag.cancel()
-    // carrusel: lo que se desplazó la fila durante el arrastre también es corrimiento (en la pista)
+    // pista: lo que se desplazó la fila durante el arrastre también es corrimiento
     const next = dropOffset(work, { x: x.get() + scrolled(), y: y.get() }, size, range)
+    // AC-car-15: recién ahora (con el corrimiento ya calculado: si la pista se achica, el navegador
+    // corre la fila) la pista vuelve a medir hasta la obra más lejana; el `translate` del arrastre
+    // sigue puesto, así que la obra suelta cuenta en su lugar nuevo
+    if (track) releaseTrack(row())
     x.stop()
     y.stop()
     setActive(false)
@@ -320,6 +361,7 @@ function WorkHandle({
       if (!dragging.current) return
       dragging.current = false
       draggingRef.current = false
+      releaseTrack(row())
       const el = item()
       if (el) el.style.translate = ''
     },
@@ -338,8 +380,8 @@ function WorkHandle({
       (k) => change[k] === work[k],
     )
     if (same) return
-    // carrusel: si la flecha la lleva fuera de la página visible, la fila la sigue
-    if (carousel && change.offsetX !== undefined) pendingReveal.current = true
+    // pista: si la flecha la lleva fuera de la página visible (o más allá del borde), la fila la sigue
+    if (track && change.offsetX !== undefined) pendingReveal.current = true
     dispatch({ type: 'ADJUST_ITEM', id: shelfId, work: work.id, ...change })
   }
 
@@ -356,8 +398,8 @@ function WorkHandle({
       drag
       dragMomentum={false}
       dragElastic={0}
-      // AC-edit-39: la obra no sale del área mientras se arrastra (px desde donde arranca); en un
-      // carrusel, de la fila visible (AC-car-11)
+      // AC-edit-39: la obra no sale del área mientras se arrastra (px desde donde arranca); en la
+      // pista de un estante de serie, de la fila visible (AC-car-11)
       dragConstraints={dragBounds(work, geometry.dragRange ?? range, size)}
       onPointerDown={(event) => {
         // elegir la obra: el foco la marca (borde punteado) y deja las flechas listas
@@ -368,10 +410,15 @@ function WorkHandle({
       onDragStart={() => {
         dragging.current = true
         draggingRef.current = true
-        scrollStart.current = row()?.scrollLeft ?? 0
+        const r = row()
+        scrollStart.current = r?.scrollLeft ?? 0
         listen()
         setActive(true)
-        if (carousel) frame.current = requestAnimationFrame(autoScroll)
+        if (track && r) {
+          holdTrack(r, r.scrollLeft + r.clientWidth)
+          autoState.current = AUTO_SCROLL_IDLE
+          frame.current = requestAnimationFrame(autoScroll)
+        }
       }}
       onDrag={() => {
         if (!dragging.current) return
@@ -387,7 +434,9 @@ function WorkHandle({
 interface Measured {
   area: HandleBox | null
   works: Record<number, WorkGeometry>
-  /** D-17/D-18: las obras no entran a lo ancho (carrusel; el área a lo ancho es la pista). */
+  /** D-17/D-18: estante de serie con fila desplazable: el área a lo ancho es la pista. */
+  track: boolean
+  /** D-17 (precisada el 2026-12-10): la pista es más larga que la fila visible (carrusel). */
   carousel: boolean
 }
 
@@ -396,7 +445,7 @@ interface Measured {
  * de abajo de la lista de obras) y, por obra, su caja y su rango. Todo relativo a la caja del
  * estante. `null` si todavía no hay nada dibujado.
  */
-function measure(root: HTMLElement, works: ShelfWork[]): Measured | null {
+function measure(root: HTMLElement, works: ShelfWork[], series: boolean): Measured | null {
   const origin = root.getBoundingClientRect()
   const rel = (r: DOMRect | Box): Box => ({
     left: r.left - origin.left,
@@ -416,19 +465,14 @@ function measure(root: HTMLElement, works: ShelfWork[]): Measured | null {
     const box = rel(el.getBoundingClientRect())
     drawn.push({ w, drawn: box, rest: restBox(box, w) })
   }
-  // D-17/D-18 (largo automático): la fila se desplaza y las obras, en su lugar natural, no entran
+  // D-17/D-18 (largo automático, 2026-12-09; carrusel creado por la artista, 2026-12-10): en un
+  // estante de serie con la fila desplazable, el área a lo ancho es la pista, entren o no las obras
+  const overflowX = getComputedStyle(list).overflowX
+  const track = series && list.clientWidth > 0 && (overflowX === 'auto' || overflowX === 'scroll')
   const trackLeft = rowBox.left - list.scrollLeft
-  const carousel =
-    list.clientWidth > 0 &&
-    list.scrollWidth > list.clientWidth + 1 &&
-    getComputedStyle(list).overflowX !== 'visible' &&
-    trackOverflows(
-      drawn.map((d) => d.rest),
-      trackLeft,
-      list.clientWidth,
-    )
+  const carousel = track && trackOverflows(list.scrollWidth, list.clientWidth)
   const row = { ...area, left: rowBox.left, right: rowBox.left + list.clientWidth }
-  const areas = carousel ? carouselAreas(row, trackLeft) : { range: area, drag: area }
+  const areas = track ? carouselAreas(row, trackLeft) : { range: area, drag: area }
   const out: Record<number, WorkGeometry> = {}
   for (const d of drawn) {
     const box = toHandle(d.drawn)
@@ -436,10 +480,10 @@ function measure(root: HTMLElement, works: ShelfWork[]): Measured | null {
       box,
       size: { width: box.width, height: box.height },
       range: offsetRange(d.rest, areas.range),
-      ...(carousel ? { dragRange: offsetRange(d.rest, areas.drag) } : {}),
+      ...(track ? { dragRange: offsetRange(d.rest, areas.drag) } : {}),
     }
   }
-  return { area: toHandle(area), works: out, carousel }
+  return { area: toHandle(area), works: out, track, carousel }
 }
 
 /** Huella de lo que cambia la geometría del estante: sus obras (escala y corrimiento) y su grilla. */
@@ -462,7 +506,13 @@ export function ItemAdjuster({
   canFit?: boolean
 }) {
   const works = useMemo(() => shownWorks(view), [view])
-  const [measured, setMeasured] = useState<Measured>({ area: null, works: {}, carousel: false })
+  const [measured, setMeasured] = useState<Measured>({
+    area: null,
+    works: {},
+    track: false,
+    carousel: false,
+  })
+  const series = view.kind === 'series'
   const draggingRef = useRef(false)
   // la huella de la última medida con reacomodo: solo se reacomoda después de un cambio (no al
   // elegir el estante: lo guardado no se toca si nadie lo movió)
@@ -473,11 +523,15 @@ export function ItemAdjuster({
     if (!root) return
     const update = () => {
       if (draggingRef.current) return
-      const next = measure(root, works)
+      const next = measure(root, works, series)
       if (!next) return
       setMeasured((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
       return next
     }
+    // AC-car-16: las obras cambiaron (corrimiento, escala): la fila se vuelve a medir con su
+    // desborde al día (Chromium no lo recalcula cuando cambia solo un `transform`)
+    const list = rowOf(root)
+    if (list) refreshTrackOverflow(list)
     const now = update()
     // AC-edit-39: un gesto dejó obras fuera del área → al borde, sin paso nuevo
     const sig = signature(view, works)
@@ -493,7 +547,6 @@ export function ItemAdjuster({
     // las imágenes cambian de tamaño al cargar
     root.addEventListener('load', update, true)
     // D-17: al desplazar el carrusel, las manijas siguen a sus obras
-    const list = rowOf(root)
     list?.addEventListener('scroll', update, { passive: true })
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
     observer?.observe(root)
@@ -502,7 +555,7 @@ export function ItemAdjuster({
       list?.removeEventListener('scroll', update)
       observer?.disconnect()
     }
-  }, [boxRef, works, view, canFit, dispatch, shelfId])
+  }, [boxRef, works, view, series, canFit, dispatch, shelfId])
 
   return (
     <div
@@ -525,7 +578,7 @@ export function ItemAdjuster({
           shelfId={shelfId}
           work={w}
           geometry={measured.works[w.id] ?? EMPTY_GEOMETRY}
-          carousel={measured.carousel}
+          track={measured.track}
           boxRef={boxRef}
           draggingRef={draggingRef}
           dispatch={dispatch}

@@ -264,7 +264,7 @@ Panel flotante (no cambia el ancho de la sala), anclado al costado del estante s
    - "Obras visibles": número (vacío = todas; entero ≥ 1).
    - Lista de **todas** las obras de la serie en el orden del estante, reordenable por arrastre y con botones ↑ / ↓; las primeras N marcadas "se ven", el resto "en la serie, no en el estante". Las no publicadas, con su badge.
    - Vista previa: `applyMaxVisible` sobre las visibles, igual que el público (incluido "ver toda la serie (N)").
-   - Si las obras que se muestran no entran a lo ancho del estante (D-17 reescrita por D-18: carrusel por desborde), el panel lo dice: "Las obras no entran a lo ancho: se ven con las flechas del carrusel" (se mide `scrollWidth > clientWidth` de la fila).
+   - Si la fila de obras es más larga que el estante (D-17 reescrita por D-18: carrusel por desborde; precisada el 2026-12-10: también si la artista corrió una obra más allá del borde), el panel lo dice: "La fila de obras es más larga que el estante: se recorre con las flechas del carrusel." (se mide `scrollWidth > clientWidth` de la fila).
 5. **Quitar estante** (F-06): botón secundario. Se puede deshacer, así que no pide confirmación; el mensaje dice "Al guardar, «X» queda sin ubicar (sigue publicada)".
 
 ### Al guardar
@@ -291,7 +291,7 @@ Panel flotante (no cambia el ancho de la sala), anclado al costado del estante s
 - D-03: el orden de tabulación de los estantes es el de lectura.
 - D-16: filas fijas en la grilla; la cartela es un descriptor corto, se corta con "…" en renglones enteros si no entra y el editor avisa.
 - D-18 (precisado 2026-12-08): un estante no puede ser más angosto que su obra más ancha (`minShelfColumns`; en una serie, una obra; el resto es el carrusel). Achicarlo (mouse: `minW` de react-grid-layout; teclado y reducer: `SHELF_TOO_NARROW`) o agrandar una obra más allá del estante se rechaza con el motivo; un estante guardado más angosto no bloquea otros gestos y el panel avisa. El dibujo del estante mide exactamente su celda (las puntas se achican, nunca lo empujan afuera).
-- D-17 (reescrita por D-18): un estante de serie pasa a carrusel solo si sus obras no entran a lo ancho (`shelf-carousel.md`).
+- D-17 (reescrita por D-18; precisada el 2026-12-10): un estante de serie pasa a carrusel si su pista es más larga que el estante: sus obras no entran a lo ancho o la artista corrió una más allá del borde derecho; nunca un estante de obra (`shelf-carousel.md`).
 - D-18: cada obra tiene su tamaño propio (`escala × 2,8` filas, marco incluido), independiente del estante; si es más alta que el estante sobresale hacia arriba y el editor avisa sin bloquear.
 
 ## Criterios de aceptación

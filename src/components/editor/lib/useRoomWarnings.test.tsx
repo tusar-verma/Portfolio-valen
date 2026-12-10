@@ -60,7 +60,7 @@ describe('measureRoom (D-16, D-17, D-18)', () => {
     expect(short!.firstElementChild!.hasAttribute('style')).toBe(false)
   })
 
-  it('D-17 D-18: a row of works wider than its shelf is reported (carousel)', () => {
+  it('D-17 D-18 AC-car-16: a row of works longer than its shelf is reported (carousel: works that do not fit or one pushed past the edge)', () => {
     const root = boxed(`<div data-shelf-id="3"><div data-shelf-source><ul></ul></div></div>`, {})
     const ul = root.querySelector('ul')!
     Object.defineProperty(ul, 'scrollWidth', { value: 900 })

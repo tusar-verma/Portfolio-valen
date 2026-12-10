@@ -6,7 +6,8 @@
  * - la lista de TODAS las obras de la serie en el orden del estante, reordenable arrastrando o con
  *   ↑ / ↓ (WCAG 2.5.7: sin arrastre también se puede); las primeras N "se ven", el resto "en la
  *   serie, no en el estante"; las no publicadas con su badge (R-16);
- * - el aviso de carrusel si las obras no entran a lo ancho (D-17/D-18).
+ * - el aviso de carrusel si la pista es más larga que el estante: las obras no entran o la artista
+ *   corrió una más allá del borde (D-17/D-18, precisada el 2026-12-10).
  * Cada cambio es un paso del historial (`SET_MAX_VISIBLE`, `REORDER_ITEMS`). Qué obras hay lo sigue
  * diciendo la serie (A-11).
  */
@@ -41,7 +42,8 @@ export function moveItem<T>(list: T[], from: number, to: number): T[] {
   return next
 }
 
-export const CAROUSEL_NOTE = 'Las obras no entran a lo ancho: se ven con las flechas del carrusel.'
+export const CAROUSEL_NOTE =
+  'La fila de obras es más larga que el estante: se recorre con las flechas del carrusel.'
 
 export function SeriesControls({ shelf, state, dispatch, overflowing }: EditorControlsProps) {
   const series = shelf.series !== null ? state.catalog.series[shelf.series] : undefined

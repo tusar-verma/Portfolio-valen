@@ -169,7 +169,7 @@ describe('ShelfFrame', () => {
     ).toEqual(['left', 'right'])
   })
 
-  it('AC-car-01 AC-car-11 D-17: on desktop the series row is always scrollable (contained, no snap, thin themed bar), with auto margins and no top clipping', () => {
+  it('AC-car-01 AC-car-11 AC-car-15 D-17: on desktop the series row is always scrollable (contained, no snap, thin themed bar), with auto margins and no top clipping', () => {
     const css = readFileSync(path.join(__dirname, 'ShelfFrame.module.css'), 'utf8')
     const desktop = /@media \(min-width: 768px\) \{([\s\S]*?)\r?\n\}\r?\n/.exec(css)![1]!
     expect(desktop).toMatch(/\[data-mode='scroll'\] \.items \{/)
@@ -188,6 +188,12 @@ describe('ShelfFrame', () => {
     // reparto parejo sin cortar el principio: márgenes automáticos (n + 1 huecos)
     expect(css).toMatch(/margin-inline-start:\s*auto/)
     expect(css).toMatch(/\.item:last-child \{\s*margin-inline-end:\s*auto/)
+    // AC-car-15: el editor sostiene la pista mientras arrastra (una caja vacía, posicionada en la
+    // fila, hasta `--track-hold`); sin el atributo no hay nada
+    const hold = /\.items\[data-track-hold\]::after \{([^}]*)\}/.exec(desktop)![1]!
+    expect(hold).toMatch(/position:\s*absolute/)
+    expect(hold).toMatch(/width:\s*var\(--track-hold, 0\)/)
+    expect(hold).toMatch(/pointer-events:\s*none/)
     // celular intacto (D-03): su fila sigue ocupando toda la caja
     const mobile = /@media \(max-width: 767\.98px\) \{([\s\S]*?)\r?\n\}\s*$/.exec(css)![1]!
     expect(mobile).toMatch(/\.items \{\s*top:\s*0;/)

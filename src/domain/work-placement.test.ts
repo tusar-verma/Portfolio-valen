@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  AUTO_SCROLL_DELAY,
+  AUTO_SCROLL_EDGE,
+  AUTO_SCROLL_IDLE,
+  AUTO_SCROLL_MAX_FRAME,
+  AUTO_SCROLL_MAX_SPEED,
+  AUTO_SCROLL_MIN_SPEED,
   OFFSET_KEY_STEP_ROWS,
-  autoScrollStep,
+  autoScrollSpeed,
+  autoScrollTick,
   carouselAreas,
+  type AutoScrollState,
   revealScroll,
   trackOverflows,
   clampToRange,
@@ -148,12 +156,15 @@ describe('carousel track (D-17/D-18 largo automático)', () => {
   // una obra que hoy se ve (en la pista, 800..900)
   const shown = { left: 100, top: 36, right: 200, bottom: 136 }
 
-  it('AC-car-10: the works overflow only when their natural layout is longer than the visible row', () => {
-    expect(trackOverflows([shown, offscreen], trackLeft, 640)).toBe(true)
-    expect(trackOverflows([{ left: 10, top: 0, right: 600, bottom: 1 }], 0, 640)).toBe(false)
+  it('AC-car-16: the carousel exists when the track (natural layout + where the works were put) is longer than the visible row', () => {
+    // la pista mide lo que desplaza la fila (`scrollWidth`), que ya suma las obras corridas
+    expect(trackOverflows(1500, 640)).toBe(true)
+    expect(trackOverflows(640, 640)).toBe(false)
     // un píxel de redondeo no cuenta
-    expect(trackOverflows([{ left: 0, top: 0, right: 640.5, bottom: 1 }], 0, 640)).toBe(false)
-    expect(trackOverflows([], 0, 640)).toBe(false)
+    expect(trackOverflows(640.5, 640)).toBe(false)
+    expect(trackOverflows(642, 640)).toBe(true)
+    // sin medida, no hay carrusel
+    expect(trackOverflows(0, 0)).toBe(false)
   })
 
   it('AC-car-10: a work outside the visible page is inside the track: offset 0 is in range (no refit)', () => {
@@ -191,14 +202,91 @@ describe('carousel track (D-17/D-18 largo automático)', () => {
     expect(b.right).toBe(Infinity)
   })
 
-  it('AC-car-11: auto-scroll speeds up near the edges of the visible row, and stops elsewhere', () => {
+  it('AC-car-14: auto-scroll speed (px/s) ramps with how deep the pointer is in the edge zone, with a low cap', () => {
     const v = { left: 100, right: 740 }
-    expect(autoScrollStep(400, v)).toBe(0)
-    expect(autoScrollStep(740 - 10, v)).toBeGreaterThan(0)
-    expect(autoScrollStep(740 + 200, v)).toBe(autoScrollStep(740 + 40, v))
-    expect(autoScrollStep(740 + 200, v)).toBeGreaterThan(autoScrollStep(740 - 30, v))
-    expect(autoScrollStep(100 + 5, v)).toBeLessThan(0)
-    expect(autoScrollStep(0, v)).toBe(-autoScrollStep(840, v))
+    // lejos de los bordes, nada
+    expect(autoScrollSpeed(400, v)).toBe(0)
+    expect(autoScrollSpeed(740 - AUTO_SCROLL_EDGE, v)).toBe(0)
+    expect(autoScrollSpeed(100 + AUTO_SCROLL_EDGE, v)).toBe(0)
+    // apenas adentro: cerca del mínimo (control fino)
+    const shallow = autoScrollSpeed(740 - AUTO_SCROLL_EDGE + 1, v)
+    expect(shallow).toBeGreaterThanOrEqual(AUTO_SCROLL_MIN_SPEED)
+    expect(shallow).toBeLessThan(AUTO_SCROLL_MIN_SPEED + 1)
+    // a mitad de la franja, un cuarto del recorrido (rampa cuadrática)
+    expect(autoScrollSpeed(740 - AUTO_SCROLL_EDGE / 2, v)).toBe(
+      AUTO_SCROLL_MIN_SPEED + (AUTO_SCROLL_MAX_SPEED - AUTO_SCROLL_MIN_SPEED) / 4,
+    )
+    // en el borde o más afuera: el tope, nunca más
+    expect(autoScrollSpeed(740, v)).toBe(AUTO_SCROLL_MAX_SPEED)
+    expect(autoScrollSpeed(740 + 500, v)).toBe(AUTO_SCROLL_MAX_SPEED)
+    // crece con la profundidad
+    expect(autoScrollSpeed(740 - 10, v)).toBeGreaterThan(autoScrollSpeed(740 - 30, v))
+    // a la izquierda, lo mismo hacia el principio
+    expect(autoScrollSpeed(100 + 5, v)).toBe(-autoScrollSpeed(740 - 5, v))
+    expect(autoScrollSpeed(0, v)).toBe(-AUTO_SCROLL_MAX_SPEED)
+    // el tope es bajo: menos de media página de 640 px por segundo
+    expect(AUTO_SCROLL_MAX_SPEED).toBeLessThanOrEqual(320)
+  })
+
+  /** Simula `ms` de cuadros cada `frame` ms con el puntero quieto en `x`; devuelve lo desplazado. */
+  function run(x: number, ms: number, frame: number, from: AutoScrollState = AUTO_SCROLL_IDLE) {
+    const v = { left: 0, right: 640 }
+    let state = from
+    let total = 0
+    for (let t = 0; t <= ms; t += frame) {
+      const tick = autoScrollTick(state, x, v, 1000 + t)
+      expect(Number.isInteger(tick.delta)).toBe(true)
+      state = tick.state
+      total += tick.delta
+    }
+    return { total, state }
+  }
+
+  it('AC-car-14: auto-scroll waits a short delay in the edge zone before it starts', () => {
+    // dentro del retardo no se mueve
+    expect(run(700, AUTO_SCROLL_DELAY - 20, 16).total).toBe(0)
+    // pasado el retardo, sí
+    expect(run(700, AUTO_SCROLL_DELAY + 200, 16).total).toBeGreaterThan(0)
+    // salir de la franja lo frena en el acto y vuelve a esperar el retardo
+    const { state } = run(700, AUTO_SCROLL_DELAY + 200, 16)
+    const out = autoScrollTick(state, 300, { left: 0, right: 640 }, 5000)
+    expect(out.delta).toBe(0)
+    expect(out.state.since).toBeNull()
+    expect(autoScrollTick(out.state, 700, { left: 0, right: 640 }, 5016).delta).toBe(0)
+  })
+
+  it('AC-car-14: auto-scroll is time-based: the same px per second at 60 Hz and 120 Hz', () => {
+    const ms = AUTO_SCROLL_DELAY + 1000
+    const at60 = run(700, ms, 1000 / 60).total
+    const at120 = run(700, ms, 1000 / 120).total
+    // ~1 s a toda velocidad (el puntero afuera del borde): el tope por segundo, ±1 px de redondeo
+    const full60 = run(900, ms, 1000 / 60).total
+    expect(Math.abs(full60 - AUTO_SCROLL_MAX_SPEED)).toBeLessThanOrEqual(
+      AUTO_SCROLL_MAX_SPEED * 0.03,
+    )
+    expect(Math.abs(at60 - at120)).toBeLessThanOrEqual(2)
+    // hacia el principio, lo mismo con signo negativo
+    expect(run(-200, ms, 1000 / 60).total).toBe(-full60)
+  })
+
+  it('AC-car-14: slow speeds still move in whole px (the fraction carries over) and long frames are capped', () => {
+    // apenas adentro de la franja (~40 px/s): menos de 1 px por cuadro, pero avanza
+    const slow = run(640 - AUTO_SCROLL_EDGE + 1, AUTO_SCROLL_DELAY + 1000, 1000 / 60).total
+    expect(slow).toBeGreaterThanOrEqual(AUTO_SCROLL_MIN_SPEED - 2)
+    expect(slow).toBeLessThanOrEqual(AUTO_SCROLL_MIN_SPEED + 2)
+    // un cuadro largo (pestaña en segundo plano) no da un salto: cuenta como AUTO_SCROLL_MAX_FRAME
+    const { state } = run(900, AUTO_SCROLL_DELAY + 100, 16)
+    const jump = autoScrollTick(state, 900, { left: 0, right: 640 }, state.last! + 5000)
+    expect(jump.delta).toBeLessThanOrEqual(
+      Math.ceil((AUTO_SCROLL_MAX_SPEED * AUTO_SCROLL_MAX_FRAME) / 1000),
+    )
+    // cambiar de borde vuelve a esperar el retardo (y no arrastra la fracción)
+    const flip = autoScrollTick(state, -100, { left: 0, right: 640 }, state.last! + 16)
+    expect(flip.delta).toBe(0)
+    expect(flip.state.carry).toBe(0)
+    // sin cuadro anterior no hay tiempo transcurrido: nada que desplazar
+    const fresh = { since: 0, last: null, carry: 0, dir: 1 } as const
+    expect(autoScrollTick(fresh, 900, { left: 0, right: 640 }, 1000).delta).toBe(0)
   })
 
   it('AC-car-11: revealScroll brings a nudged work back into view (0 when it is already seen)', () => {
