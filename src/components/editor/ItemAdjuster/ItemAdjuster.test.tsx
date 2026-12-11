@@ -274,49 +274,62 @@ function stubScrollRow() {
 const seriesRow = (c: HTMLElement) =>
   c.querySelector<HTMLElement>('[data-edit-shelf="3"] [data-shelf-source] > ul')!
 
+// 80 teclas, cada una re-renderiza el editor entero: ~1,4 s solo, pero en CI (con los demás archivos
+// en paralelo) pasó los 5 s por defecto.
+const SLOW = { timeout: 20_000 }
+
 describe('ItemAdjuster · carrusel de un estante de serie (D-17/D-18, 2026-12-10)', () => {
   beforeEach(() => stubScrollRow())
 
-  it('AC-car-16: in a series shelf whose works fit, the arrows push a work past the right edge (creating the carousel) and back (removing it)', () => {
-    const { container } = renderEditor()
-    seriesRow(container).style.overflowX = 'auto'
-    selectShelf(container, 3)
-    const layer = () => container.querySelector<HTMLElement>('[data-item-adjuster="3"]')!
-    expect(layer().hasAttribute('data-carousel')).toBe(false)
-    const handle = () => container.querySelector<HTMLElement>('[data-adjust-work="53"]')!
-    const before = [51, 52].map((id) => work(container, 3, id).style.transform)
-    // 40 filas a la derecha: la obra (112 px, centrada en 640) pasa el borde de 1280 px
-    for (let i = 0; i < 40; i++) fireEvent.keyDown(handle(), { key: 'ArrowRight', shiftKey: true })
-    const pushed = offsetPx(work(container, 3, 53))
-    expect(pushed.x).toBeCloseTo(1600, 0)
-    expect(640 + pushed.size / 2 + pushed.x).toBeGreaterThan(1280)
-    // la pista es más larga que la fila: hay carrusel (las manijas se recortan a la fila)
-    expect(layer().hasAttribute('data-carousel')).toBe(true)
-    // las otras obras no se tocaron
-    expect([51, 52].map((id) => work(container, 3, id).style.transform)).toEqual(before)
-    // y de vuelta adentro: sin carrusel
-    for (let i = 0; i < 40; i++) fireEvent.keyDown(handle(), { key: 'ArrowLeft', shiftKey: true })
-    expect(offsetPx(work(container, 3, 53)).x).toBeCloseTo(0, 0)
-    expect(layer().hasAttribute('data-carousel')).toBe(false)
-  })
+  it(
+    'AC-car-16: in a series shelf whose works fit, the arrows push a work past the right edge (creating the carousel) and back (removing it)',
+    SLOW,
+    () => {
+      const { container } = renderEditor()
+      seriesRow(container).style.overflowX = 'auto'
+      selectShelf(container, 3)
+      const layer = () => container.querySelector<HTMLElement>('[data-item-adjuster="3"]')!
+      expect(layer().hasAttribute('data-carousel')).toBe(false)
+      const handle = () => container.querySelector<HTMLElement>('[data-adjust-work="53"]')!
+      const before = [51, 52].map((id) => work(container, 3, id).style.transform)
+      // 40 filas a la derecha: la obra (112 px, centrada en 640) pasa el borde de 1280 px
+      for (let i = 0; i < 40; i++)
+        fireEvent.keyDown(handle(), { key: 'ArrowRight', shiftKey: true })
+      const pushed = offsetPx(work(container, 3, 53))
+      expect(pushed.x).toBeCloseTo(1600, 0)
+      expect(640 + pushed.size / 2 + pushed.x).toBeGreaterThan(1280)
+      // la pista es más larga que la fila: hay carrusel (las manijas se recortan a la fila)
+      expect(layer().hasAttribute('data-carousel')).toBe(true)
+      // las otras obras no se tocaron
+      expect([51, 52].map((id) => work(container, 3, id).style.transform)).toEqual(before)
+      // y de vuelta adentro: sin carrusel
+      for (let i = 0; i < 40; i++) fireEvent.keyDown(handle(), { key: 'ArrowLeft', shiftKey: true })
+      expect(offsetPx(work(container, 3, 53)).x).toBeCloseTo(0, 0)
+      expect(layer().hasAttribute('data-carousel')).toBe(false)
+    },
+  )
 
-  it('AC-car-16: the left edge stays at the start of the track and a work shelf never becomes a carousel', () => {
-    const { container } = renderEditor()
-    seriesRow(container).style.overflowX = 'auto'
-    selectShelf(container, 3)
-    const handle = container.querySelector<HTMLElement>('[data-adjust-work="53"]')!
-    for (let i = 0; i < 40; i++) fireEvent.keyDown(handle, { key: 'ArrowLeft', shiftKey: true })
-    const left = offsetPx(work(container, 3, 53))
-    // el borde izquierdo de la obra queda en el principio de la pista (0 px)
-    expect(640 - left.size / 2 + left.x).toBeCloseTo(0, 0)
-    // estante de obra: el área es su caja, aunque la fila sea desplazable
-    selectShelf(container, 1)
-    const own = container.querySelector<HTMLElement>('[data-adjust-work="10"]')!
-    for (let i = 0; i < 40; i++) fireEvent.keyDown(own, { key: 'ArrowRight', shiftKey: true })
-    const w = offsetPx(work(container, 1, 10))
-    expect(640 + w.size / 2 + w.x).toBeLessThanOrEqual(1280)
-    expect(640 + w.size / 2 + w.x).toBeGreaterThan(1279.9)
-  })
+  it(
+    'AC-car-16: the left edge stays at the start of the track and a work shelf never becomes a carousel',
+    SLOW,
+    () => {
+      const { container } = renderEditor()
+      seriesRow(container).style.overflowX = 'auto'
+      selectShelf(container, 3)
+      const handle = container.querySelector<HTMLElement>('[data-adjust-work="53"]')!
+      for (let i = 0; i < 40; i++) fireEvent.keyDown(handle, { key: 'ArrowLeft', shiftKey: true })
+      const left = offsetPx(work(container, 3, 53))
+      // el borde izquierdo de la obra queda en el principio de la pista (0 px)
+      expect(640 - left.size / 2 + left.x).toBeCloseTo(0, 0)
+      // estante de obra: el área es su caja, aunque la fila sea desplazable
+      selectShelf(container, 1)
+      const own = container.querySelector<HTMLElement>('[data-adjust-work="10"]')!
+      for (let i = 0; i < 40; i++) fireEvent.keyDown(own, { key: 'ArrowRight', shiftKey: true })
+      const w = offsetPx(work(container, 1, 10))
+      expect(640 + w.size / 2 + w.x).toBeLessThanOrEqual(1280)
+      expect(640 + w.size / 2 + w.x).toBeGreaterThan(1279.9)
+    },
+  )
 
   it('AC-car-15: while dragging, the track holds at least to the end of the view (no runaway when pulling back) and lets go on release', async () => {
     const { container } = renderEditor()
