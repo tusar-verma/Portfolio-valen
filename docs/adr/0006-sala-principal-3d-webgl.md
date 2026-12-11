@@ -27,7 +27,7 @@ La misma demo con WebGL (three.js), probada por el dueño en ese teléfono, andu
    - La entrada sigue siendo escena 2D (ADR-0005).
    - Las salas de áreas siguen con sus estantes 2D (fases 3 y 4).
    - Cada puerta del museo 3D lleva a la sala de su área; el depósito también es una puerta.
-2. **Dibujo con WebGL**, con three.js a través de `@react-three/fiber` 9 (es la versión que va con React 19). Lo que entra al proyecto:
+2. **Dibujo con WebGL**, con **three.js directo**. Al principio se pensó en `@react-three/fiber` 9; se descartó el mismo día (ver Alternativas) porque el dueño pidió que ande en la mayor cantidad de celulares posible. Lo que entra al proyecto:
    - Componente solo de cliente, cargado de forma diferida y solo en `/museo`.
    - Versiones fijas exactas (convención de ADR-0001). Antes de instalar, consultar la documentación actual de cada librería.
 3. **El museo es un grafo de piezas**:
@@ -61,6 +61,7 @@ La misma demo con WebGL (three.js), probada por el dueño en ese teléfono, andu
 - **Seguir con 3D de CSS:** descartado por fallas en celulares (ver Contexto); cada arreglo cubría un caso puntual.
 - **Achicar a una escena 2D con capas** (el plan original y las demos A/B): era lo más seguro, pero se perdían los pasillos, los pisos y los caminos que el dueño quiere.
 - **Forma del museo fija en código, o en una lista de piezas en el admin, con el editor visual después:** el dueño quiere el editor visual desde el principio.
+- **`@react-three/fiber`:** declara la escena como componentes de React. Aquí la escena sale entera de datos del dominio, así que no aporta. A cambio suma JS y trabajo por cuadro, y lo más importante en celulares de gama baja es el peso y la eficiencia (`museum-view.md`, "Rendimiento").
 - **Modelos 3D (por ejemplo de Blender):** exige que la artista modele; los dibujos planos mantienen su estilo.
 - **Mantener la sala 2D actual como alternativa:** obliga a sostener dos editores de la misma sala; el plano 2D sale gratis del grafo.
 
@@ -75,7 +76,7 @@ La misma demo con WebGL (three.js), probada por el dueño en ese teléfono, andu
 - **Datos:**
   - El layout de `Hall` deja de ser posiciones en % y pasa a ser el grafo: nodos, tramos, pisos, objetos en paredes. Hace falta una migración nueva.
   - Las posiciones actuales de las puertas no se convierten: el seed arma un museo provisorio con todas las áreas.
-- **Peso:** three.js y fiber suman unos cientos de KB comprimidos, pero solo en `/museo`. El presupuesto de peso de la sala (P2.T6, menos de 1,5 MB) se revisa en la spec con la alternativa 2D como primera pintura.
+- **Peso:** three.js suma peso (estimado del orden de 150 KB comprimidos; se mide en P5.T4), pero solo en `/museo` (meta: ≤ 200 KB con el visor, `museum-view.md`). El presupuesto de peso de la sala (P2.T6, menos de 1,5 MB) se revisa en la spec con la alternativa 2D como primera pintura.
 - **Lógica pura y TDD en `src/domain/`:** van ahí el grafo, la validación, los carteles, las rutas y la generación de geometría. three.js solo dibuja lo que esa lógica calcula. Los E2E del 3D usan la alternativa 2D y un modo de prueba con capturas.
 - **Plan:** la Fase 5 se rearma en `docs/plan.md` (spec, dominio del grafo, visor 3D, alternativa 2D, editor de plano, bichito). Es más grande que la original; el bichito puede quedar al final de la fase o pasar a otra.
 - **Demos de referencia:** las demos de la exploración (C–F y la prueba WebGL) son material de diseño; ninguna se copia tal cual al repo.

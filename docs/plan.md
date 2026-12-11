@@ -242,7 +242,7 @@ Rearmada el 2026-12-11 por [ADR-0006](adr/0006-sala-principal-3d-webgl.md): la s
   - ruta más corta;
   - avance sobre rieles.
 - **P5.T3 Datos.** El campo del grafo en `Hall` con `layoutVersion`, la migración, y el seed con un museo provisorio que tenga todas las áreas.
-- **P5.T4 Visor 3D.** Componente de cliente diferido con `@react-three/fiber` 9 y three.js (versiones exactas, consultar documentación actual):
+- **P5.T4 Visor 3D.** Componente de cliente diferido con three.js directo (sin fiber, ADR-0006), con niveles de calidad y dibujo solo cuando algo cambia (versiones exactas, consultar documentación actual):
   - texturas desde los objetos visuales;
   - navegación (botones, teclado, arrastre);
   - carteles, plano, "Llevame a…";
