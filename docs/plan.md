@@ -219,20 +219,53 @@ _Estado (2026-12-09):_ ✅ **Fase 4 terminada** (P4.T1…P4.T6). CI corre `pnpm 
   - _Revisión de subidas (2026-12-10):_ ✅ arreglados I1 (cancelar/quitar frena también las fotos en cola; abortar en "Procesando…" borra el `media`), I2/I4 (URLs de R2 codificadas; nombre único antes de la URL firmada), I3 (`Media.forceSelect` + un solo `MEDIA_SELECT`), M3 servidor (tope de 60 MB en `beforeOperation`, AC-flow-45) y M4 (`S3_*` obligatorias en Vercel). Lo diferido está en `docs/todo.md` ("Deuda técnica de las subidas") y nombrado abajo en su fase.
 - **Docs al cerrar cada tarea:** `docs/implementation/content-flows.md` (nuevo) + `editor.md` y `layout-save.md` (CAS compartido).
 
-## Fase 5: editor de escenas, sala principal y bichito
+## Fase 5: museo 3D recorrible, editor de plano y bichito
 
-**Entregable:** F-10, F-13, F-14 y el bichito vivo.
+Rearmada el 2026-12-11 por [ADR-0006](adr/0006-sala-principal-3d-webgl.md): la sala principal pasa a ser un museo 3D (WebGL), armado como un grafo de piezas. La entrada y las salas de estantes no cambian.
 
-- **P5.T1** Specs `scenes` y `mascot`.
-- **P5.T2 `SceneEditor`.** Arrastre en %, capas y z. Acciones `saveHallLayout` (compare-and-swap con `Hall.layoutVersion`, posiciones de las áreas y del depósito) y `saveEntranceScene`. Las áreas nuevas caen en un hueco libre.
-- **P5.T3** Editor de escondites (F-14, D-08).
-- **P5.T4 Bichito.**
-  - _Deuda (`docs/todo.md`, UP-M6):_ `VisualObjects.audio` apunta a `media` (solo imágenes): resolver el audio del bichito (D-11) con su propio tipo de archivo.
+**Entregable:**
+
+- `/museo` recorrible en 3D, con guía y con la alternativa en plano 2D.
+- La artista arma pasillos, curvas, cruces, escaleras y pisos en un editor de plano (F-10, F-13).
+- Escondites (F-14) y el bichito vivo.
+
+- **P5.T1 Specs.** `museum-graph`, `museum-view`, `plan-editor`, `mascot`. Deciden, entre otras cosas:
+  - el modelo de datos del grafo en `Hall`;
+  - las reglas de validación;
+  - el presupuesto de peso y de cuadros por segundo;
+  - cómo se asoma el bichito en 3D.
+- **P5.T2 Dominio del grafo** (`src/domain/museum/`), TDD con 100 % de cobertura:
+  - nodos, tramos y pisos;
+  - validación: superposición, curvas demasiado cerradas, puertas sin lugar;
+  - geometría generada (sin three.js);
+  - carteles por salida;
+  - ruta más corta;
+  - avance sobre rieles.
+- **P5.T3 Datos.** El campo del grafo en `Hall` con `layoutVersion`, la migración, y el seed con un museo provisorio que tenga todas las áreas.
+- **P5.T4 Visor 3D.** Componente de cliente diferido con `@react-three/fiber` 9 y three.js (versiones exactas, consultar documentación actual):
+  - texturas desde los objetos visuales;
+  - navegación (botones, teclado, arrastre);
+  - carteles, plano, "Llevame a…";
+  - puerta → sala del área.
+- **P5.T5 Alternativa 2D.** Plano renderizado en el servidor con las puertas como links. Se muestra sin WebGL, con movimiento reducido y mientras carga.
+- **P5.T6 Editor de plano** (≥1024 px):
+  - vista desde arriba por piso: arrastrar nodos, unir tramos, manijas de curva, escaleras;
+  - puertas y objetos en las paredes;
+  - vista 3D al lado;
+  - deshacer y rehacer;
+  - acción `saveMuseumGraph` (`requireEditor`, valida con el dominio, compare-and-swap).
+- **P5.T7** Editor de escondites (F-14, D-08) sobre el grafo.
+- **P5.T8 Bichito.**
+  - _Deuda (`docs/todo.md`, UP-M6):_ `VisualObjects.audio` apunta a `media` (solo imágenes). Hay que resolver el audio del bichito (D-11) con su propio tipo de archivo.
   - `src/domain/mascot.ts`: planificador con RNG y reloj inyectados (D-08, D-10), TDD.
-  - `Mascot.tsx`: solo escondites visibles (IntersectionObserver); clic → `flee` (D-09).
+  - Se asoma solo en escondites visibles; clic → `flee` (D-09).
   - Audio solo después de la primera interacción, con silencio persistente (D-11).
   - Tests con temporizadores simulados.
-- **P5.T5** E2E de la sala principal y del bichito.
+- **P5.T9 E2E.**
+  - Recorrido con la alternativa 2D.
+  - Modo de prueba del 3D con capturas.
+  - Editor de plano: guardar, conflicto, validación.
+  - Bichito.
 
 ## Fase 6: admin a medida y mantenimiento
 

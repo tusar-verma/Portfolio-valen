@@ -3,6 +3,8 @@
 > Tarea(s): P2.T1, P2.T4 · Estado: **aprobada** (2026-12-04)
 > IDs cubiertos: D-01, D-02, D-02', D-04, D-05, D-06, A-30, R-14, R-16, V-03, V-04, V-08
 > Compartido: `docs/specs/public-shared.md`
+>
+> **Reemplazada en la Fase 5** por [ADR-0006](../adr/0006-sala-principal-3d-webgl.md). La sala principal pasa a ser un museo 3D recorrible (WebGL), con un plano 2D como alternativa. Esta spec describe lo que hay hoy en producción hasta que salgan las specs `museum-graph`, `museum-view` y `plan-editor` (P5.T1).
 
 ## Comportamiento
 
