@@ -66,7 +66,25 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      # Navegadores de Playwright en caché por lockfile (misma versión de Playwright → mismo
+      # Chromium). Las librerías del sistema no entran en la caché: `install-deps` corre siempre.
+      - id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+      # Caché del build de Turbopack (el build de los e2e usa NEXT_DIST_DIR=.next-e2e). Clave nueva
+      # en cada cambio del código; restore-keys arranca de la última caché con el mismo lockfile.
+      - uses: actions/cache@v4
+        with:
+          path: .next-e2e/cache
+          key: ${{ runner.os }}-next-e2e-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('src/**', 'next.config.*', 'tsconfig.json') }}
+          restore-keys: |
+            ${{ runner.os }}-next-e2e-${{ hashFiles('pnpm-lock.yaml') }}-
       # Production builds never push the schema: apply migrations first.
       - run: pnpm migrate
       - run: pnpm test:e2e
