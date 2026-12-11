@@ -42,7 +42,9 @@ export default defineConfig({
   testDir: './tests/e2e',
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  // CI: 2 workers (el runner tiene 4 núcleos). Los proyectos `serial-*` siguen en serie por sus
+  // dependencias; `desktop` y `mobile` se reparten, igual que en local.
+  workers: process.env.CI ? 2 : undefined,
   reporter: process.env.CI ? [['html', { open: 'never' }], ['github']] : 'html',
   use: { baseURL, trace: 'on-first-retry' },
   projects: [
