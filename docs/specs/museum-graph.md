@@ -71,6 +71,7 @@ interface MuseumGraph {
   edges: MuseumEdge[]
   finishes: Finishes // acabados de todo el museo
   fixtures: Fixture[] // puertas y decoraciones
+  mascotSpots: MuseumMascotSpot[] // escondites del bichito (mascot.md), hasta 40
   entry: { node: string; facing: Side } // dónde aparece el visitante al entrar desde /
 }
 type Side = 'N' | 'E' | 'S' | 'W' // N = −z, E = +x, S = +z, W = −x (vista desde arriba)
@@ -162,6 +163,7 @@ Los códigos `MG-xx` son de esta spec. Cuando sus tests existan (P5.T2) se suben
 | **MG-13** | **Piso:** las decoraciones van dentro del piso de su pieza (no en escaleras). Las **paradas** (`floor`) no invaden la franja de paso (±150 del centro; en un cruce, las franjas hacia cada lado con tramo) ni chocan entre sí. Las **apoyadas** (`floorFlat`) pueden ir en cualquier parte del piso y superponerse: se apilan en el orden de la lista.                                         | error |
 | **MG-14** | **Techo:** las decoraciones van dentro del techo de su pieza (en una escalera, en su techo plano). Las **colgadas** (`ceiling`) dejan al menos 320 de altura libre y no chocan entre sí; las **pegadas** (`ceilingFlat`) pueden superponerse.                                                                                                                                                  | error |
 | **MG-15** | **Acabados:** cada acabado apunta a un objeto visual `surface` del tipo que corresponde (`wall` en paredes, etc.). Si el objeto se archiva o borra, se usa el acabado provisorio (R-18 avisa de sus usos).                                                                                                                                                                                     | error |
+| **MG-16** | **Escondites del bichito** (`mascot.md`): en una pared que existe (no en escaleras), dentro de su alto, y no dentro de una puerta (al borde, sí).                                                                                                                                                                                                                                              | error |
 
 **Borrar un área** (R-15, `hardDeleteArea`): en la misma transacción (pasando `req`) se quita su puerta del museo y se incrementa `hall.layoutVersion`. La lectura pública, igual, ignora puertas cuyo destino no existe.
 

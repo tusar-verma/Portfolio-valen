@@ -228,8 +228,9 @@ Rearmada el 2026-12-11 por [ADR-0006](adr/0006-sala-principal-3d-webgl.md): la s
 - `/museo` recorrible en 3D, con guía y con la alternativa en plano 2D.
 - La artista arma pasillos, curvas, cruces, escaleras y pisos en un editor de plano (F-10, F-13).
 - Escondites (F-14) y el bichito vivo.
+- La escena de la entrada se edita sobre el sitio (agregado el 2026-12-12, P5.T10).
 
-- **P5.T1 Specs.** `museum-graph`, `museum-view`, `plan-editor`, `mascot`. Deciden, entre otras cosas:
+- **P5.T1 Specs.** `museum-graph`, `museum-view`, `plan-editor`, `mascot`, `entrance-editor`. Deciden, entre otras cosas:
   - el modelo de datos del grafo en `Hall`;
   - las reglas de validación;
   - el presupuesto de peso y de cuadros por segundo;
@@ -254,9 +255,9 @@ Rearmada el 2026-12-11 por [ADR-0006](adr/0006-sala-principal-3d-webgl.md): la s
   - vista 3D al lado;
   - deshacer y rehacer;
   - acción `saveMuseumGraph` (`requireEditor`, valida con el dominio, compare-and-swap).
-- **P5.T7** Editor de escondites (F-14, D-08) sobre el grafo.
+- **P5.T7 Editor de escondites** (F-14, D-08): en el grafo del museo (capa "Bichito"), en las salas de áreas (herramienta "Escondites") y en la entrada (P5.T10).
 - **P5.T8 Bichito.**
-  - _Deuda (`docs/todo.md`, UP-M6):_ `VisualObjects.audio` apunta a `media` (solo imágenes). Hay que resolver el audio del bichito (D-11) con su propio tipo de archivo.
+  - _Deuda (`docs/todo.md`, UP-M6):_ se resuelve con la colección nueva `audio` y se borra `VisualObjects.audio` (`mascot.md`).
   - `src/domain/mascot.ts`: planificador con RNG y reloj inyectados (D-08, D-10), TDD.
   - Se asoma solo en escondites visibles; clic → `flee` (D-09).
   - Audio solo después de la primera interacción, con silencio persistente (D-11).
@@ -266,6 +267,11 @@ Rearmada el 2026-12-11 por [ADR-0006](adr/0006-sala-principal-3d-webgl.md): la s
   - Modo de prueba del 3D con capturas.
   - Editor de plano: guardar, conflicto, validación.
   - Bichito.
+  - Editor de la entrada.
+- **P5.T10 Editor de la escena de entrada** (F-13 para la entrada; estaba en la P5.T2 original y se recupera por decisión del dueño, 2026-12-12):
+  - sobre `/` en modo edición (≥1024 px): mover y redimensionar objetos en %, capas y orden, link de cada objeto, agregar y quitar objetos, escondites del bichito;
+  - acción `saveEntranceScene` (`requireEditor`, compare-and-swap con un `layoutVersion` nuevo en `entrance`);
+  - mismos patrones del editor de salas: historial, borrador local, guarda de cambios sin guardar.
 
 ## Fase 6: admin a medida y mantenimiento
 
