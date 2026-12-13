@@ -8,6 +8,7 @@ import * as migration_20261204_210134_theme_global from './20261204_210134_theme
 import * as migration_20261204_221119_media_poster from './20261204_221119_media_poster';
 import * as migration_20261209_154608_site_limits from './20261209_154608_site_limits';
 import * as migration_20261209_200220_work_show_abstract from './20261209_200220_work_show_abstract';
+import * as migration_20261213_134138_museum_graph from './20261213_134138_museum_graph';
 
 export const migrations = [
   {
@@ -58,6 +59,11 @@ export const migrations = [
   {
     up: migration_20261209_200220_work_show_abstract.up,
     down: migration_20261209_200220_work_show_abstract.down,
-    name: '20261209_200220_work_show_abstract'
+    name: '20261209_200220_work_show_abstract',
+  },
+  {
+    up: migration_20261213_134138_museum_graph.up,
+    down: migration_20261213_134138_museum_graph.down,
+    name: '20261213_134138_museum_graph'
   },
 ];

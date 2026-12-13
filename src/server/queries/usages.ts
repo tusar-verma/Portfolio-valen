@@ -3,6 +3,8 @@
 import type { CollectionSlug, GlobalSlug, Payload, PayloadRequest, Where } from 'payload'
 
 import type { Usage } from '@/domain/usage'
+import { visualUsesInMuseum } from '@/domain/museum/refs'
+import type { MuseumGraph } from '@/domain/museum/types'
 import { relId } from '@/hooks/relId'
 
 /** Consultas de "dónde se usa" (R-18, AC-dom-52). Siempre con `req` y sin control de acceso. */
@@ -81,6 +83,13 @@ export async function visualObjectUsages(
   }
   if (sceneUses(hall.scene as Scene, id)) {
     usages.push({ kind: 'global', label: 'Sala principal', field: 'escena' })
+  }
+  // R-18: puertas, decoraciones y acabados del museo 3D
+  const museum = hall.museum as MuseumGraph | null | undefined
+  if (museum && Array.isArray(museum.fixtures)) {
+    for (const field of visualUsesInMuseum(museum, id)) {
+      usages.push({ kind: 'global', label: 'Museo 3D', field })
+    }
   }
   if (relId(storage.door) === id) {
     usages.push({ kind: 'global', label: 'Depósito', field: 'puerta' })

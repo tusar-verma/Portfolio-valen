@@ -2,7 +2,8 @@
  * pnpm seed [--env <archivo>] [--sin-demo] [--remoto]
  *
  * Un solo comando para cargar todo: los dibujos provisorios y el contenido de ejemplo
- * (`seedPlaceholders`, V-09) y después la sala de demostración "Pruebas" (`seedDemo`, Fase 3).
+ * (`seedPlaceholders`, V-09), después la sala de demostración "Pruebas" (`seedDemo`, Fase 3) y al
+ * final el museo 3D provisorio con todas las áreas (`seedMuseumGraph`, P5.T3).
  * Idempotente: se puede correr las veces que haga falta.
  *
  * - `--env <archivo>`: variables a usar en lugar de `.env` (p. ej. `.env.preview`).
@@ -15,6 +16,7 @@ import dotenv from 'dotenv'
 import { getPayload } from 'payload'
 
 import { seedDemo } from './seed-demo-lib'
+import { seedMuseumGraph } from './seed-museum-lib'
 import { databaseHost, formatReport, isLocalDatabase } from './seed-lib'
 import { seedPlaceholders } from './seed-placeholders-lib'
 
@@ -54,6 +56,8 @@ async function main(): Promise<number> {
   try {
     const report = await seedPlaceholders(payload)
     if (!args.includes('--sin-demo')) await seedDemo(payload, report)
+    // al final: el museo 3D necesita todas las áreas ya creadas
+    await seedMuseumGraph(payload, report)
     console.log(formatReport('seed', report))
     if (report.repaired.length > 0) console.log(`[seed] repaired: ${report.repaired.join(', ')}`)
     if (report.created.length > 0) console.log(`[seed] created: ${report.created.join(', ')}`)

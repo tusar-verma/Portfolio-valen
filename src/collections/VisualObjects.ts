@@ -7,7 +7,7 @@ import {
 } from '@/hooks/visual-objects/assertRemovable'
 import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate/revalidate'
 
-/** Dibujos del artista: puertas, estantes, fondos, bichito, decoración (V-07, V-08). */
+/** Dibujos del artista: puertas, estantes, fondos, bichito, decoración, acabados del museo 3D (V-07, V-08, R-33). */
 export const VisualObjects: CollectionConfig = {
   slug: 'visual-objects',
   labels: { singular: 'Objeto visual', plural: 'Objetos visuales' },
@@ -43,6 +43,7 @@ export const VisualObjects: CollectionConfig = {
         { label: 'Bichito', value: 'mascot' },
         { label: 'Decoración', value: 'decoration' },
         { label: 'Marco', value: 'frame' },
+        { label: 'Acabado (museo 3D)', value: 'surface' },
       ],
     },
     {
@@ -74,6 +75,39 @@ export const VisualObjects: CollectionConfig = {
         },
         { name: 'media', type: 'upload', relationTo: 'media', label: 'Medio', required: true },
         { name: 'loop', type: 'checkbox', label: 'En bucle', defaultValue: false },
+      ],
+    },
+    {
+      // R-33 (MG-15): un acabado dice dónde va y cada cuánto se repite su dibujo
+      name: 'surface',
+      type: 'group',
+      label: 'Acabado',
+      admin: { condition: (data) => data?.category === 'surface' },
+      fields: [
+        {
+          name: 'kind',
+          type: 'select',
+          label: 'Superficie',
+          options: [
+            { label: 'Pared', value: 'wall' },
+            { label: 'Piso', value: 'floor' },
+            { label: 'Techo', value: 'ceiling' },
+            { label: 'Alfombra', value: 'runner' },
+          ],
+          validate: (value: unknown, { data }: { data: Partial<{ category?: string }> }) =>
+            data?.category !== 'surface' || Boolean(value) || 'Elegí la superficie del acabado.',
+        },
+        {
+          name: 'repeat',
+          type: 'number',
+          label: 'Se repite cada (u)',
+          min: 20,
+          max: 2000,
+          admin: {
+            description:
+              'Tamaño del dibujo en el museo (un pasillo mide 720 de ancho y 500 de alto). Por defecto 240.',
+          },
+        },
       ],
     },
     {

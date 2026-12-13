@@ -9,6 +9,7 @@ import { hallPlacementField } from '@/fields/placement'
 import { mascotSpotsField } from '@/fields/mascotSpots'
 import { hideArchivedByDefault } from '@/lib/admin-filters'
 import { slugField } from '@/fields/slug'
+import { removeAreaDoors } from '@/hooks/museum/museum'
 import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate/revalidate'
 
 /** Áreas del museo (salas). F-10: nacen deshabilitadas. */
@@ -29,6 +30,8 @@ export const Areas: CollectionConfig = {
     },
   },
   hooks: {
+    // R-15: el área borrada deja de tener puerta en el museo 3D (AC-mg-16)
+    beforeDelete: [removeAreaDoors],
     afterChange: [revalidateAfterChange('areas')],
     afterDelete: [revalidateAfterDelete('areas')],
   },

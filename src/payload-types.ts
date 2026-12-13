@@ -207,7 +207,7 @@ export interface Area {
 export interface VisualObject {
   id: number;
   name: string;
-  category: 'door' | 'shelf' | 'background' | 'mascot' | 'decoration' | 'frame';
+  category: 'door' | 'shelf' | 'background' | 'mascot' | 'decoration' | 'frame' | 'surface';
   status: 'active' | 'archived';
   states?:
     | {
@@ -220,6 +220,13 @@ export interface VisualObject {
         id?: string | null;
       }[]
     | null;
+  surface?: {
+    kind?: ('wall' | 'floor' | 'ceiling' | 'runner') | null;
+    /**
+     * Tamaño del dibujo en el museo (un pasillo mide 720 de ancho y 500 de alto). Por defecto 240.
+     */
+    repeat?: number | null;
+  };
   shelfParts?: {
     left?: (number | null) | Media;
     middle?: (number | null) | Media;
@@ -750,6 +757,12 @@ export interface VisualObjectsSelect<T extends boolean = true> {
         loop?: T;
         id?: T;
       };
+  surface?:
+    | T
+    | {
+        kind?: T;
+        repeat?: T;
+      };
   shelfParts?:
     | T
     | {
@@ -1039,6 +1052,18 @@ export interface Hall {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Plano del museo. Se edita con el editor de plano (modo edición); acá solo para casos excepcionales.
+   */
+  museum?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   mascotEnabled?: boolean | null;
   layoutVersion?: number | null;
   updatedAt?: string | null;
@@ -1233,6 +1258,7 @@ export interface HallSelect<T extends boolean = true> {
         side?: T;
         id?: T;
       };
+  museum?: T;
   mascotEnabled?: T;
   layoutVersion?: T;
   updatedAt?: T;

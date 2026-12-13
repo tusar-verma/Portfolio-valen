@@ -1,6 +1,6 @@
 # Spec: el museo como grafo de piezas (`museum-graph`)
 
-> Tarea(s): P5.T1 (spec), P5.T2 (dominio), P5.T3 (datos) · Estado: **borrador** (2026-12-11)
+> Tarea(s): P5.T1 (spec), P5.T2 (dominio), P5.T3 (datos) · Estado: **dominio y datos hechos** (P5.T2, P5.T3; 2026-12-13)
 > IDs cubiertos: F-10, F-13, R-14, R-15, R-16, A-44', A-50 · Decisión: [ADR-0006](../adr/0006-sala-principal-3d-webgl.md)
 > Relacionadas: `museum-view.md` (cómo se dibuja y se recorre), `plan-editor.md` (cómo lo arma la artista), `mascot.md`
 
@@ -218,8 +218,8 @@ Todo es puro y determinista. El mismo grafo da siempre el mismo resultado.
 | AC-mg-13 | `routeTo` desde la entrada hasta una puerta del primer piso pasa por la escalera que sube y termina a 420 u de la puerta, mirándola.                                                                                                       | `route.test.ts`                            |
 | AC-mg-14 | `step` no se pasa del final del tramo; `exitsAt` en un cruce devuelve ↑/←/→ según hacia dónde se mira.                                                                                                                                     | `rails.test.ts`                            |
 | AC-mg-15 | `seedMuseum` con 0, 3 y 10 áreas da museos válidos con una puerta por área activa (y el depósito si está habilitado).                                                                                                                      | `seed.test.ts`                             |
-| AC-mg-16 | R-15: borrar un área quita su puerta de `hall.museum` y sube `layoutVersion` en la misma transacción; si algo falla, no cambia nada.                                                                                                       | `tests/int/museum-area-delete.int.test.ts` |
-| AC-mg-17 | El campo `hall.museum` rechaza (validación de Payload, que llama al dominio) un museo con errores aunque se guarde desde el admin o la Local API.                                                                                          | `tests/int/museum-field.int.test.ts`       |
+| AC-mg-16 | R-15: borrar un área quita su puerta de `hall.museum` y sube `layoutVersion` en la misma transacción; si algo falla, no cambia nada.                                                                                                       | `tests/int/museum-area-delete.int.spec.ts` |
+| AC-mg-17 | El campo `hall.museum` rechaza (validación de Payload, que llama al dominio) un museo con errores aunque se guarde desde el admin o la Local API.                                                                                          | `tests/int/museum-field.int.spec.ts`       |
 | AC-mg-18 | MG-08: un cuadro sobre una cartela de la misma pared, sin superponerse en altura → válido; superpuesto → error; algo a 20 u sobre el dintel de una puerta → error.                                                                         | `fixtures.test.ts`                         |
 | AC-mg-19 | MG-13: una planta parada a 100 u del centro de un pasillo → error; a 250 → válida; una alfombra apoyada en el centro de un cruce → válida; una planta en una escalera → error.                                                             | `fixtures.test.ts`                         |
 | AC-mg-20 | MG-14: una lámpara que cuelga hasta 300 u del piso → error; hasta 340 → válida; dos rosetones pegados superpuestos → válido.                                                                                                               | `fixtures.test.ts`                         |
@@ -240,6 +240,16 @@ Lo que la implementación del dominio (`src/domain/museum/`, ver `docs/implement
 - **Texturas:** el patrón sigue sin saltos entre paredes que están en la misma línea. En una curva sigue a lo largo de la pared, y puede saltar en la unión con la pieza siguiente.
 - **MG-12:** no avisa en la entrada ni en un cruce sin salida cuyo único tramo tiene algo colgado.
 - **Museo provisorio:** en planta baja entran 6 áreas y el depósito; el primer piso suma pasillos de 8 puertas en fila, con una puerta al fondo.
+
+## Precisiones de P5.T3 (2026-12-13)
+
+- **Validación del campo:** primero la forma (zod en `src/server/museum/shape.ts`: tipos, sin reglas) y después `validateMuseum`. El error lista hasta 3 problemas con su regla y su pieza ("… (MG-01, cruce X)") y cuántos más hay. Los avisos no bloquean.
+- **Un museo que no cambió no se vuelve a validar.** Así, guardar otro campo de la sala (el fondo, el bichito) no queda bloqueado por algo que cambió afuera del museo.
+- **`layoutVersion`:** todo cambio de `museum` la sube (también desde el admin), salvo que quien escribe ya la haya subido (`saveMuseumGraph`, con `context.museumSave`).
+- **R-15:** el `beforeDelete` de áreas quita su puerta. Ese guardado no se valida (quitar una puerta no rompe nada).
+- **R-18:** un objeto visual usado como puerta, decoración o acabado del museo no se borra ni se archiva; el aviso dice dónde ("Museo 3D (decoración "cuadro")").
+- **Proporción de un dibujo:** alto / ancho del medio de su estado `idle` (o del primero).
+- **Seed:** `pnpm seed` arma el museo provisorio al final, solo si `hall.museum` está vacío, con las áreas activas en orden de creación.
 
 ## Fuera de alcance
 
