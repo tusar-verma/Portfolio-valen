@@ -144,7 +144,7 @@ type FloorSpot =
 
 `ctx` trae las áreas con su estado y si el depósito está habilitado.
 
-Los códigos `MG-xx` son de esta spec. Cuando sus tests existan (P5.T2) se suben a `docs/design.md` como `R-19…` (§13), para que `pnpm trace --strict` los siga.
+Los códigos `MG-xx` son de esta spec. Con sus tests (P5.T2, 2026-12-12) se subieron a `docs/design.md` §13: **MG-01…MG-16 = R-19…R-34**, en el mismo orden. Los tests y el código citan los dos.
 
 | Regla     | Qué exige                                                                                                                                                                                                                                                                                                                                                                                      | Clase |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
@@ -224,6 +224,22 @@ Todo es puro y determinista. El mismo grafo da siempre el mismo resultado.
 | AC-mg-19 | MG-13: una planta parada a 100 u del centro de un pasillo → error; a 250 → válida; una alfombra apoyada en el centro de un cruce → válida; una planta en una escalera → error.                                                             | `fixtures.test.ts`                         |
 | AC-mg-20 | MG-14: una lámpara que cuelga hasta 300 u del piso → error; hasta 340 → válida; dos rosetones pegados superpuestos → válido.                                                                                                               | `fixtures.test.ts`                         |
 | AC-mg-21 | MG-15 y acabados: un tramo con `finishes.wall` propio usa ese acabado y el resto, el del museo; un acabado de tipo `floor` puesto en `wall` → error; las coordenadas de textura de dos paredes seguidas continúan (sin salto en la unión). | `geometry.test.ts`                         |
+
+## Precisiones de P5.T2 (2026-12-12)
+
+Lo que la implementación del dominio (`src/domain/museum/`, ver `docs/implementation/museum-domain.md`) tuvo que fijar:
+
+- **Curvas:** las manijas miden `bend × max(|dx|, |dz|)` entre los puntos medios de los lados. Con 0,552 y una L simétrica es un cuarto de círculo. Se muestrean 24 tramos.
+- **Formato primero:** si hay errores de MG-01, `validateMuseum` devuelve solo esos. Las demás reglas necesitan referencias que existan.
+- **Superposición (MG-06):** tocarse vale; chocan las piezas que se meten más de 1 u una en la otra.
+- **Tamaños:** el alto de una puerta es su ancho por la proporción de su dibujo (el propio, el de su área o el del depósito; sin dibujo, 2). El de una decoración, igual (sin dibujo, 1). Una decoración de pared sin `base` apoya en el piso.
+- **Piso y techo:** lo parado y lo colgado ocupa un círculo del ancho del dibujo; lo apoyado y lo pegado, el rectángulo del dibujo girado por `rotation`. Una decoración colgada sin `drop` toca el techo con su borde de arriba, y el dibujo tiene que entrar debajo del techo.
+- **Escaleras:** escalones de 18 u de alto como máximo; el techo es plano a la altura del techo del piso de arriba, y el dintel cierra entre el techo del cruce de abajo y ese techo.
+- **Rieles:** van de centro a centro de los cruces. Una puerta en la pared de un cruce se alcanza parando sobre el tramo por el que se llega, 60 u antes del centro (420 de la pared).
+- **Carteles:** los destinos salen en orden de recorrido a lo ancho (por cantidad de tramos); en cada tramo, en el orden en que se pasan.
+- **Texturas:** el patrón sigue sin saltos entre paredes que están en la misma línea. En una curva sigue a lo largo de la pared, y puede saltar en la unión con la pieza siguiente.
+- **MG-12:** no avisa en la entrada ni en un cruce sin salida cuyo único tramo tiene algo colgado.
+- **Museo provisorio:** en planta baja entran 6 áreas y el depósito; el primer piso suma pasillos de 8 puertas en fila, con una puerta al fondo.
 
 ## Fuera de alcance
 

@@ -13,7 +13,7 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/domain/**', 'src/lib/**'],
       // Solo tipos: no hay código que ejecutar.
-      exclude: ['src/domain/types.ts'],
+      exclude: ['src/domain/types.ts', 'src/domain/museum/types.ts'],
     },
     projects: [
       {

@@ -544,3 +544,26 @@ Un revisor independiente verificó la documentación actual (Context7 y npm) y e
 - **S-1:** ✅ cerrado (ADR-0002, A-21').
 - **S-2:** pasa a ser un test de integración en la Fase 1.
 - **S-3:** View Transitions con React `<ViewTransition>` + `<Link transitionTypes>` (Next 16 no necesita configuración).
+
+**Fase 5: reglas del museo 3D (2026-12-12, [ADR-0006](adr/0006-sala-principal-3d-webgl.md))**
+
+La sala principal pasa a ser un museo de piezas (`docs/specs/museum-graph.md`). Sus reglas se escribieron como `MG-01…MG-16` en la spec y se suben acá al tener tests (P5.T2). Las aplica `validateMuseum` (`src/domain/museum/`) en el editor y otra vez en el servidor antes de guardar.
+
+| ID       | Regla (detalle en `museum-graph.md`)                                                                                 | Clase | Origen    |
+| -------- | -------------------------------------------------------------------------------------------------------------------- | ----- | --------- |
+| **R-19** | MG-01: formato del museo (ids, referencias, grilla de 100, pisos declarados, topes).                                 | error | propuesta |
+| **R-20** | MG-02: a lo sumo un tramo por lado de cruce; un tramo no une un cruce consigo mismo.                                 | error | propuesta |
+| **R-21** | MG-03: pasillo recto entre cruces del mismo piso, alineados y que se miran, de 200 o más.                            | error | propuesta |
+| **R-22** | MG-04: curva del mismo piso, radio ≥ 360, largo ≥ 200, apertura 0,3–1.                                               | error | propuesta |
+| **R-23** | MG-05: escalera recta entre pisos vecinos, con recorrido ≥ 1100.                                                     | error | propuesta |
+| **R-24** | MG-06: las piezas de un mismo piso no se superponen (una escalera ocupa sus dos pisos).                              | error | propuesta |
+| **R-25** | MG-07: desde la entrada se llega a todos los cruces; la entrada mira a un lado con tramo.                            | error | propuesta |
+| **R-26** | MG-08: puertas y decoraciones de pared en paredes que existen, enteras y sin pisarse; nada hasta 40 sobre el dintel. | error | propuesta |
+| **R-27** | MG-09: a lo sumo una puerta por área y una del depósito, hacia un área que exista.                                   | error | usuario   |
+| **R-28** | MG-10: un área activa sin puerta en el museo.                                                                        | aviso | usuario   |
+| **R-29** | MG-11: la puerta de un área no activa (o del depósito apagado) se guarda pero el visitante no la ve (R-14, R-16).    | aviso | usuario   |
+| **R-30** | MG-12: un cruce sin salida y sin nada colgado.                                                                       | aviso | propuesta |
+| **R-31** | MG-13: decoraciones de piso dentro de su pieza, no en escaleras; las paradas no invaden el paso ni chocan.           | error | usuario   |
+| **R-32** | MG-14: decoraciones de techo dentro de su pieza; las colgadas dejan 320 de altura libre y no chocan.                 | error | usuario   |
+| **R-33** | MG-15: cada acabado es un objeto visual `surface` del tipo de su superficie (si no está, se usa el provisorio).      | error | usuario   |
+| **R-34** | MG-16: escondites del bichito en paredes que existen, dentro de su alto y no dentro de una puerta.                   | error | usuario   |
