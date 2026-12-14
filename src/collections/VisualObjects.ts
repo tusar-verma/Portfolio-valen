@@ -153,6 +153,5 @@ export const VisualObjects: CollectionConfig = {
         { name: 'depth', type: 'number', label: 'Profundidad', defaultValue: 0 },
       ],
     },
-    { name: 'audio', type: 'upload', relationTo: 'media', label: 'Audio' },
   ],
 }

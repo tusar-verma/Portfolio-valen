@@ -29,3 +29,14 @@ export const MAX_UPLOAD_BYTES = 60 * MB
 /** `62914560` → `"60 MB"` (es-AR, un decimal como mucho): para los mensajes de peso. */
 export const formatMB = (bytes: number): string =>
   `${(bytes / MB).toLocaleString('es-AR', { maximumFractionDigits: 1 })} MB`
+
+/** Sonidos del bichito (`audio`, mascot.md, D-11): MP3 y WAV. */
+export const ACCEPTED_AUDIO_TYPES = [
+  'audio/mpeg',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/wave',
+] as const
+
+/** mascot.md: un sonido corto pesa poco; tope duro de 2 MB. */
+export const MAX_AUDIO_BYTES = 2 * MB

@@ -29,7 +29,8 @@ test.describe('visitor walk', () => {
     page,
   }) => {
     await page.goto('/museo')
-    await page.getByRole('link', { name: 'Pintura', exact: true }).click()
+    // con el 3D encima, el plano sigue ahí para el teclado y los lectores de pantalla
+    await page.getByRole('link', { name: 'Pintura', exact: true }).first().press('Enter')
     await expect(page).toHaveURL(new RegExp(`/area/${areas.pintura}$`))
     await expect(page.getByRole('heading', { level: 1, name: 'Pintura' })).toBeVisible()
 
@@ -42,7 +43,7 @@ test.describe('visitor walk', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Estudios de color' })).toBeVisible()
 
     await page.goto('/museo')
-    await page.getByRole('link', { name: 'Depósito', exact: true }).click()
+    await page.getByRole('link', { name: 'Depósito', exact: true }).first().press('Enter')
     await expect(page).toHaveURL(/\/deposito$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Depósito' })).toBeVisible()
   })

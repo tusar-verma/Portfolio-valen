@@ -15,6 +15,7 @@ import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import { Areas } from './collections/Areas'
+import { Audio } from './collections/Audio'
 import { Works } from './collections/Works'
 import { Series } from './collections/Series'
 import { Shelves } from './collections/Shelves'
@@ -51,7 +52,7 @@ export default buildConfig({
       afterNavLinks: ['/components/admin/EditInMuseum/EditInMuseum#EditMuseumNavLink'],
     },
   },
-  collections: [Areas, Works, Series, Shelves, VisualObjects, Media, Tags, Users],
+  collections: [Areas, Works, Series, Shelves, VisualObjects, Media, Audio, Tags, Users],
   globals: [Site, Entrance, Hall, Mascot, Storage, Theme],
   // Admin solo en español
   i18n: { supportedLanguages: { es }, fallbackLanguage: 'es' },
@@ -101,6 +102,13 @@ export default buildConfig({
           // Files are served from the public bucket URL, not proxied by Payload.
           disablePayloadAccessControl: true,
           // Cada segmento codificado (espacios, `#`, `%`): ver lib/media-url.ts.
+          generateFileURL: ({ filename, prefix }) =>
+            mediaFileURL(env.NEXT_PUBLIC_MEDIA_URL ?? '', { filename, prefix }),
+        },
+        // mascot.md: los sonidos del bichito, en el mismo bucket con su prefijo
+        audio: {
+          prefix: 'audio',
+          disablePayloadAccessControl: true,
           generateFileURL: ({ filename, prefix }) =>
             mediaFileURL(env.NEXT_PUBLIC_MEDIA_URL ?? '', { filename, prefix }),
         },

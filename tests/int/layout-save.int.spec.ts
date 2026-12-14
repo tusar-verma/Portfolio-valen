@@ -462,6 +462,41 @@ describe('saveAreaLayoutCore', () => {
     expect(await version(room.area.id)).toBe(state.area.layoutVersion)
   })
 
+  it('AC-mas-11: F-14 hiding spots travel with the layout: saved, version +1; without the key they stay', async () => {
+    const spots = [
+      { x: 10, y: 80, side: 'left' as const },
+      { x: 90, y: 50, side: 'bottom' as const },
+    ]
+    const result = await save({ ...inputFrom(state), mascotSpots: spots })
+    expect(result).toMatchObject({ ok: true, alreadySaved: false })
+    if (result.ok) expect(result.state.mascotSpots).toEqual(spots)
+    expect(await version(room.area.id)).toBe(state.area.layoutVersion + 1)
+
+    // reintento con lo mismo: alreadySaved
+    const again = await save({ ...inputFrom(state), mascotSpots: spots })
+    expect(again).toMatchObject({ ok: true, alreadySaved: true })
+
+    // un cambio de estantes sin la clave no toca los escondites
+    const next = await editState(room.area.slug as string)
+    await save(inputFrom(next, moveDown(room.shelves.s1)))
+    expect((await editState(room.area.slug as string)).mascotSpots).toEqual(spots)
+  })
+
+  it('AC-mas-11: more than 12 hiding spots, or a bad side, is INVALID_INPUT', async () => {
+    const many = Array.from({ length: 13 }, (_, i) => ({ x: i, y: 50, side: 'left' }))
+    expect(
+      await runSaveAreaLayout({ payload, user, raw: { ...inputFrom(state), mascotSpots: many } }),
+    ).toMatchObject({ ok: false, code: 'INVALID_INPUT' })
+    expect(
+      await runSaveAreaLayout({
+        payload,
+        user,
+        raw: { ...inputFrom(state), mascotSpots: [{ x: 1, y: 2, side: 'top' }] },
+      }),
+    ).toMatchObject({ ok: false, code: 'INVALID_INPUT' })
+    expect(await version(room.area.id)).toBe(state.area.layoutVersion)
+  })
+
   it('NOT_FOUND: a missing area', async () => {
     const result = await save({ areaId: 99_999, expectedVersion: 0, shelves: [] })
     expect(result).toMatchObject({ ok: false, code: 'NOT_FOUND' })

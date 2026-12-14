@@ -486,6 +486,9 @@ async function resolveMismatch(
   try {
     const { diff } = plan(input.areaId, input, room)
     same = diff.create.length + diff.update.length + diff.remove.length === 0
+    if (same && input.mascotSpots) {
+      same = sameSpots(input.mascotSpots, await storedSpots(payload, input.areaId))
+    }
   } catch {
     // ids que ya no están: no es lo guardado
   }
@@ -501,6 +504,29 @@ async function resolveMismatch(
   )
   return toFailure(conflictError(current), input.areaId)
 }
+
+type Spot = NonNullable<SaveAreaLayoutInput['mascotSpots']>[number]
+
+/** Escondites guardados del área (F-14), con `req` si se está en la transacción. */
+async function storedSpots(
+  payload: Payload,
+  areaId: number,
+  req?: PayloadRequest,
+): Promise<Spot[]> {
+  const doc = (await payload.findByID({
+    collection: 'areas',
+    id: areaId,
+    depth: 0,
+    select: { mascotSpots: true },
+    overrideAccess: true,
+    ...(req ? { req } : {}),
+  })) as { mascotSpots?: Array<{ x: number; y: number; side?: Spot['side'] | null }> | null }
+  return (doc.mascotSpots ?? []).map((m) => ({ x: m.x, y: m.y, side: m.side ?? 'bottom' }))
+}
+
+const sameSpots = (a: Spot[], b: Spot[]) =>
+  a.length === b.length &&
+  a.every((s, i) => s.x === b[i]!.x && s.y === b[i]!.y && s.side === b[i]!.side)
 
 /** Pasos a…j de la spec. Nunca lanza. */
 export async function saveAreaLayoutCore({
@@ -538,8 +564,13 @@ export async function saveAreaLayoutCore({
     }
     await validateFinal(final, room, payload, req)
 
+    // F-14 (P5.T7): los escondites viajan con el layout; sin la clave, no se tocan
+    const spotsChanged =
+      input.mascotSpots !== undefined &&
+      !sameSpots(input.mascotSpots, await storedSpots(payload, areaId, req))
+
     // f. sin cambios: no escribe y deshace el CAS
-    if (diff.update.length + diff.remove.length === 0) {
+    if (diff.update.length + diff.remove.length === 0 && !spotsChanged) {
       await killTransaction(req)
       const state = await editState(payload, user, slug)
       if (!state) throw new ActionError('NOT_FOUND', 'La sala ya no existe.')
@@ -576,6 +607,17 @@ export async function saveAreaLayoutCore({
       })
     }
 
+    if (spotsChanged) {
+      await payload.update({
+        collection: 'areas',
+        id: areaId,
+        data: { mascotSpots: input.mascotSpots },
+        req,
+        overrideAccess: false,
+        user,
+      })
+    }
+
     // h. R-11: lo que quedó sin estante (la obra o la serie no se tocan)
     const unplaced: UnplacedRef[] = diff.remove.map((id) => {
       const s = stored.get(id)!
@@ -587,7 +629,7 @@ export async function saveAreaLayoutCore({
     // i. commit
     await commitTransaction(req)
     console.info(
-      `[saveAreaLayout] ok area=${areaId} version=${layoutVersion} updated=${diff.update.length} removed=${diff.remove.length} ms=${Date.now() - started}`,
+      `[saveAreaLayout] ok area=${areaId} version=${layoutVersion} updated=${diff.update.length} removed=${diff.remove.length} spots=${spotsChanged ? input.mascotSpots!.length : '-'} ms=${Date.now() - started}`,
     )
 
     // j. el nuevo punto de partida del editor (fuera de la transacción)

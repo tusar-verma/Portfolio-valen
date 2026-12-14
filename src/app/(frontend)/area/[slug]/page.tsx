@@ -23,6 +23,7 @@ import { Suspense } from 'react'
 
 import { LazyAreaEditor, LazyEditStatusBar } from '@/components/editor/EditorEntry'
 import { AreaRoom } from '@/components/museum/AreaRoom'
+import { MascotSlot } from '@/components/museum/Mascot'
 import { MAIN_ID, MuseumNav } from '@/components/museum/MuseumNav'
 import { parseEnv, usesR2 } from '@/lib/env'
 import { firstText, richTextToPlain, truncate } from '@/lib/plain-text'
@@ -80,7 +81,11 @@ export async function generateMetadata(props: PageProps<'/area/[slug]'>): Promis
   }
 }
 
-const BACK_TO_HALL = { href: '/museo', label: '← Sala principal' }
+/** museum-view.md: volver deja al visitante frente a la puerta de esta sala. */
+const backToHall = (slug: string) => ({
+  href: `/museo?desde=${encodeURIComponent(slug)}`,
+  label: '← Sala principal',
+})
 
 async function CachedArea({ slug }: { slug: string }) {
   'use cache'
@@ -92,9 +97,9 @@ async function CachedArea({ slug }: { slug: string }) {
   if (!data) return null
   return (
     <>
-      <MuseumNav back={BACK_TO_HALL} />
+      <MuseumNav back={backToHall(slug)} />
       <main id={MAIN_ID}>
-        <AreaRoom area={data} />
+        <AreaRoom area={data} mascot={<MascotSlot place={{ kind: 'area', id: data.id }} />} />
       </main>
     </>
   )
@@ -134,7 +139,7 @@ async function EditableArea({ slug }: { slug: string }) {
       initial={state}
       uploadMode={usesR2(parseEnv(process.env)) ? 'client' : 'server'}
     >
-      <MuseumNav back={BACK_TO_HALL} />
+      <MuseumNav back={backToHall(slug)} />
     </LazyAreaEditor>
   )
 }

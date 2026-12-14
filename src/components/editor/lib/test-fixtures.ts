@@ -63,6 +63,7 @@ export function editState(over: Partial<AreaEditState> = {}): AreaEditState {
       editShelf(2, { x: 12, y: 0, w: 6, h: 4 }),
       editShelf(3, { x: 0, y: 8, w: 12, h: 4 }, { kind: 'series', work: null, series: 5 }),
     ],
+    mascotSpots: [],
     catalog: {
       area: { id: 1, status: 'active' },
       works: {

@@ -1,21 +1,32 @@
 /**
- * Sala principal (`/museo`, spec `page-hall.md`): escena con las puertas de las áreas activas y la
- * del depósito. Componente de página cacheado con las etiquetas de `loadHall`; nunca da 404.
+ * Sala principal (`/museo`, spec `museum-view.md`; reemplaza a `page-hall.md`): el museo 3D.
+ * El servidor dibuja el plano (funciona sin JS: buscadores, lectores de pantalla, sin WebGL) y el
+ * recorrido 3D aparece encima en el cliente (`MuseumStage`). Página cacheada con las etiquetas de
+ * `loadMuseum`; nunca da 404.
+ *
+ * Modo edición (Draft Mode + sesión, A-41'/A-50): sin caché, con las puertas que el visitante no ve
+ * (marcadas "no publicado") y los avisos de `validateMuseum` en el plano. Arriba, la barra con
+ * "Editar el museo", que abre el editor de plano (plan-editor.md).
  */
 
 import config from '@payload-config'
 import type { Metadata } from 'next'
 import { cacheLife, cacheTag } from 'next/cache'
+import { draftMode } from 'next/headers'
+import { connection } from 'next/server'
 import { getPayload } from 'payload'
+import { Suspense } from 'react'
 
-import { DoorLink } from '@/components/museum/DoorLink'
+import { LazyEditStatusBar, LazyMuseumEditor } from '@/components/editor/EditorEntry'
 import { MAIN_ID, MuseumNav } from '@/components/museum/MuseumNav'
+import { MuseumPlan } from '@/components/museum/MuseumPlan'
+import { MuseumStage } from '@/components/museum/MuseumView'
 import { Notice, NoticeLink, SrOnly } from '@/components/museum/PageParts'
-import { RoomBackground } from '@/components/museum/RoomBackground'
-import { SceneStage, type SceneExtra } from '@/components/museum/SceneStage'
-import { HALL_DOOR_HEIGHT } from '@/domain/hall'
 import { firstText } from '@/lib/plain-text'
-import { loadHall } from '@/server/queries/hall'
+import { getEditor } from '@/server/auth'
+import { loadMuseumEditState } from '@/server/museum/edit-state'
+import { loadMascot, type MascotData } from '@/server/queries/mascot'
+import { loadMuseum, type MuseumData } from '@/server/queries/museum'
 import { getSiteMeta } from '@/server/site-meta'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,45 +34,39 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: 'Sala principal', description: firstText(site.description) }
 }
 
-async function CachedHall() {
-  'use cache'
-  cacheLife('max')
-  const payload = await getPayload({ config })
-  const { data, tags } = await loadHall(payload)
-  cacheTag(...tags)
-  if (!data) return null
+const EXIT = { href: '/', label: 'Salir del museo' }
 
-  // A-30: las puertas son datos de las áreas (y del depósito), no del global `hall`
-  const extras: SceneExtra[] = data.doors.map((door) => ({
-    key: door.slug ?? 'storage',
-    layer: door.layer,
-    x: door.x,
-    y: door.y,
-    width: door.width,
-    z: door.z,
-    node: (
-      <DoorLink
-        name={door.name}
-        href={door.href}
-        visual={door.visual}
-        // page-hall, Rendimiento: las puertas del primer viewport cargan ya. `y` es la BASE
-        // (ADR 0004): el borde de arriba de la puerta es `y - alto`; si está antes del 70 %, se ve.
-        priority={door.y - HALL_DOOR_HEIGHT < 70}
-      />
-    ),
-  }))
-
+function Museum({
+  data,
+  editor,
+  mascot = null,
+}: {
+  data: MuseumData
+  editor: boolean
+  mascot?: MascotData | null
+}) {
   return (
     <>
-      <MuseumNav back={{ href: '/', label: 'Salir del museo' }} />
+      <MuseumNav back={EXIT} />
       <main id={MAIN_ID}>
         <SrOnly as="h1">Sala principal</SrOnly>
-        <SceneStage
-          scene={data.scene}
-          backdrop={<RoomBackground background={data.background} variant="scene" />}
-          extras={extras}
-          label="Sala principal"
-        />
+        <MuseumStage
+          graph={data.graph}
+          ctx={data.ctx}
+          visuals={data.visuals}
+          doors={data.doors}
+          mascot={mascot}
+          allowTestMode={
+            editor || process.env.NODE_ENV !== 'production' || process.env.MUSEUM_TEST_MODE === '1'
+          }
+        >
+          <MuseumPlan
+            graph={data.graph}
+            ctx={data.ctx}
+            doors={data.doors}
+            issues={editor ? data.issues : []}
+          />
+        </MuseumStage>
         {data.empty ? (
           <Notice title="El museo se está armando. Volvé pronto.">
             <NoticeLink href="/">Volver a la entrada</NoticeLink>
@@ -72,6 +77,63 @@ async function CachedHall() {
   )
 }
 
-export default function HallPage() {
-  return <CachedHall />
+async function CachedMuseum() {
+  'use cache'
+  cacheLife('max')
+  const payload = await getPayload({ config })
+  const [{ data, tags }, mascot] = await Promise.all([
+    loadMuseum(payload),
+    loadMascot(payload, { kind: 'museum' }),
+  ])
+  cacheTag(...tags, ...mascot.tags)
+  if (!data) return null
+  return <Museum data={data} editor={false} mascot={mascot.data?.mascot ?? null} />
+}
+
+/** Rama de edición: nunca se cachea (lee la sesión). */
+async function EditableMuseum() {
+  await connection()
+  const editor = await getEditor()
+  if (!editor) {
+    return (
+      <>
+        <LazyEditStatusBar kind="expired" />
+        <CachedMuseum />
+      </>
+    )
+  }
+  const payload = await getPayload({ config })
+  const [{ data }, state] = await Promise.all([
+    loadMuseum(
+      payload,
+      {},
+      {
+        kind: 'editor',
+        user: editor as unknown as Record<string, unknown>,
+      },
+    ),
+    loadMuseumEditState(payload, editor as Parameters<typeof loadMuseumEditState>[1]),
+  ])
+  console.info(`[edit] render museum user=${editor.id}`)
+  return (
+    <>
+      <LazyMuseumEditor state={state} />
+      {data ? <Museum data={data} editor /> : null}
+    </>
+  )
+}
+
+async function MuseumRoute() {
+  // en el prerender vale `false` sin volver dinámica la ruta
+  const { isEnabled } = await draftMode()
+  if (isEnabled) return <EditableMuseum />
+  return <CachedMuseum />
+}
+
+export default function MuseumPage() {
+  return (
+    <Suspense fallback={<MuseumNav back={EXIT} />}>
+      <MuseumRoute />
+    </Suspense>
+  )
 }

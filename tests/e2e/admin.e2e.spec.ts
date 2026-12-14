@@ -78,4 +78,22 @@ test.describe('Admin Panel', () => {
     // Es un <a> común: sin target (misma pestaña).
     expect(await links.first().getAttribute('target')).toBeNull()
   })
+
+  test('AC-pe-16: the main room shows a summary of the 3D museum and "Editar en el museo"; the JSON is read-only', async () => {
+    await page.goto('/admin/globals/hall')
+    const summary = page.locator('[data-museum-summary]')
+    await expect(summary).toBeVisible()
+    await expect(summary).toContainText(/\d+ pisos?, \d+ cruces?|Todavía no se guardó/)
+    const button = summary.getByRole('link', { name: 'Editar en el museo', exact: true })
+    expect(await button.getAttribute('href')).toBe('/editar/entrar?a=%2Fmuseo')
+    // el campo del grafo no se edita a mano (decisión 1 de museum-graph.md)
+    await expect(page.locator('#field-museum')).toHaveCount(1)
+    await expect(
+      page
+        .locator(
+          '#field-museum .read-only, #field-museum[aria-readonly="true"], .field-type.json.read-only',
+        )
+        .first(),
+    ).toBeAttached()
+  })
 })

@@ -35,28 +35,28 @@ test.describe('mobile', () => {
     await page.goto('/')
     const hint = page.locator('[data-swipe-hint]')
     await expect(hint).toBeVisible()
-    // el primer paneo la despide y la recuerda
-    await page.locator('[data-scene]').evaluate((el) => el.scrollBy({ left: 60 }))
-    await expect(hint).toHaveCount(0)
+    // el primer paneo la despide y la recuerda. Hay que esperar a que hidrate (el contenedor pasa a
+    // ser un grupo enfocable) y a que se asiente el scroll inicial, que no cuenta como paneo: con
+    // carga, un paneo demasiado temprano no se escucha, así que se reintenta
+    await expect(page.locator('[data-scene][role="group"]')).toBeVisible()
+    await expect(async () => {
+      await page.locator('[data-scene]').evaluate((el) => el.scrollBy({ left: 60 }))
+      await expect(hint).toHaveCount(0, { timeout: 500 })
+    }).toPass()
     await page.reload()
     // el contenedor se vuelve enfocable al hidratar: recién ahí "sin pista" es una afirmación válida
     await expect(page.locator('[data-scene][role="group"]')).toBeVisible()
     await expect(page.locator('[data-swipe-hint]')).toHaveCount(0)
-    // la misma clave sirve en la sala principal
-    await page.goto('/museo')
-    await expect(page.locator('[data-swipe-hint]')).toHaveCount(0)
   })
 
-  test('AC-hall-07: the hall pans sideways and every door is reachable', async ({ page }) => {
+  test('AC-mv-04: the 3D museum fits the phone screen and its bar is reachable', async ({
+    page,
+  }) => {
     await page.goto('/museo')
-    const scene = page.locator('[data-scene]')
-    const m = await scene.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }))
-    expect(m.sw).toBeGreaterThan(m.cw)
-    for (const name of ['Pintura', 'Dibujo', 'Depósito']) {
-      const door = page.getByRole('link', { name, exact: true })
-      await door.scrollIntoViewIfNeeded()
-      await expect(door, name).toBeInViewport()
-    }
+    await expect(page.locator('[data-museum-mode="3d"]')).toBeVisible()
+    await expect(page.getByRole('button', { name: '▲ Avanzar' })).toBeInViewport()
+    const docScroll = await page.evaluate(() => document.documentElement.scrollWidth)
+    expect(docScroll).toBeLessThanOrEqual(390)
   })
 
   test('AC-area-09: D-03 one column, and the visual order is shelf → text → next shelf (reading order)', async ({

@@ -31,6 +31,8 @@ export interface AreaEditState {
   }
   /** En el orden de la base; la vista los ordena para leer (D-03). */
   shelves: EditShelf[]
+  /** Escondites del bichito (F-14, P5.T7), en % de la escena. */
+  mascotSpots: Array<{ x: number; y: number; side: 'left' | 'right' | 'bottom' }>
   catalog: ProjectionCatalog & {
     /** Selector de tipo de estante: objetos `shelf` no archivados que se pueden dibujar. */
     shelfTypes: VisualView[]
@@ -76,6 +78,7 @@ export async function loadAreaEditState(
       intro: (area.intro as RichTextValue | null) ?? null,
     },
     shelves,
+    mascotSpots: area.mascotSpots,
     catalog: {
       ...catalog,
       shelfTypes: typeIds.flatMap((id) => catalog.visuals[id] ?? []),

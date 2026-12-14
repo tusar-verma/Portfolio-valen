@@ -90,6 +90,10 @@ describe('tagsForChange', () => {
       expect(tagsForChange({ global: g })).toEqual([g])
     }
   })
+  it('mascot.md: a sound (audio) invalidates the mascot global, the only one that uses it', () => {
+    expect(tagsForChange({ collection: 'audio', doc: { id: 3 } })).toEqual(['mascot'])
+  })
+
   it('A-15: unknown collections produce nothing', () => {
     expect(tagsForChange({ collection: 'users', doc: { id: 1 } })).toEqual([])
     expect(tagsForChange({})).toEqual([])

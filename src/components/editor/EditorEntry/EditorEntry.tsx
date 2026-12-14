@@ -15,9 +15,22 @@ import dynamic from 'next/dynamic'
 
 import type { AreaEditorShellProps } from '../AreaEditorShell'
 import type { EditStatusBarProps } from '../EditBar'
+import type { EntranceEditorEntryProps } from '../entrance/EntranceEditorEntry'
+import type { MuseumEditorEntryProps } from '../museum/MuseumEditorEntry'
 
 const AreaEditorShell = dynamic(() => import('../AreaEditorShell').then((m) => m.AreaEditorShell))
 const EditStatusBar = dynamic(() => import('../EditBar').then((m) => m.EditStatusBar))
+// sin SSR: lee la URL y el ancho de la pantalla (D-15) al abrir
+const MuseumEditorEntry = dynamic(
+  () => import('../museum/MuseumEditorEntry').then((m) => m.MuseumEditorEntry),
+  { ssr: false },
+)
+
+// sin SSR: lee el ancho de la pantalla (D-15) al abrir
+const EntranceEditorEntry = dynamic(
+  () => import('../entrance/EntranceEditorEntry').then((m) => m.EntranceEditorEntry),
+  { ssr: false },
+)
 
 /** La sala en modo edición (rama de Draft Mode de `/area/[slug]`). */
 export function LazyAreaEditor(props: AreaEditorShellProps) {
@@ -27,4 +40,14 @@ export function LazyAreaEditor(props: AreaEditorShellProps) {
 /** Barra "solo navegación" o "Tu sesión venció" (layout y sala sin sesión). */
 export function LazyEditStatusBar(props: EditStatusBarProps) {
   return <EditStatusBar {...props} />
+}
+
+/** La barra de `/museo` en modo edición, con "Editar el museo" (plan-editor.md). */
+export function LazyMuseumEditor(props: MuseumEditorEntryProps) {
+  return <MuseumEditorEntry {...props} />
+}
+
+/** `/` en modo edición: el editor de la escena de la entrada (entrance-editor.md). */
+export function LazyEntranceEditor(props: EntranceEditorEntryProps) {
+  return <EntranceEditorEntry {...props} />
 }

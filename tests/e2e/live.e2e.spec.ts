@@ -100,7 +100,7 @@ test.describe('live changes', () => {
       'puerta de la sala nueva',
     )
     await page.goto('/museo')
-    await expect(page.getByRole('link', { name, exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name, exact: true }).first()).toBeAttached()
 
     await admin.patch(`/api/areas/${area.id}`, { status: 'disabled' })
     await eventually(page, '/museo', (h) => !h.includes(`/area/${area.slug}`), 'puerta quitada')

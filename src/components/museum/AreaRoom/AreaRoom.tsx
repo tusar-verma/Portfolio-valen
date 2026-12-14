@@ -26,9 +26,11 @@ export interface AreaRoomProps {
    * envolviendo los mismos renderizadores). Sin ella, `ShelfGrid`.
    */
   grid?: ReactNode
+  /** El bichito de la sala (`MascotSlot`, mascot.md); solo para el visitante. */
+  mascot?: ReactNode
 }
 
-export function AreaRoom({ area, before, wrapShelf, grid }: AreaRoomProps) {
+export function AreaRoom({ area, before, wrapShelf, grid, mascot }: AreaRoomProps) {
   return (
     <RoomBackground background={area.background} className={styles.room}>
       <div className={styles.inner}>
@@ -48,6 +50,7 @@ export function AreaRoom({ area, before, wrapShelf, grid }: AreaRoomProps) {
           </Notice>
         )}
       </div>
+      {mascot}
     </RoomBackground>
   )
 }

@@ -36,6 +36,26 @@ export const Mascot: GlobalConfig = {
       max: 1,
       defaultValue: 0.5,
     },
+    {
+      // mascot.md: % del ancho de la escena (en 3D, el de un objeto de 160 u a esa distancia)
+      name: 'size',
+      type: 'number',
+      label: 'Tamaño (% del ancho de la escena)',
+      min: 4,
+      max: 20,
+      defaultValue: 8,
+    },
+    {
+      // D-11: uno al azar en cada aparición, solo después de la primera interacción
+      name: 'sounds',
+      type: 'array',
+      label: 'Sonidos',
+      labels: { singular: 'Sonido', plural: 'Sonidos' },
+      maxRows: 5,
+      fields: [
+        { name: 'file', type: 'upload', relationTo: 'audio', label: 'Archivo', required: true },
+      ],
+    },
     { name: 'enabled', type: 'checkbox', label: 'Habilitado', defaultValue: true },
   ],
 }

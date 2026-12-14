@@ -9,6 +9,8 @@ import * as migration_20261204_221119_media_poster from './20261204_221119_media
 import * as migration_20261209_154608_site_limits from './20261209_154608_site_limits';
 import * as migration_20261209_200220_work_show_abstract from './20261209_200220_work_show_abstract';
 import * as migration_20261213_134138_museum_graph from './20261213_134138_museum_graph';
+import * as migration_20261213_141804_mascot_audio from './20261213_141804_mascot_audio';
+import * as migration_20261214_031354_entrance_editor from './20261214_031354_entrance_editor';
 
 export const migrations = [
   {
@@ -64,6 +66,16 @@ export const migrations = [
   {
     up: migration_20261213_134138_museum_graph.up,
     down: migration_20261213_134138_museum_graph.down,
-    name: '20261213_134138_museum_graph'
+    name: '20261213_134138_museum_graph',
+  },
+  {
+    up: migration_20261213_141804_mascot_audio.up,
+    down: migration_20261213_141804_mascot_audio.down,
+    name: '20261213_141804_mascot_audio',
+  },
+  {
+    up: migration_20261214_031354_entrance_editor.up,
+    down: migration_20261214_031354_entrance_editor.down,
+    name: '20261214_031354_entrance_editor'
   },
 ];

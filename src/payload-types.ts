@@ -73,6 +73,7 @@ export interface Config {
     shelves: Shelf;
     'visual-objects': VisualObject;
     media: Media;
+    audio: Audio;
     tags: Tag;
     users: User;
     'payload-kv': PayloadKv;
@@ -92,6 +93,7 @@ export interface Config {
     shelves: ShelvesSelect<false> | ShelvesSelect<true>;
     'visual-objects': VisualObjectsSelect<false> | VisualObjectsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    audio: AudioSelect<false> | AudioSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -241,7 +243,6 @@ export interface VisualObject {
         id?: string | null;
       }[]
     | null;
-  audio?: (number | null) | Media;
   updatedAt: string;
   createdAt: string;
 }
@@ -484,6 +485,26 @@ export interface Shelf {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audio".
+ */
+export interface Audio {
+  id: number;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
@@ -557,6 +578,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'audio';
+        value: number | Audio;
       } | null)
     | ({
         relationTo: 'tags';
@@ -779,7 +804,6 @@ export interface VisualObjectsSelect<T extends boolean = true> {
         depth?: T;
         id?: T;
       };
-  audio?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -847,6 +871,25 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audio_select".
+ */
+export interface AudioSelect<T extends boolean = true> {
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -981,6 +1024,10 @@ export interface Entrance {
   id: number;
   scene?: {
     aspect?: ('16/9' | '4/3' | '3/2' | '1/1') | null;
+    /**
+     * Cuánto pueden salirse los objetos más allá de cada borde, en % del ancho de la escena (0 a 20). Lo que se sale no se ve.
+     */
+    bleed?: number | null;
     layers?:
       | {
           depth?: number | null;
@@ -1011,6 +1058,7 @@ export interface Entrance {
       }[]
     | null;
   mascotEnabled?: boolean | null;
+  layoutVersion?: number | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1023,6 +1071,10 @@ export interface Hall {
   background?: (number | null) | VisualObject;
   scene?: {
     aspect?: ('16/9' | '4/3' | '3/2' | '1/1') | null;
+    /**
+     * Cuánto pueden salirse los objetos más allá de cada borde, en % del ancho de la escena (0 a 20). Lo que se sale no se ve.
+     */
+    bleed?: number | null;
     layers?:
       | {
           depth?: number | null;
@@ -1053,7 +1105,7 @@ export interface Hall {
       }[]
     | null;
   /**
-   * Plano del museo. Se edita con el editor de plano (modo edición); acá solo para casos excepcionales.
+   * Se edita con el editor de plano ("Editar en el museo").
    */
   museum?:
     | {
@@ -1085,6 +1137,13 @@ export interface Mascot {
   minDelay?: number | null;
   maxDelay?: number | null;
   chance?: number | null;
+  size?: number | null;
+  sounds?:
+    | {
+        file: number | Audio;
+        id?: string | null;
+      }[]
+    | null;
   enabled?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -1191,6 +1250,7 @@ export interface EntranceSelect<T extends boolean = true> {
     | T
     | {
         aspect?: T;
+        bleed?: T;
         layers?:
           | T
           | {
@@ -1218,6 +1278,7 @@ export interface EntranceSelect<T extends boolean = true> {
         id?: T;
       };
   mascotEnabled?: T;
+  layoutVersion?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -1232,6 +1293,7 @@ export interface HallSelect<T extends boolean = true> {
     | T
     | {
         aspect?: T;
+        bleed?: T;
         layers?:
           | T
           | {
@@ -1280,6 +1342,13 @@ export interface MascotSelect<T extends boolean = true> {
   minDelay?: T;
   maxDelay?: T;
   chance?: T;
+  size?: T;
+  sounds?:
+    | T
+    | {
+        file?: T;
+        id?: T;
+      };
   enabled?: T;
   updatedAt?: T;
   createdAt?: T;

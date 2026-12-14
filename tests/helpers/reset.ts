@@ -4,7 +4,16 @@ import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 
 /** Tablas de contenido (no users): se vacían entre tests. */
-const CONTENT_TABLES = ['shelves', 'series', 'works', 'areas', 'visual_objects', 'tags', 'media']
+const CONTENT_TABLES = [
+  'shelves',
+  'series',
+  'works',
+  'areas',
+  'visual_objects',
+  'tags',
+  'media',
+  'audio',
+]
 
 /** Vacía el contenido (y el museo 3D) y reinicia los ids. Las `_rels` y hijas caen por CASCADE. */
 export async function resetContent(payload: Payload): Promise<void> {

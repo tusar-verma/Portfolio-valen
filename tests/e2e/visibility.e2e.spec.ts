@@ -75,7 +75,10 @@ test.describe('visibility', () => {
     page,
   }) => {
     await page.goto('/museo')
-    await expect(page.locator('a[href^="/area/"]')).toHaveCount(2)
+    // las dos áreas activas del mundo, cada una en el mapa y en la lista del plano (sin contar el
+    // total: otros specs en paralelo crean áreas activas, y el museo provisorio las suma)
+    for (const slug of [areas.pintura, areas.dibujo])
+      await expect(page.locator(`a[href="/area/${slug}"]`)).toHaveCount(2)
     await expect(page.locator(`a[href="/area/${areas.closed}"]`)).toHaveCount(0)
     await page.goto(`/area/${areas.pintura}`)
     await expect(page.locator(`a[href="/obra/${works.archivedShown}"]`)).toHaveCount(0)

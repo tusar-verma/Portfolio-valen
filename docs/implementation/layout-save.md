@@ -58,6 +58,10 @@ Guardar / Ctrl+S (EditModeProvider.save)
 - **Escrituras parciales.** `payload.update` recibe solo `grid`, `text.anchor/span` (y `freeGrid` con `free`), `items`, `maxVisible`, `shelfType`. Payload mezcla con lo guardado lo que no viaja: `text.mode/custom`, `label`, `kind`, obra y serie no se tocan (lo prueba AC-save-05).
 - **Comparación** (`comparable`): igual que `toSavedShelf` del reducer; la caja libre solo cuenta con la cartela en `free`, así ir a libre y volver no deja cambios fantasma. Reintentar la misma entrada da diff vacío → `alreadySaved` (AC-save-13).
 
+### Escondites del bichito (P5.T7, F-14)
+
+La entrada acepta la clave **opcional** `mascotSpots: [{ x, y, side }]` (estricta, % de la escena, hasta 12, `MAX_AREA_SPOTS`). Sin la clave, los escondites guardados no se tocan; con ella, el core los compara con los del área (dentro de la transacción) y, si cambiaron, actualiza el área con `req`. Cuentan para "sin cambios" (`alreadySaved`) y para la idempotencia de `resolveMismatch`. `AreaEditState.mascotSpots` los devuelve. Ver [`mascot.md`](mascot.md#editor-de-escondites-p5t7-f-14).
+
 ## Dónde se aplica cada regla
 
 | ID / AC                  | Dónde (archivo:función)                                                    | Test                                                                                 |

@@ -64,7 +64,29 @@ export interface SaveInput {
   /** A-44': la versión con la que se cargó (o la del último guardado). */
   expectedVersion: number
   shelves: EditLayout
+  /** F-14 (P5.T7): solo si cambiaron; sin esto, los guardados no se tocan. */
+  mascotSpots?: AreaSpot[]
 }
+
+/** Escondite del bichito de la sala, en % de la escena (mascot.md). */
+export type AreaSpot = AreaEditState['mascotSpots'][number]
+
+/** Herramienta "Escondites" (F-14, P5.T7): estado aparte del historial de estantes. */
+export interface SpotsValue {
+  list: AreaSpot[]
+  /** La herramienta está activa: los estantes quedan quietos. */
+  tool: boolean
+  selected: number | null
+  toggleTool: () => void
+  select: (i: number | null) => void
+  add: (x: number, y: number) => void
+  move: (i: number, x: number, y: number) => void
+  setSide: (i: number, side: AreaSpot['side']) => void
+  remove: (i: number) => void
+}
+
+export const MAX_SPOTS = 12
+const clampPct = (v: number) => Math.round(Math.min(100, Math.max(0, v)) * 10) / 10
 
 export type SaveResult =
   | { ok: true; state: AreaEditState; unplaced?: UnplacedItem[]; alreadySaved?: boolean }
@@ -93,6 +115,7 @@ export interface EditModeValue {
   dismissDraft: () => void
   /** Borra el borrador local de esta versión (antes de recargar tras un conflicto, decisión 5). */
   dropLocalDraft: () => void
+  spots: SpotsValue
 }
 
 const EditModeContext = createContext<EditModeValue | null>(null)
@@ -152,7 +175,7 @@ export function EditModeProvider({ initial, onSave, children }: EditModeProvider
       ...inspectDrafts(storage, areaId, loadedVersion, (l) => sameLayout(l, initial.shelves)),
     }
   })
-  const [state, dispatch] = useReducer(editReducer, initial, (i) =>
+  const [state, rawDispatch] = useReducer(editReducer, initial, (i) =>
     initEditState(i, boot.stale > 0 ? STALE_DRAFT_NOTICE : undefined),
   )
   const [draftOffer, setDraftOffer] = useState<LocalDraft | null>(boot.offer)
@@ -161,7 +184,58 @@ export function EditModeProvider({ initial, onSave, children }: EditModeProvider
   const { baseline } = state
   const version = state.area.layoutVersion
   // solo depende de lo guardado y lo presente (no de la selección ni del mensaje)
-  const dirty = useMemo(() => isLayoutDirty(areaId, baseline, layout), [areaId, baseline, layout])
+  const layoutDirty = useMemo(
+    () => isLayoutDirty(areaId, baseline, layout),
+    [areaId, baseline, layout],
+  )
+
+  // ── escondites (F-14): lo guardado y lo presente; "Descartar" vuelve a lo guardado
+  const [spotsSaved, setSpotsSaved] = useState<AreaSpot[]>(initial.mascotSpots ?? [])
+  const [spotList, setSpotList] = useState<AreaSpot[]>(initial.mascotSpots ?? [])
+  const [spotTool, setSpotTool] = useState(false)
+  const [spotSel, setSpotSel] = useState<number | null>(null)
+  const spotsDirty = JSON.stringify(spotList) !== JSON.stringify(spotsSaved)
+  const dirty = layoutDirty || spotsDirty
+  const dispatch = useCallback<Dispatch<EditAction>>(
+    (action) => {
+      if (action.type === 'DISCARD') {
+        setSpotList(spotsSaved)
+        setSpotSel(null)
+      }
+      rawDispatch(action)
+    },
+    [spotsSaved],
+  )
+  const spots: SpotsValue = {
+    list: spotList,
+    tool: spotTool,
+    selected: spotSel,
+    toggleTool: () => {
+      setSpotTool((t) => !t)
+      setSpotSel(null)
+      rawDispatch({ type: 'SELECT', id: null })
+    },
+    select: setSpotSel,
+    add: (x, y) => {
+      if (spotList.length >= MAX_SPOTS) {
+        rawDispatch({
+          type: 'NOTIFY',
+          tone: 'error',
+          text: `Hasta ${MAX_SPOTS} escondites por sala.`,
+        })
+        return
+      }
+      setSpotList([...spotList, { x: clampPct(x), y: clampPct(y), side: 'left' }])
+      setSpotSel(spotList.length)
+    },
+    move: (i, x, y) =>
+      setSpotList(spotList.map((m, k) => (k === i ? { ...m, x: clampPct(x), y: clampPct(y) } : m))),
+    setSide: (i, side) => setSpotList(spotList.map((m, k) => (k === i ? { ...m, side } : m))),
+    remove: (i) => {
+      setSpotList(spotList.filter((_, k) => k !== i))
+      setSpotSel(null)
+    },
+  }
   const storage = boot.storage
   // Bug 2026-12-09 (AC-edit-41): "Recargar la sala" borraba el borrador y recargaba, pero el retardo
   // de ~500 ms del último cambio seguía pendiente y lo volvía a escribir antes de que la página se
@@ -191,7 +265,7 @@ export function EditModeProvider({ initial, onSave, children }: EditModeProvider
 
   const recoverDraft = useCallback(() => {
     if (!draftOffer) return
-    dispatch({ type: 'RESTORE_DRAFT', layout: draftOffer.layout })
+    rawDispatch({ type: 'RESTORE_DRAFT', layout: draftOffer.layout })
     setDraftOffer(null)
   }, [draftOffer])
 
@@ -208,38 +282,42 @@ export function EditModeProvider({ initial, onSave, children }: EditModeProvider
 
   const save = useCallback(async (): Promise<boolean> => {
     if (!onSave || !canSave) return false
-    dispatch({ type: 'SAVE_START' })
+    rawDispatch({ type: 'SAVE_START' })
     try {
       const result = await onSave({
         areaId: area.id,
         expectedVersion: area.layoutVersion,
         shelves: layout,
+        ...(spotsDirty ? { mascotSpots: spotList } : {}),
       })
       if (result.ok) {
-        dispatch({ type: 'SAVE_OK', state: result.state, unplaced: result.unplaced })
+        const savedSpots = result.state.mascotSpots ?? spotList
+        setSpotsSaved(savedSpots)
+        setSpotList(savedSpots)
+        rawDispatch({ type: 'SAVE_OK', state: result.state, unplaced: result.unplaced })
         // guardado con éxito: el borrador de la versión vieja ya no sirve
         if (storage) clearDraft(storage, area.id, area.layoutVersion)
         return true
       }
       if (result.code === 'CONFLICT') {
-        dispatch({
+        rawDispatch({
           type: 'SAVE_CONFLICT',
           currentVersion: result.currentVersion ?? area.layoutVersion,
         })
         return false
       }
-      dispatch({ type: 'SAVE_FAIL', code: result.code, message: result.message })
+      rawDispatch({ type: 'SAVE_FAIL', code: result.code, message: result.message })
       return false
     } catch (error) {
       console.error(`[edit] save-failed area=${area.id}`, error)
-      dispatch({
+      rawDispatch({
         type: 'SAVE_FAIL',
         code: 'INTERNAL',
         message: 'No se pudo guardar. Revisá la conexión y probá de nuevo.',
       })
       return false
     }
-  }, [onSave, canSave, area, layout, storage])
+  }, [onSave, canSave, area, layout, storage, spotsDirty, spotList])
 
   const dropLocalDraft = useCallback(() => {
     dropped.current = true
@@ -261,6 +339,7 @@ export function EditModeProvider({ initial, onSave, children }: EditModeProvider
     recoverDraft,
     dismissDraft,
     dropLocalDraft,
+    spots,
   }
 
   return (

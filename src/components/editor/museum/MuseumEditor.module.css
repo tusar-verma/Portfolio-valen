@@ -1,0 +1,414 @@
+/*
+ * Editor de plano (plan-editor.md): pantalla entera sobre /museo, en tres columnas. Solo tokens del
+ * tema (AC-theme-14). Errores = acento del tema con borde grueso; avisos = borde punteado.
+ */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  border-radius: 0;
+  background-color: var(--ctx-bg);
+  color: var(--ctx-ink);
+  font-family: var(--font-text);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--ctx-muted);
+}
+
+.title {
+  margin: 0 var(--space-3) 0 0;
+  font-size: 0.9375rem;
+}
+
+.exit {
+  display: inline;
+  margin: 0;
+}
+
+.live {
+  margin: 0 0 0 auto;
+  font-size: 0.875rem;
+  color: var(--ctx-muted);
+}
+
+.alert {
+  margin: 0;
+  padding-left: var(--space-2);
+  border-left: var(--focus-width) solid var(--ctx-accent);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.banner {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--ctx-muted);
+  font-size: 0.875rem;
+}
+
+.columns {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(15rem, 20rem) 1fr minmax(18rem, 26rem);
+  min-height: 0;
+}
+
+.sidebar,
+.right {
+  min-height: 0;
+  overflow-y: auto;
+  border-right: 1px solid var(--ctx-muted);
+}
+
+.right {
+  display: flex;
+  flex-direction: column;
+  border-right: 0;
+  border-left: 1px solid var(--ctx-muted);
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.block {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--ctx-muted);
+}
+
+.block h3,
+.inspector h3 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: 1rem;
+}
+
+.block h4 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ctx-muted);
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  padding: var(--space-1) var(--space-2);
+  border: 1px dashed var(--ctx-muted);
+  border-radius: var(--radius-plaque);
+  font-size: 0.8125rem;
+  cursor: grab;
+}
+
+.muted {
+  color: var(--ctx-muted);
+  font-size: 0.8125rem;
+}
+
+.warn {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ctx-accent);
+}
+
+.problems,
+.tree,
+.tree ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tree ul {
+  padding-left: var(--space-3);
+}
+
+.problems li {
+  margin-bottom: var(--space-1);
+  padding-left: var(--space-2);
+  border-left: 2px dotted var(--ctx-muted);
+}
+
+.problems li[data-level='error'] {
+  border-left: var(--focus-width) solid var(--ctx-accent);
+}
+
+.issueLevel {
+  font-weight: 600;
+}
+
+.linkish,
+.treeItem {
+  display: block;
+  width: 100%;
+  padding: 2px var(--space-1);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.treeItem[aria-pressed='true'] {
+  background-color: var(--ctx-accent);
+  color: var(--ctx-bg);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.plan {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  touch-action: none;
+  user-select: none;
+  background-color: var(--color-floor);
+}
+
+.planBg {
+  cursor: grab;
+}
+
+.gridLine {
+  fill: none;
+  stroke: var(--ctx-muted);
+  stroke-opacity: 0.25;
+  stroke-width: 4;
+}
+
+.below {
+  fill: var(--color-wall);
+  fill-opacity: 0.15;
+  stroke: none;
+  pointer-events: none;
+}
+
+.piece {
+  fill: var(--color-wall);
+  fill-opacity: 0.85;
+  stroke: var(--color-wall-ink);
+  stroke-width: 12;
+  cursor: pointer;
+}
+
+.piece[data-kind='node'] {
+  cursor: move;
+}
+
+.piece[data-kind='stairs'] {
+  stroke-dasharray: 40 20;
+}
+
+.piece[data-mark='warning'] {
+  stroke: var(--ctx-accent);
+  stroke-dasharray: 30 20;
+}
+
+.piece[data-mark='error'] {
+  stroke: var(--ctx-accent);
+  stroke-width: 40;
+}
+
+.piece[data-selected] {
+  fill: var(--color-wall-accent);
+  stroke: var(--ctx-link);
+  stroke-width: 30;
+}
+
+.ghost {
+  fill: none;
+  stroke: var(--ctx-link);
+  stroke-width: 16;
+  stroke-dasharray: 40 30;
+  pointer-events: none;
+}
+
+.tongue {
+  fill: var(--ctx-link);
+  fill-opacity: 0.35;
+  stroke: var(--ctx-link);
+  stroke-width: 10;
+  cursor: crosshair;
+}
+
+.tongueLine {
+  stroke: var(--ctx-link);
+  stroke-width: 20;
+  stroke-dasharray: 50 30;
+  pointer-events: none;
+}
+
+.fixture {
+  fill: var(--color-plaque);
+  stroke: var(--color-plaque-ink);
+  stroke-width: 14;
+  cursor: move;
+}
+
+.fixture[data-kind='door'] {
+  fill: var(--color-plaque-accent);
+}
+
+.fixture[data-mark='error'] {
+  stroke: var(--ctx-accent);
+  stroke-width: 36;
+}
+
+.fixture[data-selected] {
+  stroke: var(--ctx-link);
+  stroke-width: 36;
+}
+
+.fixture[data-inactive] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.entryMark,
+.doorLabel {
+  fill: var(--color-wall-ink);
+  font-size: 120px;
+  font-family: var(--font-text);
+  pointer-events: none;
+}
+
+.entryMark {
+  font-weight: 700;
+}
+
+.preview {
+  position: relative;
+  flex: 0 0 18rem;
+  border-bottom: 1px solid var(--ctx-muted);
+  overflow: hidden;
+}
+
+/* La vista 3D mide toda la pantalla en /museo; acá, solo su caja (si no, lo que la cámara mira
+   queda fuera de la parte visible, AC-pe-17). */
+.preview :global([data-museum-view]) {
+  height: 100%;
+  min-height: 0;
+}
+
+.preview > p {
+  padding: var(--space-4);
+}
+
+.inspector {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 1fr minmax(6rem, 10rem);
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+}
+
+.field input,
+.field select {
+  font: inherit;
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--ctx-muted);
+  border-radius: var(--radius-plaque);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.stairs {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* La barra de /museo en modo edición, con el editor cerrado */
+.entryBar {
+  position: sticky;
+  top: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--edit-bar-h, 3rem);
+  padding: 0 var(--space-4);
+  border-radius: 0;
+  font-family: var(--font-text);
+  white-space: nowrap;
+}
+
+.spot {
+  fill: var(--ctx-link);
+  fill-opacity: 0.6;
+  stroke: var(--color-wall-ink);
+  stroke-width: 12;
+  cursor: move;
+}
+
+.spot[data-mark='error'] {
+  stroke: var(--ctx-accent);
+  stroke-width: 36;
+}
+
+.spot[data-selected] {
+  stroke: var(--ctx-link);
+  stroke-width: 36;
+}
+
+.spotText {
+  fill: var(--ctx-bg);
+  stroke: none;
+  font-size: 110px;
+  font-family: var(--font-text);
+  pointer-events: none;
+}

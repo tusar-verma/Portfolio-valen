@@ -38,6 +38,9 @@ export async function saveLayoutWithAction({
   areaId,
   expectedVersion,
   shelves,
+  mascotSpots,
 }: SaveInput): Promise<SaveResult> {
-  return toSaveResult(await saveAreaLayout(toLayoutInput(areaId, expectedVersion, shelves)))
+  return toSaveResult(
+    await saveAreaLayout(toLayoutInput(areaId, expectedVersion, shelves, mascotSpots)),
+  )
 }

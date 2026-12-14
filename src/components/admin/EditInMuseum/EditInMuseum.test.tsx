@@ -7,7 +7,7 @@ vi.mock('@payloadcms/ui', () => ({
   useDocumentInfo: () => docInfo,
 }))
 
-import { EditAreaInMuseum, EditMuseumNavLink } from './EditInMuseum'
+import { EditAreaInMuseum, EditEntranceInMuseum, EditMuseumNavLink } from './EditInMuseum'
 
 afterEach(() => {
   cleanup()
@@ -59,5 +59,10 @@ describe('EditInMuseum (AC-edit-04)', () => {
       expect(a.getAttribute('target')).toBeNull()
       expect(a.hasAttribute('data-prefetch')).toBe(false)
     }
+  })
+
+  it('entrance-editor: the Entrada global shows the button to edit the scene at /', () => {
+    render(<EditEntranceInMuseum />)
+    expect(link().getAttribute('href')).toBe('/editar/entrar?a=%2F')
   })
 })

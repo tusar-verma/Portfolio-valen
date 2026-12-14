@@ -84,6 +84,20 @@ export const editConflictUser = {
   password: 'test-editora-conflicto',
 }
 
+/** Usuario de `plan-editor.e2e` (P5.T6: editor de plano del museo). */
+/** Usuario de `entrance-editor.e2e` (P5.T10). */
+export const editEntranceUser = {
+  name: 'Editora entrada',
+  email: 'editora-entrada-e2e@test.dev',
+  password: 'test-editora-entrada',
+}
+
+export const editPlanUser = {
+  name: 'Editora plano',
+  email: 'editora-plano-e2e@test.dev',
+  password: 'test-editora-plano',
+}
+
 /** Usuario de `edit-parity.e2e` (P3.T6: paridad edición/público, AC-edit-24). */
 export const editParityUser = {
   name: 'Editora paridad',

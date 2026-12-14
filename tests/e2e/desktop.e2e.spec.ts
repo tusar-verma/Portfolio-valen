@@ -19,10 +19,8 @@ async function scaleOf(loc: Locator) {
 }
 
 test.describe('desktop', () => {
-  test('AC-entrance-05 / AC-hall-13: ADR 0005 the layers do not move with the mouse (entrance and hall)', async ({
-    page,
-  }) => {
-    for (const url of ['/', '/museo']) {
+  test('AC-entrance-05: ADR 0005 the layers do not move with the mouse', async ({ page }) => {
+    for (const url of ['/']) {
       await page.goto(url)
       await expect(page.locator('[data-scene]')).toBeVisible()
       const box = (await page.locator('[data-scene]').boundingBox())!
@@ -37,44 +35,11 @@ test.describe('desktop', () => {
     }
   })
 
-  test('AC-hall-14: a hall door scales to ~1.2 on hover from its base and goes back on leave', async ({
-    page,
-  }) => {
-    await page.goto('/museo')
-    const door = page.getByRole('link', { name: 'Pintura', exact: true })
-    const art = door.locator('[data-door-stage] > *').first()
-    expect(await scaleOf(art)).toBeCloseTo(1, 2)
-    await door.hover()
-    await expect.poll(() => scaleOf(art)).toBeCloseTo(1.2, 2)
-    // origen abajo al centro: la base de la puerta no se mueve al crecer
-    const origin = await art.evaluate((el) => {
-      const [ox, oy] = getComputedStyle(el).transformOrigin.split(' ').map(parseFloat)
-      return { ox, oy, w: (el as HTMLElement).offsetWidth, h: (el as HTMLElement).offsetHeight }
-    })
-    expect(origin.ox).toBeCloseTo(origin.w / 2, 0)
-    expect(origin.oy).toBeCloseTo(origin.h, 0)
-    await page.mouse.move(2, 2)
-    await expect.poll(() => scaleOf(art)).toBeCloseTo(1, 2)
-  })
-
-  test('AC-hall-14: a hall door also scales with keyboard focus', async ({ page }) => {
-    await page.goto('/museo')
-    const door = page.getByRole('link', { name: 'Pintura', exact: true })
-    await page.keyboard.press('Tab') // tras una tecla, el foco programático es :focus-visible
-    await door.focus()
-    const art = door.locator('[data-door-stage] > *').first()
-    await expect.poll(() => scaleOf(art)).toBeCloseTo(1.2, 2)
-  })
-
-  test('AC-hall-16 / AC-entrance-14: doors have a wall spot and a floor contact shadow', async ({
+  test('AC-entrance-14: the entrance door has a wall spot and a floor contact shadow', async ({
     page,
   }) => {
     const pseudo = (loc: Locator, which: '::before' | '::after') =>
       loc.evaluate((el, w) => getComputedStyle(el, w).backgroundImage, which)
-    await page.goto('/museo')
-    const door = page.getByRole('link', { name: 'Pintura', exact: true })
-    expect(await pseudo(door, '::before')).toContain('radial-gradient')
-    expect(await pseudo(door.locator('[data-door-stage]'), '::after')).toContain('radial-gradient')
     await page.goto('/')
     const entrance = page.locator('[data-scene] a[href="/museo"]')
     expect(await pseudo(entrance, '::before')).toContain('radial-gradient')
@@ -120,28 +85,14 @@ test.describe('desktop', () => {
   test('D-04: the door cursor is a pointer and links have a visible hover affordance', async ({
     page,
   }) => {
-    await page.goto('/museo')
-    const door = page.getByRole('link', { name: 'Pintura', exact: true })
+    await page.goto('/')
+    const door = page.locator('[data-scene] a[href="/museo"]')
     expect(await door.evaluate((el) => getComputedStyle(el).cursor)).toBe('pointer')
   })
 })
 
 test.describe('desktop with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' })
-
-  test('AC-hall-14: with reduced motion the door does not scale on hover (D-05) and keeps its focus ring', async ({
-    page,
-  }) => {
-    await page.goto('/museo')
-    const door = page.getByRole('link', { name: 'Pintura', exact: true })
-    const art = door.locator('[data-door-stage] > *').first()
-    await door.hover()
-    await page.waitForTimeout(300)
-    expect(await scaleOf(art)).toBeCloseTo(1, 2)
-    await page.keyboard.press('Tab')
-    await door.focus()
-    expect(await door.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid')
-  })
 
   test('AC-entrance-05: with reduced motion the layers do not move (D-05)', async ({ page }) => {
     await page.goto('/')

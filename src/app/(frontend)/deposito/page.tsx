@@ -41,7 +41,7 @@ async function CachedStorage() {
   if (!data) return null
   return (
     <>
-      <MuseumNav back={{ href: '/museo', label: '← Sala principal' }} />
+      <MuseumNav back={{ href: '/museo?desde=deposito', label: '← Sala principal' }} />
       <main id={MAIN_ID}>
         <StoragePage data={data} />
       </main>

@@ -33,6 +33,8 @@ export interface SceneStageProps {
   hint?: boolean
   label?: string
   className?: string
+  /** El bichito de la escena (`MascotSlot`). */
+  mascot?: ReactNode
 }
 
 /**
@@ -91,6 +93,7 @@ export function SceneStage({
   hint,
   label,
   className,
+  mascot,
 }: SceneStageProps) {
   const depths = [...new Set([...scene.layers.map((l) => l.depth), ...extras.map((e) => e.layer)])]
   depths.sort((a, b) => a - b)
@@ -127,6 +130,7 @@ export function SceneStage({
       hint={hint}
       label={label}
       className={className}
+      mascot={mascot}
     />
   )
 }

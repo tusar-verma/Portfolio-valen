@@ -197,7 +197,7 @@ function connectionIssues(g: MuseumGraph): MuseumIssue[] {
 // ───────────────────────── MG-03 / MG-04 / MG-05 (R-21…R-23) forma de los tramos ─────────────────────────
 
 /** Recto en planta: lados opuestos que se miran, cruces alineados. Devuelve el largo de lado a lado o null. */
-function straightRun(g: MuseumGraph, e: MuseumEdge): number | null {
+export function straightRun(g: MuseumGraph, e: Pick<MuseumEdge, 'a' | 'b'>): number | null {
   const ix = indexOf(g)
   const a = ix.node.get(e.a.node)!
   const b = ix.node.get(e.b.node)!

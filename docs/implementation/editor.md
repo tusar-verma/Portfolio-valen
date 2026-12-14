@@ -237,6 +237,10 @@ Respuestas a las preguntas abiertas del arreglo anterior (`design.md` D-18, `edi
 - Una obra muy chica (escala 0,2 = 0,56 filas) es casi todo marco: 0,4 filas de marco y 0,16 de imagen.
 - `workImageSizes` sigue usando `filas × proporción` (incluye el marco): pide una imagen apenas más grande de lo necesario, sin efecto visible.
 
+## P5.T7: herramienta "Escondites"
+
+`EditBar` suma **Escondites (N)** (`aria-pressed`). Activa, `AreaEditor` bloquea la grilla (`locked`) y dibuja `SpotsLayer` como la capa `mascot` de `AreaRoom` (mismo marco en % que el bichito público). El estado vive en `EditModeProvider` (`spots`), fuera del historial de estantes: suma a `dirty`, "Descartar" lo vuelve a lo guardado y `save` lo manda en `mascotSpots` solo si cambió. Detalle en [`mascot.md`](mascot.md#editor-de-escondites-p5t7-f-14).
+
 ## P3.T6: e2e de la fase 3
 
 ### Mapa de cobertura e2e (modo edición)

@@ -52,6 +52,7 @@ import type { GhostConfig } from '../AddHere/AddHere'
 import { useOptionalContentFlows } from '../ContentFlows/context'
 import { occupiedOf } from '../ContentFlows/geometry'
 import { AREA_STATUS_LABEL } from '../EditBar'
+import { SpotsLayer } from '../SpotsLayer'
 import { useEditMode } from '../EditModeProvider'
 import { describePosition, shelfLabel, type EditState } from '../EditModeProvider/reducer'
 import { GridEditor } from '../GridEditor'
@@ -261,7 +262,8 @@ function toAreaData(state: EditState, shelves: ShelfView[]): AreaData {
 const ADD_SIZE = defaultShelfSize({ kind: 'work', aspect: null })
 
 export function AreaEditor() {
-  const { state, dispatch, layout, wide, canSave, saveAvailable, dirty, save } = useEditMode()
+  const { state, dispatch, layout, wide, canSave, saveAvailable, dirty, save, spots } =
+    useEditMode()
   const flows = useOptionalContentFlows()
   const { catalog, selection, viewAsVisitor, area, placing } = state
   const editing = wide === true && !viewAsVisitor
@@ -483,10 +485,11 @@ export function AreaEditor() {
                 dispatch={dispatch}
                 wrapShelf={wrapShelf}
                 ghost={ghost}
-                locked={!!placing}
+                locked={!!placing || spots.tool}
               />
             ) : undefined
           }
+          mascot={editing && spots.tool ? <SpotsLayer /> : undefined}
         />
       </div>
       {selectedShelf ? (

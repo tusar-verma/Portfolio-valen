@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { demoContext, demoMuseum } from './demo-museum'
-import { doorLabel, edgeName, floorName, nodeName } from './names'
+import { doorLabel, edgeName, floorName, museumSummary, nodeName } from './names'
 import type { Door } from './types'
 
 const g = demoMuseum()
@@ -47,5 +47,27 @@ describe('default names', () => {
     expect(doorLabel(door({ storage: true }), { ...ctx, storage: { enabled: true } })).toBe(
       'Depósito',
     )
+  })
+})
+
+describe('museumSummary', () => {
+  it('AC-pe-16: counts floors, nodes, edges, doors and decorations (singular and plural)', () => {
+    const text = museumSummary(g)
+    expect(text).toMatch(
+      /^\d+ pisos?, \d+ cruces?, \d+ tramos?, \d+ puertas?, \d+ decoraci(ón|ones)$/,
+    )
+    expect(museumSummary({ floors: [g.floors[0]!], nodes: [], edges: [], fixtures: [] })).toBe(
+      '1 piso, 0 cruces, 0 tramos, 0 puertas, 0 decoraciones',
+    )
+    const door = g.fixtures.find((x) => x.kind === 'door')!
+    const decor = g.fixtures.find((x) => x.kind === 'decor')
+    const one = museumSummary({
+      floors: [],
+      nodes: [g.nodes[0]!],
+      edges: [g.edges[0]!],
+      fixtures: [door, ...(decor ? [decor] : [])],
+    })
+    expect(one).toContain('1 cruce, 1 tramo, 1 puerta')
+    if (decor) expect(one).toContain('1 decoración')
   })
 })

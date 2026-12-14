@@ -85,9 +85,10 @@ test.describe('semantics and keyboard', () => {
   }) => {
     await page.goto('/museo')
     const links = await page.locator('a[href]').count()
-    expect(links).toBeGreaterThanOrEqual(6) // salto, Museo, volver, 3 puertas
+    expect(links).toBeGreaterThanOrEqual(6) // salto, Museo, volver, 3 puertas (en el plano)
     const seen: string[] = []
-    for (let i = 0; i < links; i++) {
+    // además de los links, Tab pasa por los botones del recorrido 3D (museum-view.md)
+    for (let i = 0; i < links + 30 && seen.length < links; i++) {
       await page.keyboard.press('Tab')
       const info = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement
@@ -99,16 +100,18 @@ test.describe('semantics and keyboard', () => {
         probe.remove()
         return {
           href: el.getAttribute('href'),
-          tag: el.tagName,
+          // los links del plano SVG de /museo dan `tagName` en minúsculas
+          tag: el.tagName.toUpperCase(),
           outlineStyle: style.outlineStyle,
           outlineWidth: parseFloat(style.outlineWidth),
           outlineColor: style.outlineColor,
           link,
         }
       })
-      expect(info.tag).toBe('A')
+      expect(['A', 'BUTTON']).toContain(info.tag)
       expect(info.outlineStyle).toBe('solid')
       expect(info.outlineWidth).toBeGreaterThanOrEqual(3)
+      if (info.tag !== 'A') continue
       expect(info.outlineColor).toBe(info.link)
       seen.push(info.href!)
     }

@@ -186,6 +186,13 @@ export async function seedPlaceholders(payload: Payload, opts: SeedOptions = {})
       !(g.scene as { layers?: unknown[] } | undefined)?.layers?.length || onlyProvisionalFacade(g),
     { scene: entranceScene },
   )
+  // mascot.md: dos escondites de ejemplo en la fachada (al costado de la puerta y abajo)
+  await fillGlobal('entrance', (g) => !(g.mascotSpots as unknown[] | undefined)?.length, {
+    mascotSpots: [
+      { x: 58, y: 70, side: 'left' },
+      { x: 20, y: 100, side: 'bottom' },
+    ],
+  })
   await fillGlobal('mascot', (g) => !g.visual, {
     visual: mascot,
     phrases: [

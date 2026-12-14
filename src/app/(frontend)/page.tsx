@@ -2,17 +2,27 @@
  * Entrada del museo (`/`, spec `page-entrance.md`): la fachada como escena con parallax (D-01).
  * Cache Components: el componente de página es `'use cache'` con `cacheLife('max')` y las etiquetas
  * que devolvió la consulta (`entrance`, `site`, `visual:`/`media:`); nunca da 404.
+ *
+ * Modo edición (Draft Mode + sesión, A-41'/A-50; P5.T10): sin caché, el editor de la escena
+ * (`entrance-editor.md`) ocupa la pantalla encima de la entrada.
  */
 
 import config from '@payload-config'
 import type { Metadata } from 'next'
 import { cacheLife, cacheTag } from 'next/cache'
+import { draftMode } from 'next/headers'
+import { connection } from 'next/server'
 import { getPayload } from 'payload'
+import { Suspense } from 'react'
 
+import { LazyEditStatusBar, LazyEntranceEditor } from '@/components/editor/EditorEntry'
 import { SkipLink, MAIN_ID } from '@/components/museum/MuseumNav'
 import { Notice, NoticeLink, SrOnly } from '@/components/museum/PageParts'
+import { MascotSlot } from '@/components/museum/Mascot'
 import { SceneStage } from '@/components/museum/SceneStage'
 import { firstText } from '@/lib/plain-text'
+import { getEditor } from '@/server/auth'
+import { loadEntranceEditState } from '@/server/entrance/edit-state'
 import { loadEntrance } from '@/server/queries/entrance'
 import { getSiteMeta } from '@/server/site-meta'
 
@@ -43,7 +53,11 @@ async function CachedEntrance() {
         {hasLink ? (
           <>
             <SrOnly as="h1">{title}</SrOnly>
-            <SceneStage scene={data.scene} label={title} />
+            <SceneStage
+              scene={data.scene}
+              label={title}
+              mascot={<MascotSlot place={{ kind: 'entrance' }} />}
+            />
           </>
         ) : (
           <Notice title={title} headingLevel={1}>
@@ -55,6 +69,43 @@ async function CachedEntrance() {
   )
 }
 
-export default function EntrancePage() {
+/** Rama de edición: nunca se cachea (lee la sesión). */
+async function EditableEntrance() {
+  await connection()
+  const editor = await getEditor()
+  if (!editor) {
+    return (
+      <>
+        <LazyEditStatusBar kind="expired" />
+        <CachedEntrance />
+      </>
+    )
+  }
+  const payload = await getPayload({ config })
+  const state = await loadEntranceEditState(
+    payload,
+    editor as Parameters<typeof loadEntranceEditState>[1],
+  )
+  console.info(`[edit] render entrance user=${editor.id}`)
+  return (
+    <>
+      <LazyEntranceEditor state={state} />
+      <CachedEntrance />
+    </>
+  )
+}
+
+async function EntranceRoute() {
+  // en el prerender vale `false` sin volver dinámica la ruta
+  const { isEnabled } = await draftMode()
+  if (isEnabled) return <EditableEntrance />
   return <CachedEntrance />
+}
+
+export default function EntrancePage() {
+  return (
+    <Suspense fallback={null}>
+      <EntranceRoute />
+    </Suspense>
+  )
 }

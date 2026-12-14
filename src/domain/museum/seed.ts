@@ -114,7 +114,15 @@ export function seedMuseum(ctx: Pick<MuseumContext, 'areas' | 'storage'>): Museu
     edges,
     finishes: {},
     fixtures,
-    mascotSpots: [],
+    // mascot.md: un escondite de ejemplo en el pasillo de entrada, entre puertas
+    mascotSpots: [
+      {
+        id: 'bichito-entrada',
+        at: { edge: 'entrada', along: 0.6, side: 'R' },
+        height: 120,
+        side: 'left',
+      },
+    ],
     entry: { node: 'entrada', facing: 'N' },
   }
 }

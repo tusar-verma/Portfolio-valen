@@ -80,6 +80,8 @@ export interface AreaSource {
     /** A-44': versión del layout (compare-and-swap al guardar). */
     layoutVersion: number
     background: VisualView | null
+    /** Escondites del bichito (F-14), en % de la escena. */
+    mascotSpots: Array<{ x: number; y: number; side: 'left' | 'right' | 'bottom' }>
   }
   /** En el orden de la base (la página los ordena para leer, D-03). */
   shelves: EditShelf[]
@@ -187,6 +189,7 @@ export async function readAreaSource(
       background: true,
       defaultShelfType: true,
       layoutVersion: true,
+      mascotSpots: true,
     },
     ...opts,
   })
@@ -296,6 +299,11 @@ export async function readAreaSource(
       intro: (area.intro as RichText | null | undefined) ?? null,
       layoutVersion: area.layoutVersion ?? 0,
       background: visualOf(area.background),
+      mascotSpots: (area.mascotSpots ?? []).map((m) => ({
+        x: m.x,
+        y: m.y,
+        side: m.side ?? 'bottom',
+      })),
     },
     shelves,
     catalog,

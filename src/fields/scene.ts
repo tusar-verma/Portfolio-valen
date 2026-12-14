@@ -21,6 +21,19 @@ export const sceneField: Field = {
       ],
     },
     {
+      // entrance-editor.md, "Límites de la escena" (P5.T10): cuánto pueden pasar los objetos del borde
+      name: 'bleed',
+      type: 'number',
+      label: 'Margen fuera del borde (%)',
+      min: 0,
+      max: 20,
+      defaultValue: 0,
+      admin: {
+        description:
+          'Cuánto pueden salirse los objetos más allá de cada borde, en % del ancho de la escena (0 a 20). Lo que se sale no se ve.',
+      },
+    },
+    {
       name: 'layers',
       type: 'array',
       label: 'Capas',
@@ -40,14 +53,15 @@ export const sceneField: Field = {
               label: 'Objeto visual',
               required: true,
             },
-            { name: 'x', type: 'number', label: 'X (%)', min: 0, max: 100, defaultValue: 0 },
+            // con margen (bleed) puede pasar de 0–100; ES-02 controla el límite real
+            { name: 'x', type: 'number', label: 'X (%)', min: -20, max: 120, defaultValue: 0 },
             {
               // A-30 (ajuste 2026-12-05, ADR 0004): `y` es la BASE del objeto, no su borde de arriba
               name: 'y',
               type: 'number',
               label: 'Y de la base (%)',
-              min: 0,
-              max: 100,
+              min: -40,
+              max: 140,
               defaultValue: 0,
               admin: {
                 description:

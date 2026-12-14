@@ -59,11 +59,24 @@ const shelfSchema = z
     path: ['items'],
   })
 
+/** Escondites del bichito de la sala (F-14, P5.T7; mascot.md): en % de la escena, hasta 12. */
+export const MAX_AREA_SPOTS = 12
+const percent = z.number().min(0).max(100)
+const spotSchema = z.strictObject({
+  x: percent,
+  y: percent,
+  side: z.enum(['left', 'right', 'bottom']),
+})
+
 const inputSchema = z.strictObject({
   areaId: positiveId,
   expectedVersion: int(0),
   shelves: z.array(shelfSchema),
+  // opcional: sin la clave, los escondites guardados no se tocan
+  mascotSpots: z.array(spotSchema).max(MAX_AREA_SPOTS).optional(),
 })
+
+export type AreaSpotInput = z.infer<typeof spotSchema>
 
 export type LayoutShelfInput = z.infer<typeof shelfSchema>
 export type SaveAreaLayoutInput = z.infer<typeof inputSchema>
@@ -139,10 +152,12 @@ export function toLayoutInput(
   areaId: number,
   expectedVersion: number,
   shelves: EditShelf[],
+  mascotSpots?: AreaSpotInput[],
 ): SaveAreaLayoutInput {
   return {
     areaId,
     expectedVersion,
+    ...(mascotSpots ? { mascotSpots: mascotSpots.map(({ x, y, side }) => ({ x, y, side })) } : {}),
     shelves: shelves.map((s) => ({
       id: s.id,
       grid: { x: s.grid.x, y: s.grid.y, w: s.grid.w, h: s.grid.h },

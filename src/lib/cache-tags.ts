@@ -107,6 +107,10 @@ export function tagsForChange({
         // Etiqueta de lista: `compactTags` colapsa `media:*` a `media`
         tags.push('media')
         break
+      case 'audio':
+        // mascot.md: los sonidos solo los usa el global del bichito
+        tags.push('mascot')
+        break
       default:
         break
     }

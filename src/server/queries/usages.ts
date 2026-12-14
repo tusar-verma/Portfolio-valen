@@ -129,7 +129,6 @@ export async function mediaUsages(
       { 'shelfParts.middle': { equals: id } },
       { 'shelfParts.right': { equals: id } },
       { 'layers.media': { equals: id } },
-      { audio: { equals: id } },
     ],
   })
   for (const v of visuals) {
@@ -140,9 +139,7 @@ export async function mediaUsages(
       ? 'estados'
       : ['left', 'middle', 'right'].some((k) => relId(shelfParts[k]) === id)
         ? 'partes del estante'
-        : relId(v.audio) === id
-          ? 'audio'
-          : 'capas'
+        : 'capas'
     usages.push({
       kind: 'visual-object',
       id: v.id as number,

@@ -36,3 +36,22 @@ export function doorLabel(d: Door, ctx: MuseumContext): string {
   const id = d.target.area
   return ctx.areas.find((a) => a.id === id)?.name ?? 'Sala'
 }
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+/**
+ * Resumen del museo para la ficha del admin (spec `plan-editor.md`, "Admin"; AC-pe-16):
+ * "3 pisos, 8 cruces, 7 tramos, 9 puertas, 14 decoraciones".
+ */
+export function museumSummary(
+  g: Pick<MuseumGraph, 'floors' | 'nodes' | 'edges' | 'fixtures'>,
+): string {
+  const doors = g.fixtures.filter((f) => f.kind === 'door').length
+  return [
+    count(g.floors.length, 'piso', 'pisos'),
+    count(g.nodes.length, 'cruce', 'cruces'),
+    count(g.edges.length, 'tramo', 'tramos'),
+    count(doors, 'puerta', 'puertas'),
+    count(g.fixtures.length - doors, 'decoración', 'decoraciones'),
+  ].join(', ')
+}

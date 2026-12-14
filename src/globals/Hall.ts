@@ -28,14 +28,23 @@ export const Hall: GlobalConfig = {
     sceneField,
     mascotSpotsField,
     {
+      // AC-pe-16: resumen del museo y "Editar en el museo" (el JSON no se edita a mano)
+      name: 'museumSummary',
+      type: 'ui',
+      admin: {
+        components: { Field: '/components/admin/MuseumSummary/MuseumSummary#MuseumSummary' },
+      },
+    },
+    {
       // ADR-0006, spec museum-graph.md: el museo como grafo de piezas (R-19…R-34)
       name: 'museum',
       type: 'json',
-      label: 'Museo 3D',
+      label: 'Museo 3D (datos)',
       validate: validateMuseumField,
       admin: {
-        description:
-          'Plano del museo. Se edita con el editor de plano (modo edición); acá solo para casos excepcionales.',
+        // AC-pe-16 / decisión 1 de museum-graph.md: se edita solo con el editor de plano
+        readOnly: true,
+        description: 'Se edita con el editor de plano ("Editar en el museo").',
       },
     },
     { name: 'mascotEnabled', type: 'checkbox', label: 'Bichito habilitado', defaultValue: true },

@@ -38,6 +38,20 @@ export function EditAreaInMuseum() {
   )
 }
 
+/** Botón de la ficha de la Entrada (entrance-editor.md): abre el editor de la escena en `/`. */
+export function EditEntranceInMuseum() {
+  return (
+    <a
+      className="btn btn--style-secondary btn--size-medium btn--withoutPopup btn--no-margin"
+      href={editEnterHref('/')}
+    >
+      <span className="btn__content">
+        <span className="btn__label">{LABEL}</span>
+      </span>
+    </a>
+  )
+}
+
 /** Link general de la navegación del admin: entra al modo edición en la sala principal. */
 export function EditMuseumNavLink() {
   return (

@@ -38,6 +38,8 @@ export interface SceneProps {
   /** Nombre de la región para lectores de pantalla. */
   label?: string
   className?: string
+  /** El bichito (mascot.md): va en la capa de arriba, fuera del árbol de accesibilidad. */
+  mascot?: ReactNode
 }
 
 /** `localStorage`: la misma clave en la entrada y en la sala, para pedir la pista una sola vez. */
@@ -86,7 +88,15 @@ function useSwipeHint(enabled: boolean) {
   return { visible, dismiss }
 }
 
-export function Scene({ aspect, layers, backdrop, hint = true, label, className }: SceneProps) {
+export function Scene({
+  aspect,
+  layers,
+  backdrop,
+  hint = true,
+  label,
+  className,
+  mascot,
+}: SceneProps) {
   const ratio = parseAspect(aspect)
   const scrollerRef = useRef<HTMLDivElement>(null)
   const settled = useRef(false)
@@ -134,8 +144,10 @@ export function Scene({ aspect, layers, backdrop, hint = true, label, className 
             {layer.children}
           </div>
         ))}
-        {/* Fase 5: capa reservada para el bichito. Vacía y fuera del árbol de accesibilidad. */}
-        <div className={styles.mascot} data-layer="mascot" aria-hidden="true" />
+        {/* La capa del bichito (mascot.md), fuera del árbol de accesibilidad. */}
+        <div className={styles.mascot} data-layer="mascot" aria-hidden="true">
+          {mascot}
+        </div>
       </div>
       {swipe.visible ? (
         <p className={`ctx-plaque ${styles.hint}`} role="status" data-swipe-hint>

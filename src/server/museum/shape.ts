@@ -46,7 +46,7 @@ const decor = z.object({
   rotation: z.number().optional(),
 })
 
-const museumShape = z.object({
+export const museumShape = z.object({
   schema: z.literal(1),
   floors: z.array(z.object({ level: z.number(), name: z.string() })),
   nodes: z.array(

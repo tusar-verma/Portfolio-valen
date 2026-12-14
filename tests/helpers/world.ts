@@ -84,11 +84,31 @@ export async function seedWorld(payload: Payload): Promise<void> {
       scene: {
         aspect: '16/9',
         layers: [
-          { depth: 0, objects: [{ visual: facade, x: 0, y: 0, width: 100, z: 0 }] },
-          { depth: 1, objects: [{ visual: door, x: 42, y: 38, width: 16, z: 1, link: '/museo' }] },
+          // ADR 0004: `y` es la base (como el seed); así la escena es válida para el editor (ES-02)
+          { depth: 0, objects: [{ visual: facade, x: 0, y: 100, width: 100, z: 0 }] },
+          { depth: 1, objects: [{ visual: door, x: 42, y: 90, width: 16, z: 1, link: '/museo' }] },
           { depth: 2, objects: [{ visual: animated, x: 6, y: 60, width: 10, z: 1 }] },
         ],
       },
+    },
+    ...writeOpts(),
+  } as never)
+
+  // mascot.md: el bichito se asoma enseguida y siempre (mascot.e2e). Un solo escondite en la
+  // entrada, lejos de la puerta para no tapar su clic en los demás specs.
+  await payload.updateGlobal({
+    slug: 'entrance',
+    data: { mascotSpots: [{ x: 88, y: 92, side: 'right' }], mascotEnabled: true },
+    ...writeOpts(),
+  } as never)
+  await payload.updateGlobal({
+    slug: 'mascot',
+    data: {
+      enabled: true,
+      minDelay: 0.5,
+      maxDelay: 1,
+      chance: 1,
+      phrases: [{ text: WORLD.mascotPhrase }],
     },
     ...writeOpts(),
   } as never)

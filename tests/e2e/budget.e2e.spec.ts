@@ -58,4 +58,46 @@ test.describe('area budget', () => {
       expect(all.includes(marker), marker).toBe(false)
     }
   })
+
+  test('AC-mv-14: only /museo asks for the 3D chunk, and it weighs at most 200 KB compressed', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'el tamaño del fragmento es el mismo; alcanza con escritorio')
+    // un texto de los shaders de three.js: sobrevive a la minificación
+    const MARKER = 'gl_Position'
+    const collect = () => {
+      const found: Array<Promise<{ url: string; bytes: number } | null>> = []
+      const listener = (response: import('@playwright/test').Response) => {
+        if (response.request().resourceType() !== 'script') return
+        found.push(
+          (async () => {
+            const body = await response.text().catch(() => '')
+            if (!body.includes(MARKER)) return null
+            const sizes = await response.request().sizes()
+            return { url: response.url(), bytes: sizes.responseBodySize }
+          })(),
+        )
+      }
+      page.on('response', listener)
+      return async () => {
+        page.off('response', listener)
+        return (await Promise.all(found)).filter((x): x is { url: string; bytes: number } => !!x)
+      }
+    }
+
+    for (const path of ['/', `/area/${WORLD.areas.pintura}`, '/deposito']) {
+      const done = collect()
+      await page.goto(path, { waitUntil: 'networkidle' })
+      expect(await done(), path).toEqual([])
+    }
+
+    const done = collect()
+    await page.goto('/museo', { waitUntil: 'networkidle' })
+    await expect(page.locator('canvas').first()).toBeVisible({ timeout: 15_000 })
+    const chunks = await done()
+    expect(chunks.length).toBeGreaterThan(0)
+    const total = chunks.reduce((n, c) => n + c.bytes, 0)
+    expect(total, `${(total / 1024).toFixed(0)} KiB comprimido`).toBeLessThanOrEqual(200 * 1024)
+  })
 })

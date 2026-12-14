@@ -7,6 +7,8 @@ export const WORLD = {
   siteTitle: 'Museo de Prueba',
   siteDescription: 'Portfolio artístico de prueba.',
   animatedVisual: 'Animado de prueba',
+  /** mascot.md: la única frase del bichito en el mundo de prueba. */
+  mascotPhrase: '¡¡clickeameee!!',
   areas: { pintura: 'pintura', dibujo: 'dibujo', closed: 'sala-cerrada' },
   works: {
     paisaje: 'paisaje-en-calma',

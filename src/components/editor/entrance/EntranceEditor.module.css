@@ -1,0 +1,402 @@
+/*
+ * Editor de la entrada (entrance-editor.md): pantalla entera sobre `/`, en tres columnas. Solo
+ * tokens del tema (AC-theme-14). Errores = acento con borde grueso; avisos = borde punteado.
+ */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  border-radius: 0;
+  background-color: var(--ctx-bg);
+  color: var(--ctx-ink);
+  font-family: var(--font-text);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--ctx-muted);
+}
+
+.title {
+  margin: 0 var(--space-3) 0 0;
+  font-size: 0.9375rem;
+}
+
+.sep {
+  flex: 1;
+}
+
+.dirty {
+  font-size: 0.8125rem;
+  color: var(--ctx-muted);
+}
+
+.exit {
+  display: inline;
+  margin: 0;
+}
+
+.messages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+}
+
+.live {
+  margin: 0;
+  min-height: 1.25rem;
+  font-size: 0.875rem;
+  color: var(--ctx-muted);
+}
+
+.alert {
+  margin: 0;
+  padding-left: var(--space-2);
+  border-left: var(--focus-width) solid var(--ctx-accent);
+  font-weight: 600;
+  color: var(--ctx-ink);
+}
+
+.offer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+}
+
+.banner {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--ctx-muted);
+  font-size: 0.875rem;
+}
+
+.columns {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(14rem, 18rem) 1fr minmax(16rem, 22rem);
+  min-height: 0;
+}
+
+.visitorColumns {
+  grid-template-columns: 1fr;
+}
+
+.sidebar,
+.right {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.sidebar {
+  border-right: 1px solid var(--ctx-muted);
+}
+
+.right {
+  border-left: 1px solid var(--ctx-muted);
+}
+
+.center {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-4);
+}
+
+/* deja ver el margen (bleed) alrededor del borde real */
+.stage {
+  flex: 1;
+  min-width: 0;
+  padding: 6%;
+}
+
+.block {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--ctx-muted);
+}
+
+.block h3,
+.inspector h3 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: 1rem;
+}
+
+.muted {
+  margin: var(--space-1) 0;
+  font-size: 0.8125rem;
+  color: var(--ctx-muted);
+}
+
+.layerBlock {
+  margin-bottom: var(--space-2);
+}
+
+.layerHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 0.875rem;
+}
+
+.mini {
+  padding: 0 var(--space-1);
+  border: 1px solid var(--ctx-muted);
+  border-radius: var(--radius-plaque);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.mini:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.mini[aria-pressed='true'] {
+  border-color: var(--ctx-accent);
+}
+
+.tree,
+.issues,
+.library {
+  margin: var(--space-1) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.treeItem,
+.libraryItem,
+.linkButton {
+  display: block;
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-plaque);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.linkButton {
+  display: inline;
+  width: auto;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.treeItem[aria-pressed='true'] {
+  outline: var(--focus-width) solid var(--ctx-accent);
+}
+
+.libraryItem {
+  border: 1px dashed var(--ctx-muted);
+  margin-bottom: var(--space-1);
+  cursor: grab;
+}
+
+.issues li {
+  margin-bottom: var(--space-1);
+  font-size: 0.8125rem;
+}
+
+.error {
+  font-weight: 700;
+  color: var(--ctx-accent);
+}
+
+.warning {
+  font-weight: 600;
+  color: var(--ctx-muted);
+}
+
+.inspector {
+  padding: var(--space-3) var(--space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  font-size: 0.8125rem;
+}
+
+.field input,
+.field select {
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+  font-size: 0.875rem;
+}
+
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+
+/* ── lienzo */
+.canvas {
+  position: relative;
+  width: 100%;
+  outline: 1px solid var(--ctx-ink);
+  background-color: var(--color-wall);
+  touch-action: none;
+  user-select: none;
+  cursor: default;
+}
+
+.readOnly {
+  overflow: hidden;
+  outline: 0;
+}
+
+.canvas[data-spots-tool] {
+  cursor: crosshair;
+}
+
+.bleed {
+  position: absolute;
+  border: 1px dashed var(--ctx-muted);
+  pointer-events: none;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.object {
+  position: absolute;
+  transform: translateY(-100%);
+}
+
+.object img {
+  display: block;
+  width: 100%;
+}
+
+.art {
+  display: block;
+  width: 100%;
+}
+
+.object[data-selected] {
+  outline: var(--focus-width) solid var(--ctx-accent);
+  outline-offset: 2px;
+}
+
+.object[data-flagged] {
+  outline: var(--focus-width) dashed var(--ctx-accent);
+}
+
+.missing {
+  display: block;
+  padding: var(--space-2);
+  border: 1px dashed var(--ctx-accent);
+  text-align: center;
+}
+
+.handle {
+  position: absolute;
+  right: calc(var(--space-2) * -1);
+  bottom: calc(var(--space-2) * -1);
+  width: var(--space-3);
+  height: var(--space-3);
+  border: 2px solid var(--ctx-bg);
+  border-radius: 50%;
+  background-color: var(--ctx-accent);
+  cursor: nwse-resize;
+  pointer-events: auto;
+}
+
+.guideX,
+.guideY {
+  position: absolute;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.guideX {
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--ctx-accent);
+}
+
+.guideY {
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--ctx-accent);
+}
+
+.spot {
+  position: absolute;
+  z-index: 60;
+  width: 2rem;
+  height: 2rem;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--ctx-ink);
+  border-radius: 50%;
+  background-color: var(--ctx-link);
+  color: var(--ctx-bg);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: move;
+}
+
+.spot[aria-pressed='true'] {
+  outline: var(--focus-width) solid var(--ctx-accent);
+  outline-offset: 2px;
+}
+
+/* ── vista celular: 390 × 844 a la mitad */
+.phone {
+  flex: none;
+  margin: 0;
+}
+
+.phoneFrame {
+  width: 195px;
+  height: 422px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: var(--space-2) solid var(--ctx-ink);
+  border-radius: var(--space-4);
+}
+
+.phoneScene {
+  width: auto;
+  height: 100%;
+}

@@ -1,6 +1,6 @@
 # Implementación: mapa de lectura
 
-> Estado: **Fase 1** (dominio, modelo de contenido, acceso, hooks, caché, cuentas, scripts) y **Fase 2** (museo público: tema, consultas, componentes, páginas) **hechas**. De la Fase 3 están hechas la **entrada y salida del modo edición** (P3.T2), la **capa de edición** (P3.T3), la **grilla editable, el ajuste de obras y el panel** (P3.T4) y el **guardado atómico** (P3.T5: `saveAreaLayout`, conflicto, límites); el **carrusel de estante por desborde** (P3.T7) y el E2E de paridad (P3.T6); falta la ficha con resumen (P3.T8). De la **Fase 4** están la **subida** y las piezas puras (P4.T2) y las **acciones de contenido** (P4.T3: crear, ubicar, cambiar series, archivar, restaurar); falta su UI (P4.T4–T6). De la **Fase 5** (museo 3D, ADR-0006) están las specs (P5.T1), el **dominio del grafo** (P5.T2) y los **datos** (P5.T3: `hall.museum` validado, acabados `surface`, R-15/R-18, seed).
+> Estado: **Fase 1** (dominio, modelo de contenido, acceso, hooks, caché, cuentas, scripts) y **Fase 2** (museo público: tema, consultas, componentes, páginas) **hechas**. De la Fase 3 están hechas la **entrada y salida del modo edición** (P3.T2), la **capa de edición** (P3.T3), la **grilla editable, el ajuste de obras y el panel** (P3.T4) y el **guardado atómico** (P3.T5: `saveAreaLayout`, conflicto, límites); el **carrusel de estante por desborde** (P3.T7) y el E2E de paridad (P3.T6); falta la ficha con resumen (P3.T8). De la **Fase 4** están la **subida** y las piezas puras (P4.T2) y las **acciones de contenido** (P4.T3: crear, ubicar, cambiar series, archivar, restaurar); falta su UI (P4.T4–T6). De la **Fase 5** (museo 3D, ADR-0006) están las specs (P5.T1), el **dominio del grafo** (P5.T2) los **datos** (P5.T3: `hall.museum` validado, acabados `surface`, R-15/R-18, seed), el **visor 3D** (P5.T4) y el **plano alternativo** (P5.T5) de `/museo`, el **editor de plano** (P5.T6: `saveMuseumGraph`, reducer, pantalla), el **editor de escondites** en el museo, las salas y la entrada (P5.T7), el **editor de la entrada** (P5.T10) y el **bichito** (P5.T8: planificador, colección `audio`, 2D y 3D).
 
 ## Qué es esto, en 3 líneas
 
@@ -83,23 +83,27 @@ Para seguir: [`queries.md`](queries.md) (cada `loadX` y sus etiquetas), [`compon
 
 ## Los demás docs
 
-| Doc                                          | De qué trata                                                                                     |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [`domain.md`](domain.md)                     | Cada módulo de `src/domain/`: funciones, reglas, decisiones                                      |
-| [`content-model.md`](content-model.md)       | Colecciones, globals, diagrama, garantías de la base, migraciones                                |
-| [`hooks-and-access.md`](hooks-and-access.md) | Pipeline de guardado, cada hook, `DomainError`, acceso, transacciones                            |
-| [`cache.md`](cache.md)                       | Etiquetas de caché (A-15) y el contrato con las páginas de la Fase 2                             |
-| [`queries.md`](queries.md)                   | Capa de consultas públicas (`loadX`) y etiquetas por página (P2.T2)                              |
-| [`accounts.md`](accounts.md)                 | Usuarios, bloqueo, olvidé mi contraseña, SMTP, script de reset                                   |
-| [`scripts.md`](scripts.md)                   | Los scripts propios, el formato `obra.yml`, trampas                                              |
-| [`theme.md`](theme.md)                       | Tema visual: tokens, presets, tema personalizado, contraste, fuentes                             |
-| [`pages.md`](pages.md)                       | Páginas públicas, caché y trampas (P2.T4–T6)                                                     |
-| [`components.md`](components.md)             | Componentes del museo (`src/components/museum/`) y el poster (P2.T3)                             |
-| [`auth.md`](auth.md)                         | Sesión de la editora (`requireEditor`), entrar/salir del modo edición, botones del admin (P3.T2) |
-| [`editor.md`](editor.md)                     | Capa de edición de la sala: estado, barra, guarda, borrador local, badges, teclado (P3.T3–T4)    |
-| [`layout-save.md`](layout-save.md)           | Guardado atómico del layout (`saveAreaLayout`): CAS, transacción, límites, conflicto (P3.T5)     |
-| [`content-flows.md`](content-flows.md)       | Acciones de contenido (crear, ubicar, series, archivar, restaurar) y subida de fotos (P4.T2–T3)  |
-| [`testing.md`](testing.md)                   | Las 4 capas de tests, la base de pruebas, CI, receta para agregar uno                            |
+| Doc                                          | De qué trata                                                                                                             |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| [`domain.md`](domain.md)                     | Cada módulo de `src/domain/`: funciones, reglas, decisiones                                                              |
+| [`content-model.md`](content-model.md)       | Colecciones, globals, diagrama, garantías de la base, migraciones                                                        |
+| [`hooks-and-access.md`](hooks-and-access.md) | Pipeline de guardado, cada hook, `DomainError`, acceso, transacciones                                                    |
+| [`cache.md`](cache.md)                       | Etiquetas de caché (A-15) y el contrato con las páginas de la Fase 2                                                     |
+| [`queries.md`](queries.md)                   | Capa de consultas públicas (`loadX`) y etiquetas por página (P2.T2)                                                      |
+| [`accounts.md`](accounts.md)                 | Usuarios, bloqueo, olvidé mi contraseña, SMTP, script de reset                                                           |
+| [`scripts.md`](scripts.md)                   | Los scripts propios, el formato `obra.yml`, trampas                                                                      |
+| [`theme.md`](theme.md)                       | Tema visual: tokens, presets, tema personalizado, contraste, fuentes                                                     |
+| [`pages.md`](pages.md)                       | Páginas públicas, caché y trampas (P2.T4–T6)                                                                             |
+| [`components.md`](components.md)             | Componentes del museo (`src/components/museum/`) y el poster (P2.T3)                                                     |
+| [`mascot.md`](mascot.md)                     | El bichito: planificador, `audio`, `Mascot` en la entrada, las salas y el 3D (P5.T8)                                     |
+| [`museum-view.md`](museum-view.md)           | Sala principal 3D: `loadMuseum`, visor three.js, plano 2D, `?desde=` (P5.T4, P5.T5)                                      |
+| [`plan-editor.md`](plan-editor.md)           | Editor de plano del museo: `saveMuseumGraph` (CAS), reducer, plano SVG, inspector, borrador (P5.T6)                      |
+| [`entrance-editor.md`](entrance-editor.md)   | Editor de la escena de la entrada: `validateEntranceScene`, `saveEntranceScene` (CAS), lienzo, capas, inspector (P5.T10) |
+| [`auth.md`](auth.md)                         | Sesión de la editora (`requireEditor`), entrar/salir del modo edición, botones del admin (P3.T2)                         |
+| [`editor.md`](editor.md)                     | Capa de edición de la sala: estado, barra, guarda, borrador local, badges, teclado (P3.T3–T4)                            |
+| [`layout-save.md`](layout-save.md)           | Guardado atómico del layout (`saveAreaLayout`): CAS, transacción, límites, conflicto (P3.T5)                             |
+| [`content-flows.md`](content-flows.md)       | Acciones de contenido (crear, ubicar, series, archivar, restaurar) y subida de fotos (P4.T2–T3)                          |
+| [`testing.md`](testing.md)                   | Las 4 capas de tests, la base de pruebas, CI, receta para agregar uno                                                    |
 
 Otros: `docs/setup/environment.md` (variables), `docs/setup/admin-accounts.md` (cómo se usan las cuentas), `docs/adr/` (decisiones).
 

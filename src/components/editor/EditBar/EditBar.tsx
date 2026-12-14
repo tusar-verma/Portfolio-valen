@@ -105,6 +105,7 @@ export function EditBar() {
     draftOffer,
     recoverDraft,
     dismissDraft,
+    spots,
   } = useEditMode()
   const guard = useLeaveGuard()
   const flows = useOptionalContentFlows()
@@ -280,6 +281,21 @@ export function EditBar() {
           </button>
         </div>
       ) : null}
+      {saveAvailable ? (
+        <div className={styles.group}>
+          {/* F-14 (P5.T7): escondites del bichito de la sala */}
+          <button
+            type="button"
+            className={controls.button}
+            aria-pressed={spots.tool}
+            disabled={editingLocked || !!placing}
+            onClick={spots.toggleTool}
+            data-spots-tool
+          >
+            Escondites{spots.list.length ? ` (${spots.list.length})` : ''}
+          </button>
+        </div>
+      ) : null}
       <div className={styles.group}>
         <button
           type="button"
@@ -307,8 +323,8 @@ export interface EditStatusBarProps {
   /** `navigation`: página que todavía no se edita acá. `expired`: cookie sin sesión (A-50). */
   kind: 'navigation' | 'expired'
   /**
-   * En el layout: no dibujarse en las salas (`/area/…`), que traen su propia barra (la completa o
-   * la de sesión vencida).
+   * En el layout: no dibujarse en las salas (`/area/…`) ni en `/museo`, que traen su propia barra
+   * (la completa o la de sesión vencida).
    */
   skipAreaPages?: boolean
 }
@@ -316,7 +332,9 @@ export interface EditStatusBarProps {
 /** Barra "solo navegación" (decisión 7) o "Tu sesión venció" (AC-edit-06). Solo Salir. */
 export function EditStatusBar({ kind, skipAreaPages = false }: EditStatusBarProps) {
   const pathname = usePathname() ?? '/museo'
-  if (skipAreaPages && pathname.startsWith('/area/')) return null
+  // las salas y el museo traen su propia barra (la del editor de plano en `/museo`)
+  if (skipAreaPages && (pathname.startsWith('/area/') || pathname === '/museo' || pathname === '/'))
+    return null
   return (
     <Frame>
       <p className={styles.title}>

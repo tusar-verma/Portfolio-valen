@@ -149,10 +149,10 @@ test.describe('edit mode · sala', () => {
       page,
       context,
     }) => {
-      await page.goto('/museo')
+      await page.goto('/deposito')
       await expect(bar(page).getByText('Esta página todavía no se edita acá.')).toBeVisible()
       await bar(page).getByRole('button', { name: 'Salir' }).click()
-      await expect(page).toHaveURL(/\/museo$/)
+      await expect(page).toHaveURL(/\/deposito$/)
       await expect(bar(page)).toHaveCount(0)
       const cookies = await context.cookies()
       expect(cookies.find((c) => c.name === '__prerender_bypass' && c.value)).toBeUndefined()

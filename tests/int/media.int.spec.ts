@@ -52,12 +52,11 @@ describe('media hooks', () => {
     await expect(payload.delete({ collection: 'media', id: m.id })).rejects.toMatchObject(inUse)
   })
 
-  it('AC-dom-52: a medium used by a visual object (state, shelf part, layer, audio) cannot be deleted', async () => {
-    const [state, part, layer, audio] = await Promise.all([
+  it('AC-dom-52: a medium used by a visual object (state, shelf part, layer) cannot be deleted', async () => {
+    const [state, part, layer] = await Promise.all([
       f.media('a.png'),
       f.media('b.png'),
       f.media('c.png'),
-      f.media('d.png'),
     ])
     await f.create('visual-objects', {
       name: 'V',
@@ -65,9 +64,8 @@ describe('media hooks', () => {
       states: [{ name: 'idle', media: state.id }],
       shelfParts: { left: part.id },
       layers: [{ media: layer.id }],
-      audio: audio.id,
     })
-    for (const m of [state, part, layer, audio]) {
+    for (const m of [state, part, layer]) {
       await expect(payload.delete({ collection: 'media', id: m.id })).rejects.toMatchObject(inUse)
     }
   })

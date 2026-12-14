@@ -23,13 +23,16 @@ const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`
 // paralelo. `flow` (P4.T6): las acciones de contenido crean salas ACTIVAS e invalidan el hall
 // (sus puertas, que `hall`/`visibility` cuentan) y archivar con depósito cambia `/deposito` (que
 // cuenta `storage`). Todos los `flow-*`: también uno en una sala deshabilitada invalida el hall.
-const SERIAL = ['a11y', 'theme', 'empty', 'live', 'flow'] as const
+// `plan` (P5.T6): el editor de plano guarda el museo entero (lo que leen hall/museum-3d/visitor).
+const SERIAL = ['a11y', 'theme', 'empty', 'live', 'flow', 'plan', 'entrance'] as const
 const SERIAL_FILES: Record<(typeof SERIAL)[number], string> = {
   a11y: 'a11y',
   theme: 'theme',
   empty: 'empty',
   live: 'live',
   flow: 'flow-[a-z0-9-]+',
+  plan: 'plan-editor',
+  entrance: 'entrance-editor',
 }
 const serialFile = (name: (typeof SERIAL)[number]) =>
   new RegExp(`/${SERIAL_FILES[name]}[.]e2e[.]spec[.]ts$`)
@@ -81,6 +84,8 @@ export default defineConfig({
         timeout: 600_000,
         env: {
           NEXT_DIST_DIR: '.next-e2e',
+          // museum-view.md: `?prueba` (window.__museum, animaciones instantáneas) en el build de prueba
+          MUSEUM_TEST_MODE: '1',
           NEXT_PUBLIC_SERVER_URL: baseURL,
         },
       },
